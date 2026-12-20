@@ -8,12 +8,18 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
 from app.api.deps import PerfilIdDep, SessionDep
+from app.config import Settings
 from app.domain.recuerdos import es_critico, limpiar_contenido, normalizar_contenido
 from app.errors import ApiError
 from app.logging import LOGGER_NAME
 from app.models import Recuerdo
 from app.providers.config import ProveedorConfig
-from app.providers.runtime import crear_embeddings, resolver_desde_cliente
+from app.providers.runtime import (
+    ProveedorResuelto,
+    crear_embeddings,
+    resolver_desde_cliente,
+    resolver_desde_servidor,
+)
 from app.schemas import RecuerdoOut
 
 logger = logging.getLogger(LOGGER_NAME)
@@ -41,6 +47,16 @@ async def _recuerdo_del_perfil(
     if recuerdo is None or recuerdo.perfil_id != perfil_id:
         raise ApiError(404, "recuerdo_no_encontrado", "El Recuerdo no existe en tu Perfil")
     return recuerdo
+
+
+def _proveedor_para_reembebido(
+    config: ProveedorConfig | None, settings: Settings
+) -> ProveedorResuelto | None:
+    if config is not None:
+        return resolver_desde_cliente(config, settings)
+    if settings.clave_servidor is not None:
+        return resolver_desde_servidor(settings)
+    return None
 
 
 @router.get("/memories", response_model=list[RecuerdoOut])
@@ -81,28 +97,25 @@ async def update_memory(
     if duplicado is not None:
         raise ApiError(409, "recuerdo_duplicado", "Ya existe un Recuerdo con ese contenido")
     cambio_contenido = normalizado != recuerdo.contenido_normalizado
-    if body.proveedor is not None:
-        settings = request.app.state.settings
-        proveedor = resolver_desde_cliente(body.proveedor, settings)
-        if proveedor.capacidades.embeddings:
-            try:
-                vectores = await crear_embeddings(proveedor, [limpio])
-            except Exception as exc:
-                logger.warning(
-                    json.dumps(
-                        {
-                            "event": "memory_embedding_failed",
-                            "perfil_id": str(perfil_id),
-                            "error_type": type(exc).__name__,
-                        }
-                    )
+    settings: Settings = request.app.state.settings
+    proveedor = _proveedor_para_reembebido(body.proveedor, settings)
+    if proveedor is not None and proveedor.capacidades.embeddings:
+        try:
+            vectores = await crear_embeddings(proveedor, [limpio])
+        except Exception as exc:
+            logger.warning(
+                json.dumps(
+                    {
+                        "event": "memory_embedding_failed",
+                        "perfil_id": str(perfil_id),
+                        "error_type": type(exc).__name__,
+                    }
                 )
-                if cambio_contenido:
-                    recuerdo.embedding = None
-            else:
-                recuerdo.embedding = list(vectores[0]) if vectores else None
-        elif cambio_contenido:
-            recuerdo.embedding = None
+            )
+            if cambio_contenido:
+                recuerdo.embedding = None
+        else:
+            recuerdo.embedding = list(vectores[0]) if vectores else None
     elif cambio_contenido:
         recuerdo.embedding = None
     recuerdo.contenido = limpio

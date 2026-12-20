@@ -9,6 +9,15 @@ export function esPerfilIdValido(valor: string): boolean {
   return PATRON_UUID.test(valor);
 }
 
+export function normalizarPerfilId(valor: string): string | null {
+  const limpio = valor.trim().toLowerCase();
+  return esPerfilIdValido(limpio) ? limpio : null;
+}
+
+export function guardarPerfilId(id: string, storage: Storage = window.localStorage): void {
+  writeStorage(CLAVE_PERFIL, id, storage);
+}
+
 export function obtenerOCrearPerfilId(
   storage: Storage = window.localStorage,
   generar: () => string = () => crypto.randomUUID(),

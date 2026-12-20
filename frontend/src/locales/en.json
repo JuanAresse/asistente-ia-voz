@@ -90,6 +90,20 @@
       "blocked": "The browser blocked the automatic opening. Use this link:"
     }
   },
+  "turns": {
+    "listLabel": "Turns of “{{titulo}}”",
+    "label": "Turn {{orden}}",
+    "loading": "Loading turns…",
+    "error": "Turns could not be loaded.",
+    "empty": "This conversation has no turns.",
+    "toolsLabel": "Tools used",
+    "noTools": "No tools",
+    "status": {
+      "completado": "Completed",
+      "interrumpido": "Interrupted",
+      "fallido": "Failed"
+    }
+  },
   "conversations": {
     "open": "Conversations",
     "title": "Conversations",
@@ -98,11 +112,61 @@
     "error": "Conversations could not be loaded.",
     "empty": "No conversations yet. Talk to Vox to start your first one.",
     "active": "Current",
+    "viewTurns": "View turns",
+    "hideTurns": "Hide turns",
     "delete": "Delete",
     "deleteLabel": "Delete conversation “{{titulo}}”",
     "confirmDelete": "Delete this conversation?",
     "confirm": "Yes, delete",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "deleteError": "The conversation could not be deleted."
+  },
+  "memory": {
+    "open": "Memory panel",
+    "panelTitle": "Memory panel",
+    "refresh": "Refresh",
+    "tabsLabel": "Memory panel sections",
+    "tabs": {
+      "memories": "Memories",
+      "conversations": "Conversations"
+    },
+    "export": "Export JSON",
+    "exportError": "Memory could not be exported.",
+    "deleteAll": "Delete all memory",
+    "deleteAllConfirm": "Delete all memory for this profile?",
+    "deleteAllDetail": "All memories and conversations will be deleted. The profile will be kept and this cannot be undone.",
+    "deleteAllConfirmButton": "Yes, delete all",
+    "deleteAllError": "Memory could not be deleted.",
+    "memoriesListLabel": "Profile memories",
+    "loading": "Loading memories…",
+    "loadError": "Memories could not be loaded.",
+    "empty": "No memories yet. Talk to Vox and they'll show up here.",
+    "critical": "Critical",
+    "edit": "Edit",
+    "editLabel": "Edit memory “{{contenido}}”",
+    "editInputLabel": "Memory content",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteLabel": "Delete memory “{{contenido}}”",
+    "confirmDelete": "Delete this memory?",
+    "confirm": "Yes, delete",
+    "updateError": "The memory could not be updated.",
+    "deleteError": "The memory could not be deleted.",
+    "profile": {
+      "title": "Profile",
+      "idLabel": "Profile identifier",
+      "copy": "Copy",
+      "copyLabel": "Copy profile identifier",
+      "copied": "Copied",
+      "copyError": "The identifier could not be copied.",
+      "restoreLabel": "Restore another profile",
+      "restorePlaceholder": "Paste another profile UUID here",
+      "restoreHint": "Enter another profile identifier to load its memory.",
+      "restore": "Restore",
+      "invalid": "The profile identifier is not a valid UUID."
+    }
   },
   "provider": {
     "onboardingTitle": "Connect your provider",

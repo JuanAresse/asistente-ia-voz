@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.providers.config import (
     CapacidadesProveedor,
@@ -71,3 +71,15 @@ class RecuerdoOut(BaseModel):
     origen_turno_id: uuid.UUID | None
     creado_en: datetime
     actualizado_en: datetime
+
+
+class ExportacionPerfilOut(BaseModel):
+    """Exportación JSON completa de la Memoria de un Perfil."""
+
+    perfil: PerfilOut
+    exportado_en: datetime
+    conversaciones: list[ConversacionDetalleOut]
+    recuerdos: list[RecuerdoOut]
+    notas: list[dict[str, Any]] = Field(default_factory=list)
+    listas: list[dict[str, Any]] = Field(default_factory=list)
+    avisos: list[dict[str, Any]] = Field(default_factory=list)

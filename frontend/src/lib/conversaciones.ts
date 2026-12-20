@@ -1,5 +1,10 @@
-import { ApiError, leerCodigoError } from "./api";
-import { urlApi } from "./config";
+import { pedirConPerfil } from "./api";
+
+export type HerramientaTurno = {
+  nombre: string;
+  ok: boolean;
+  error?: string;
+};
 
 export type Turno = {
   id: string;
@@ -7,7 +12,7 @@ export type Turno = {
   texto_usuario: string;
   texto_asistente: string;
   estado: string;
-  herramientas: Record<string, unknown>[];
+  herramientas: HerramientaTurno[];
   creado_en: string;
 };
 
@@ -21,20 +26,8 @@ export type ConversacionResumen = {
 
 export type ConversacionDetalle = ConversacionResumen & { turnos: Turno[] };
 
-async function pedir(ruta: string, perfilId: string, init?: RequestInit): Promise<Response> {
-  const headers = new Headers(init?.headers);
-  headers.set("Accept", "application/json");
-  headers.set("X-Vox-Profile", perfilId);
-  let response: Response;
-  try {
-    response = await fetch(urlApi(ruta), { ...init, headers });
-  } catch {
-    throw new ApiError("proveedor_no_disponible", "No se pudo conectar con el servidor");
-  }
-  if (!response.ok) {
-    throw new ApiError(await leerCodigoError(response), "La petición de Conversaciones falló");
-  }
-  return response;
+function pedir(ruta: string, perfilId: string, init?: RequestInit): Promise<Response> {
+  return pedirConPerfil(ruta, perfilId, init, "La petición de Conversaciones falló");
 }
 
 export async function listarConversaciones(

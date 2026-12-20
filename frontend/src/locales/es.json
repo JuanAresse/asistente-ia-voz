@@ -90,6 +90,20 @@
       "blocked": "El navegador bloqueó la apertura automática. Usa este enlace:"
     }
   },
+  "turns": {
+    "listLabel": "Turnos de «{{titulo}}»",
+    "label": "Turno {{orden}}",
+    "loading": "Cargando Turnos…",
+    "error": "No se pudieron cargar los Turnos.",
+    "empty": "Esta Conversación no tiene Turnos.",
+    "toolsLabel": "Herramientas usadas",
+    "noTools": "Sin Herramientas",
+    "status": {
+      "completado": "Completado",
+      "interrumpido": "Interrumpido",
+      "fallido": "Fallido"
+    }
+  },
   "conversations": {
     "open": "Conversaciones",
     "title": "Conversaciones",
@@ -98,11 +112,61 @@
     "error": "No se pudieron cargar las conversaciones.",
     "empty": "Aún no hay conversaciones. Habla con Vox para empezar la primera.",
     "active": "Actual",
+    "viewTurns": "Ver Turnos",
+    "hideTurns": "Ocultar Turnos",
     "delete": "Borrar",
     "deleteLabel": "Borrar conversación «{{titulo}}»",
     "confirmDelete": "¿Borrar esta conversación?",
     "confirm": "Sí, borrar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "deleteError": "No se pudo borrar la Conversación."
+  },
+  "memory": {
+    "open": "Panel de memoria",
+    "panelTitle": "Panel de memoria",
+    "refresh": "Actualizar",
+    "tabsLabel": "Secciones del Panel de memoria",
+    "tabs": {
+      "memories": "Recuerdos",
+      "conversations": "Conversaciones"
+    },
+    "export": "Exportar JSON",
+    "exportError": "No se pudo exportar la Memoria.",
+    "deleteAll": "Borrar toda la memoria",
+    "deleteAllConfirm": "¿Borrar toda la Memoria de este Perfil?",
+    "deleteAllDetail": "Se borrarán todos los Recuerdos y Conversaciones. El Perfil se conservará y no se puede deshacer.",
+    "deleteAllConfirmButton": "Sí, borrar todo",
+    "deleteAllError": "No se pudo borrar la Memoria.",
+    "memoriesListLabel": "Recuerdos del Perfil",
+    "loading": "Cargando Recuerdos…",
+    "loadError": "No se pudieron cargar los Recuerdos.",
+    "empty": "Aún no hay Recuerdos. Habla con Vox y aparecerán aquí.",
+    "critical": "Crítico",
+    "edit": "Editar",
+    "editLabel": "Editar Recuerdo «{{contenido}}»",
+    "editInputLabel": "Contenido del Recuerdo",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "delete": "Borrar",
+    "deleteLabel": "Borrar Recuerdo «{{contenido}}»",
+    "confirmDelete": "¿Borrar este Recuerdo?",
+    "confirm": "Sí, borrar",
+    "updateError": "No se pudo actualizar el Recuerdo.",
+    "deleteError": "No se pudo borrar el Recuerdo.",
+    "profile": {
+      "title": "Perfil",
+      "idLabel": "Identificador de Perfil",
+      "copy": "Copiar",
+      "copyLabel": "Copiar identificador de Perfil",
+      "copied": "Copiado",
+      "copyError": "No se pudo copiar el identificador.",
+      "restoreLabel": "Restaurar otro Perfil",
+      "restorePlaceholder": "Pega aquí otro UUID de Perfil",
+      "restoreHint": "Introduce el identificador de otro Perfil para cargar su Memoria.",
+      "restore": "Restaurar",
+      "invalid": "El identificador de Perfil no es un UUID válido."
+    }
   },
   "provider": {
     "onboardingTitle": "Conecta tu Proveedor",

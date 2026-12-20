@@ -6,6 +6,7 @@ import { useConversacion } from "../hooks/useConversacion";
 import { obtenerPerfil } from "../lib/api";
 import { obtenerConversacion } from "../lib/conversaciones";
 import type { Fase } from "../lib/conversacion";
+import { CLAVES_NOMBRE_HERRAMIENTA } from "../lib/herramientas";
 import {
   CODIGOS_ERROR_PROVEEDOR,
   proveedorEfectivo,
@@ -23,20 +24,13 @@ import { ConnectionBadge, type ConnectionState } from "./ConnectionBadge";
 import { FONDO, HALO_FONDO } from "./estilos";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Marca, Orbe } from "./Marca";
-import { PanelConversaciones } from "./PanelConversaciones";
+import { PanelMemoria, type PestanaMemoria } from "./PanelMemoria";
 
 const CLAVE_FASE: Record<Fase, string> = {
   en_espera: "states.idle",
   escuchando: "states.listening",
   pensando: "states.thinking",
   hablando: "states.speaking",
-};
-
-const CLAVES_NOMBRE_HERRAMIENTA: Record<string, string> = {
-  hora_fecha: "tools.names.hora_fecha",
-  clima: "tools.names.clima",
-  abrir_web: "tools.names.abrir_web",
-  recuerdo: "tools.names.recuerdo",
 };
 
 const CLAVES_ERROR_VOZ: Record<string, string> = {
@@ -62,9 +56,15 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
   const { t, i18n } = useTranslation();
   const perfilId = usePerfilStore((state) => state.perfilId);
   const iniciarPerfil = usePerfilStore((state) => state.iniciarPerfil);
+  const restaurarPerfil = usePerfilStore((state) => state.restaurarPerfil);
   const config = useProveedorStore((state) => state.config);
   const [ajustesAbiertos, setAjustesAbiertos] = useState(false);
-  const [panelConversacionesAbierto, setPanelConversacionesAbierto] = useState(false);
+  const [panelAbierto, setPanelAbierto] = useState(false);
+  const [pestanaPanel, setPestanaPanel] = useState<PestanaMemoria>("recuerdos");
+  const abrirPanel = (pestana: PestanaMemoria) => {
+    setPestanaPanel(pestana);
+    setPanelAbierto(true);
+  };
   const modo = usePreferenciasStore((state) => state.modo);
   const silencioCierreMs = usePreferenciasStore((state) => state.silencioCierreMs);
   const cargarPreferencias = usePreferenciasStore((state) => state.cargar);
@@ -136,7 +136,13 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
       );
     };
     const alPulsar = (evento: KeyboardEvent) => {
-      if (evento.code !== "Space" || evento.repeat || ajustesAbiertos || manosLibres) {
+      if (
+        evento.code !== "Space" ||
+        evento.repeat ||
+        ajustesAbiertos ||
+        panelAbierto ||
+        manosLibres
+      ) {
         return;
       }
       const objetivo = evento.target;
@@ -150,7 +156,13 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
       void conversacion.iniciarHabla();
     };
     const alSoltar = (evento: KeyboardEvent) => {
-      if (evento.code !== "Space" || ajustesAbiertos || manosLibres || esCampoDeTexto(evento.target)) {
+      if (
+        evento.code !== "Space" ||
+        ajustesAbiertos ||
+        panelAbierto ||
+        manosLibres ||
+        esCampoDeTexto(evento.target)
+      ) {
         return;
       }
       evento.preventDefault();
@@ -227,11 +239,19 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
           <LanguageSwitch />
           <button
             type="button"
-            onClick={() => setPanelConversacionesAbierto(true)}
+            onClick={() => abrirPanel("conversaciones")}
             aria-haspopup="dialog"
             className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
           >
             {t("conversations.open")}
+          </button>
+          <button
+            type="button"
+            onClick={() => abrirPanel("recuerdos")}
+            aria-haspopup="dialog"
+            className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+          >
+            {t("memory.open")}
           </button>
           <button
             type="button"
@@ -494,13 +514,22 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
       {ajustesAbiertos && (
         <AjustesDialog defaults={defaults} onCerrar={() => setAjustesAbiertos(false)} />
       )}
-      {panelConversacionesAbierto && (
-        <PanelConversaciones
+      {panelAbierto && (
+        <PanelMemoria
+          key={perfilId ?? "sin-perfil"}
           perfilId={perfilId}
           conversacionActivaId={conversacion.conversacionId}
           revision={conversacion.revision}
+          proveedor={defaults.clave_origen === "cliente" ? config : null}
+          pestana={pestanaPanel}
+          onCambiarPestana={setPestanaPanel}
           onSeleccionar={conversacion.seleccionarConversacion}
-          onCerrar={() => setPanelConversacionesAbierto(false)}
+          onRestaurarPerfil={(id) => {
+            conversacion.seleccionarConversacion(null);
+            restaurarPerfil(id);
+          }}
+          onMemoriaBorrada={() => conversacion.seleccionarConversacion(null)}
+          onCerrar={() => setPanelAbierto(false)}
         />
       )}
     </div>

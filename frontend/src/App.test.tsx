@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import i18n, { CLAVE_IDIOMA } from "./i18n";
 import type { ConversacionDetalle, ConversacionResumen } from "./lib/conversaciones";
+import type { Recuerdo } from "./lib/memoria";
+import { CLAVE_PERFIL } from "./lib/profile";
 import type { ProveedorConfig, ProveedorDefaults } from "./lib/proveedor";
 import { FakeWebSocket } from "./test/fakeWebSocket";
 import {
@@ -32,19 +34,22 @@ type Llamada = { url: string; init?: RequestInit };
 type BackendOptions = {
   defaults?: Partial<ProveedorDefaults>;
   validate?: () => Response;
-  profile?: () => Response;
+  profile?: (perfilId: string) => Response;
   conversations?: ConversacionResumen[];
   detalles?: Record<string, ConversacionDetalle>;
+  memories?: Recuerdo[];
 };
 
 function stubBackend(options: BackendOptions = {}) {
   const defaults: ProveedorDefaults = { ...defaultsCliente, ...options.defaults };
   const conversaciones = options.conversations ?? [];
   const detalles = options.detalles ?? {};
+  const memories = options.memories ?? [];
   const calls: Llamada[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     calls.push({ url, init });
+    const perfilId = new Headers(init?.headers).get("X-Vox-Profile") ?? perfil.id;
     if (url === "/api/provider/defaults") {
       return jsonResponse(defaults);
     }
@@ -52,7 +57,63 @@ function stubBackend(options: BackendOptions = {}) {
       return options.validate ? options.validate() : jsonResponse(validacionOk);
     }
     if (url === "/api/profile") {
-      return options.profile ? options.profile() : jsonResponse(perfil);
+      return options.profile
+        ? options.profile(perfilId)
+        : jsonResponse({ ...perfil, id: perfilId });
+    }
+    if (url === "/api/profile/export") {
+      return jsonResponse({
+        perfil: { ...perfil, id: perfilId },
+        exportado_en: "2026-12-20T12:00:00Z",
+        conversaciones: conversaciones.map((conversacion) => ({
+          ...conversacion,
+          turnos: detalles[conversacion.id]?.turnos ?? [],
+        })),
+        recuerdos: memories,
+        notas: [],
+        listas: [],
+        avisos: [],
+      });
+    }
+    if (url === "/api/profile/memory" && init?.method === "DELETE") {
+      conversaciones.splice(0, conversaciones.length);
+      memories.splice(0, memories.length);
+      return new Response(null, { status: 204 });
+    }
+    if (url === "/api/memories") {
+      return jsonResponse(memories);
+    }
+    if (url.startsWith("/api/memories/")) {
+      const id = url.slice("/api/memories/".length);
+      const indice = memories.findIndex((recuerdo) => recuerdo.id === id);
+      if (indice < 0) {
+        return jsonResponse(
+          { error: { code: "recuerdo_no_encontrado", message: "No existe" } },
+          404,
+        );
+      }
+      if (init?.method === "DELETE") {
+        memories.splice(indice, 1);
+        return new Response(null, { status: 204 });
+      }
+      const actual = memories[indice];
+      if (actual === undefined) {
+        return jsonResponse(
+          { error: { code: "recuerdo_no_encontrado", message: "No existe" } },
+          404,
+        );
+      }
+      if (init?.method === "PATCH") {
+        const cuerpo = JSON.parse(String(init.body)) as { contenido: string };
+        const actualizado: Recuerdo = {
+          ...actual,
+          contenido: cuerpo.contenido,
+          actualizado_en: "2026-12-20T12:30:00Z",
+        };
+        memories[indice] = actualizado;
+        return jsonResponse(actualizado);
+      }
+      return jsonResponse(actual);
     }
     if (url === "/api/conversations") {
       return jsonResponse(conversaciones);
@@ -78,7 +139,7 @@ function stubBackend(options: BackendOptions = {}) {
     throw new Error(`URL inesperada en la prueba: ${url}`);
   });
   vi.stubGlobal("fetch", fetchMock);
-  return { fetchMock, calls, defaults };
+  return { fetchMock, calls, defaults, memories };
 }
 
 function llamadasA(calls: Llamada[], url: string): Llamada[] {
@@ -524,14 +585,14 @@ describe("conversations", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
 
     await user.click(screen.getByRole("button", { name: "Conversaciones" }));
-    const panel = await screen.findByRole("dialog", { name: "Conversaciones" });
+    const panel = await screen.findByRole("dialog", { name: "Panel de memoria" });
     expect(await within(panel).findByText("Charla de gatos")).toBeInTheDocument();
     expect(within(panel).getByText("Receta de paella")).toBeInTheDocument();
 
     await user.click(within(panel).getByRole("button", { name: /^Charla de gatos/ }));
 
     await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Conversaciones" })).not.toBeInTheDocument(),
+      expect(screen.queryByRole("dialog", { name: "Panel de memoria" })).not.toBeInTheDocument(),
     );
     expect(await screen.findByText("háblame de gatos")).toBeInTheDocument();
     expect(screen.getByText("Los gatos son felinos.")).toBeInTheDocument();
@@ -555,12 +616,12 @@ describe("conversations", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
 
     await user.click(screen.getByRole("button", { name: "Conversaciones" }));
-    const panel = await screen.findByRole("dialog", { name: "Conversaciones" });
+    const panel = await screen.findByRole("dialog", { name: "Panel de memoria" });
     await user.click(await within(panel).findByRole("button", { name: /^Charla de gatos/ }));
     expect(await screen.findByText("háblame de gatos")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Conversaciones" }));
-    const panel2 = await screen.findByRole("dialog", { name: "Conversaciones" });
+    const panel2 = await screen.findByRole("dialog", { name: "Panel de memoria" });
     await user.click(within(panel2).getByRole("button", { name: "Nueva conversación" }));
 
     expect(await screen.findByText("Vox está listo para escucharte.")).toBeInTheDocument();
@@ -582,7 +643,7 @@ describe("conversations", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
 
     await user.click(screen.getByRole("button", { name: "Conversaciones" }));
-    const panel = await screen.findByRole("dialog", { name: "Conversaciones" });
+    const panel = await screen.findByRole("dialog", { name: "Panel de memoria" });
     await within(panel).findByText("Receta de paella");
     await user.click(
       within(panel).getByRole("button", { name: "Borrar conversación «Receta de paella»" }),
@@ -600,6 +661,105 @@ describe("conversations", () => {
     const borrado = calls.find((call) => call.init?.method === "DELETE");
     expect(borrado?.url).toBe(`/api/conversations/${conversacionPaella.id}`);
     expect(new Headers(borrado?.init?.headers).get("X-Vox-Profile")).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
+
+describe("memory panel", () => {
+  const momento = "2026-12-20T10:00:00Z";
+
+  function recuerdoDePrueba(overrides: Partial<Recuerdo> = {}): Recuerdo {
+    return {
+      id: "44444444-4444-4444-8444-444444444444",
+      perfil_id: perfil.id,
+      contenido: "El Usuario se llama Ana",
+      critico: true,
+      origen_turno_id: null,
+      creado_en: momento,
+      actualizado_en: momento,
+      ...overrides,
+    };
+  }
+
+  it("reflects memories stored after voice activity when the panel refreshes", async () => {
+    const { memories } = stubBackend({ defaults: { clave_origen: "servidor" } });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+
+    await user.click(screen.getByRole("button", { name: "Panel de memoria" }));
+    const panel = await screen.findByRole("dialog", { name: "Panel de memoria" });
+    expect(await within(panel).findByText(/Aún no hay Recuerdos/)).toBeInTheDocument();
+
+    memories.push(recuerdoDePrueba());
+    const socket = FakeWebSocket.instancias[FakeWebSocket.instancias.length - 1];
+    act(() => {
+      socket?.emitir({
+        type: "assistant.done",
+        turno_id: "turno-voz",
+        text: "Lo recordaré.",
+        status: "completado",
+      });
+    });
+
+    expect(await within(panel).findByText("El Usuario se llama Ana")).toBeInTheDocument();
+  });
+
+  it("copies the profile id and restores another profile loading its data", async () => {
+    const perfilB = "22222222-2222-4222-8222-222222222222";
+    const recuerdoB = recuerdoDePrueba({
+      id: "55555555-5555-4555-8555-555555555555",
+      perfil_id: perfilB,
+      contenido: "Recuerdo del Perfil B",
+    });
+    const calls: Llamada[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, init });
+      const perfilId = new Headers(init?.headers).get("X-Vox-Profile") ?? "";
+      if (url === "/api/provider/defaults") {
+        return jsonResponse({ ...defaultsCliente, clave_origen: "servidor" });
+      }
+      if (url === "/api/profile") {
+        return jsonResponse({ ...perfil, id: perfilId });
+      }
+      if (url === "/api/conversations") {
+        return jsonResponse([]);
+      }
+      if (url === "/api/memories") {
+        return jsonResponse(perfilId === perfilB ? [recuerdoB] : []);
+      }
+      throw new Error(`URL inesperada en la prueba: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const usuario = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+
+    await usuario.click(screen.getByRole("button", { name: "Panel de memoria" }));
+    const panel = await screen.findByRole("dialog", { name: "Panel de memoria" });
+    expect(await within(panel).findByText(/Aún no hay Recuerdos/)).toBeInTheDocument();
+
+    await usuario.type(within(panel).getByLabelText("Restaurar otro Perfil"), perfilB);
+    await usuario.click(within(panel).getByRole("button", { name: "Restaurar" }));
+
+    await waitFor(() => expect(screen.getByTestId("profile-id")).toHaveTextContent(perfilB));
+    const panelRestaurado = screen.getByRole("dialog", { name: "Panel de memoria" });
+    expect(await within(panelRestaurado).findByText("Recuerdo del Perfil B")).toBeInTheDocument();
+    expect(window.localStorage.getItem(CLAVE_PERFIL)).toBe(perfilB);
+
+    const ultimoSocket = FakeWebSocket.instancias[FakeWebSocket.instancias.length - 1];
+    const init = JSON.parse(String(ultimoSocket?.enviados[0])) as Record<string, unknown>;
+    expect(init.perfil_id).toBe(perfilB);
+    expect(init.conversacion_id).toBeNull();
+    expect(
+      calls.some(
+        (call) =>
+          call.url === "/api/memories" &&
+          new Headers(call.init?.headers).get("X-Vox-Profile") === perfilB,
+      ),
+    ).toBe(true);
   });
 });
 

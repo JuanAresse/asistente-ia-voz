@@ -1,3 +1,5 @@
+import { urlApi } from "./config";
+
 export type Perfil = {
   id: string;
   idioma_preferido: string;
@@ -25,15 +27,31 @@ export async function leerCodigoError(response: Response): Promise<string> {
   }
 }
 
-import { urlApi } from "./config";
+/** Petición JSON autenticada por el Perfil (cabecera X-Vox-Profile). */
+export async function pedirConPerfil(
+  ruta: string,
+  perfilId: string,
+  init: RequestInit = {},
+  mensajeError = "La petición al servidor falló",
+): Promise<Response> {
+  const headers = new Headers(init.headers);
+  if (!headers.has("Accept")) {
+    headers.set("Accept", "application/json");
+  }
+  headers.set("X-Vox-Profile", perfilId);
+  let response: Response;
+  try {
+    response = await fetch(urlApi(ruta), { ...init, headers });
+  } catch {
+    throw new ApiError("proveedor_no_disponible", "No se pudo conectar con el servidor");
+  }
+  if (!response.ok) {
+    throw new ApiError(await leerCodigoError(response), mensajeError);
+  }
+  return response;
+}
 
 export async function obtenerPerfil(perfilId: string, signal?: AbortSignal): Promise<Perfil> {
-  const response = await fetch(urlApi("/api/profile"), {
-    headers: { Accept: "application/json", "X-Vox-Profile": perfilId },
-    signal,
-  });
-  if (!response.ok) {
-    throw new ApiError(await leerCodigoError(response), "No se pudo cargar el Perfil");
-  }
+  const response = await pedirConPerfil("/api/profile", perfilId, { signal });
   return (await response.json()) as Perfil;
 }
