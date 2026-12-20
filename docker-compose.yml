@@ -23,7 +23,7 @@ services:
       context: ./backend
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-vox}:${POSTGRES_PASSWORD:-vox}@db:5432/${POSTGRES_DB:-vox}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER:-vox}:${POSTGRES_PASSWORD:-vox}@db:5432/${POSTGRES_DB:-vox}}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:

@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -14,12 +15,28 @@ from app.api import health, profile
 from app.config import Settings, get_settings
 from app.db import create_engine, create_sessionmaker
 from app.errors import ApiError
+from app.logging import LOGGER_NAME, configure_logging
 
-logger = logging.getLogger("vox")
+logger = logging.getLogger(LOGGER_NAME)
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
+}
+
+
+def error_response(status_code: int, code: str, message: str) -> JSONResponse:
+    """Único lugar donde se construye el sobre uniforme de error de la API."""
+    return JSONResponse(
+        status_code=status_code, content={"error": {"code": code, "message": message}}
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     resolved = settings or get_settings()
+    configure_logging(resolved.log_level)
     engine = create_engine(resolved.database_url)
     sessionmaker = create_sessionmaker(engine)
 
@@ -49,6 +66,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         started = time.perf_counter()
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
+        for header, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(header, value)
         logger.info(
             json.dumps(
                 {
@@ -65,17 +84,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(ApiError)
     async def handle_api_error(_: Request, exc: ApiError) -> JSONResponse:
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={"error": {"code": exc.code, "message": exc.message}},
-        )
+        return error_response(exc.status_code, exc.code, exc.message)
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+        return error_response(422, "peticion_invalida", "La petición no es válida")
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_exception(_: Request, exc: StarletteHTTPException) -> JSONResponse:
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={"error": {"code": "http_error", "message": str(exc.detail)}},
+        return error_response(exc.status_code, "http_error", str(exc.detail))
+
+    @app.exception_handler(Exception)
+    async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        logger.error(
+            json.dumps(
+                {
+                    "event": "unhandled_error",
+                    "path": request.url.path,
+                    "error_type": type(exc).__name__,
+                }
+            )
         )
+        return error_response(500, "error_interno", "Error interno del servidor")
 
     app.include_router(health.router, prefix="/api")
     app.include_router(profile.router, prefix="/api")

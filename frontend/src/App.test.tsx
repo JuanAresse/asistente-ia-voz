@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
-import i18n from "./i18n";
+import i18n, { CLAVE_IDIOMA } from "./i18n";
 
 const perfil = {
   id: "7c1c0e1e-2a55-4d0e-9e6a-0d1f2b3c4d5e",
@@ -35,6 +35,7 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: "Vox" })).toBeInTheDocument();
     expect(screen.getByText("En espera")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Orbe de Vox" })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("es");
   });
 
   it("registers the anonymous Perfil with the backend using the profile header", async () => {
@@ -63,13 +64,14 @@ describe("App", () => {
     );
   });
 
-  it("switches the interface language to English and remembers it", async () => {
+  it("switches the interface language to English, updates the document and remembers it", async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await user.click(screen.getByRole("button", { name: "Cambiar a inglés" }));
 
     expect(screen.getByText("Idle")).toBeInTheDocument();
-    expect(window.localStorage.getItem("vox.idioma")).toBe("en");
+    expect(document.documentElement.lang).toBe("en");
+    expect(window.localStorage.getItem(CLAVE_IDIOMA)).toBe("en");
   });
 });

@@ -25,7 +25,7 @@ async function readErrorCode(response: Response): Promise<string> {
   }
 }
 
-export async function fetchPerfil(perfilId: string, signal?: AbortSignal): Promise<Perfil> {
+export async function obtenerPerfil(perfilId: string, signal?: AbortSignal): Promise<Perfil> {
   const response = await fetch("/api/profile", {
     headers: { Accept: "application/json", "X-Vox-Profile": perfilId },
     signal,

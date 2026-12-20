@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getOrCreateProfileId, isValidProfileId } from "./profile";
+import { CLAVE_PERFIL, esPerfilIdValido, obtenerOCrearPerfilId } from "./profile";
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>();
@@ -20,31 +20,31 @@ function memoryStorage(): Storage {
   };
 }
 
-describe("getOrCreateProfileId", () => {
+describe("obtenerOCrearPerfilId", () => {
   it("generates and persists a UUID on first use", () => {
     const storage = memoryStorage();
 
-    const id = getOrCreateProfileId(storage);
+    const id = obtenerOCrearPerfilId(storage);
 
-    expect(isValidProfileId(id)).toBe(true);
-    expect(storage.getItem("vox.perfil_id")).toBe(id);
+    expect(esPerfilIdValido(id)).toBe(true);
+    expect(storage.getItem(CLAVE_PERFIL)).toBe(id);
   });
 
   it("reuses the stored id on later visits", () => {
     const storage = memoryStorage();
 
-    const first = getOrCreateProfileId(storage);
+    const first = obtenerOCrearPerfilId(storage);
 
-    expect(getOrCreateProfileId(storage)).toBe(first);
+    expect(obtenerOCrearPerfilId(storage)).toBe(first);
   });
 
   it("replaces a corrupted stored value with a fresh id", () => {
     const storage = memoryStorage();
-    storage.setItem("vox.perfil_id", "no-es-un-uuid");
+    storage.setItem(CLAVE_PERFIL, "no-es-un-uuid");
 
-    const id = getOrCreateProfileId(storage);
+    const id = obtenerOCrearPerfilId(storage);
 
-    expect(isValidProfileId(id)).toBe(true);
-    expect(storage.getItem("vox.perfil_id")).toBe(id);
+    expect(esPerfilIdValido(id)).toBe(true);
+    expect(storage.getItem(CLAVE_PERFIL)).toBe(id);
   });
 });

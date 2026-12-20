@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import "./i18n";
-import { IDIOMA_STORAGE_KEY, persistLanguage, type Idioma } from "./i18n";
-import { fetchPerfil } from "./lib/api";
-import { useSessionStore } from "./store/session";
+import { persistirIdioma, type Idioma } from "./i18n";
+import { obtenerPerfil } from "./lib/api";
+import { usePerfilStore } from "./store/perfil";
 
 type ConnectionState = "connecting" | "connected" | "error";
 
@@ -38,12 +38,7 @@ function LanguageSwitch() {
 
   const change = (language: Idioma) => {
     void i18n.changeLanguage(language);
-    persistLanguage(language);
-    try {
-      window.localStorage.setItem(IDIOMA_STORAGE_KEY, language);
-    } catch {
-      // Sin persistencia: el idioma vive solo en esta pestaña.
-    }
+    persistirIdioma(language);
   };
 
   return (
@@ -74,8 +69,8 @@ function LanguageSwitch() {
 
 function Cockpit() {
   const { t } = useTranslation();
-  const perfilId = useSessionStore((state) => state.perfilId);
-  const iniciarPerfil = useSessionStore((state) => state.iniciarPerfil);
+  const perfilId = usePerfilStore((state) => state.perfilId);
+  const iniciarPerfil = usePerfilStore((state) => state.iniciarPerfil);
 
   useEffect(() => {
     iniciarPerfil();
@@ -83,7 +78,12 @@ function Cockpit() {
 
   const perfilQuery = useQuery({
     queryKey: ["perfil", perfilId],
-    queryFn: ({ signal }) => fetchPerfil(perfilId ?? "", signal),
+    queryFn: ({ signal }) => {
+      if (perfilId === null) {
+        return Promise.reject(new Error("El Perfil aún no está inicializado"));
+      }
+      return obtenerPerfil(perfilId, signal);
+    },
     enabled: perfilId !== null,
     retry: 1,
   });

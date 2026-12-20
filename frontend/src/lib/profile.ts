@@ -1,30 +1,23 @@
-export const PERFIL_STORAGE_KEY = "vox.perfil_id";
+import { readStorage, writeStorage } from "./storage";
 
-const UUID_PATTERN =
+export const CLAVE_PERFIL = "vox.perfil_id";
+
+const PATRON_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export function isValidProfileId(value: string): boolean {
-  return UUID_PATTERN.test(value);
+export function esPerfilIdValido(valor: string): boolean {
+  return PATRON_UUID.test(valor);
 }
 
-export function getOrCreateProfileId(
+export function obtenerOCrearPerfilId(
   storage: Storage = window.localStorage,
-  generate: () => string = () => crypto.randomUUID(),
+  generar: () => string = () => crypto.randomUUID(),
 ): string {
-  let stored: string | null = null;
-  try {
-    stored = storage.getItem(PERFIL_STORAGE_KEY);
-  } catch {
-    stored = null;
+  const guardado = readStorage(CLAVE_PERFIL, storage);
+  if (guardado !== null && esPerfilIdValido(guardado)) {
+    return guardado;
   }
-  if (stored !== null && isValidProfileId(stored)) {
-    return stored;
-  }
-  const id = generate();
-  try {
-    storage.setItem(PERFIL_STORAGE_KEY, id);
-  } catch {
-    // Sin almacenamiento disponible: el Perfil vive solo en esta pestaña.
-  }
+  const id = generar();
+  writeStorage(CLAVE_PERFIL, id, storage);
   return id;
 }

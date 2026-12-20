@@ -54,10 +54,11 @@ Todas tienen valores por defecto en `docker-compose.yml`; `.env.example` las doc
 |---|---|---|
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `vox` | Credenciales de PostgreSQL |
 | `POSTGRES_PORT` | `5432` (ejemplo: `5433`) | Puerto del host para PostgreSQL |
+| `DATABASE_URL` | derivada de `POSTGRES_*` en Compose | Cadena del backend (`postgresql+asyncpg://…`); si se define, tiene prioridad |
 | `BACKEND_PORT` | `8000` | Puerto del host para la API |
 | `FRONTEND_PORT` | `8080` | Puerto del host para la app |
-| `CORS_ORIGINS` | `http://localhost:8080` | Orígenes permitidos (separados por comas) |
-| `LOG_LEVEL` | `INFO` | Nivel de log del backend |
+| `CORS_ORIGINS` | `http://localhost:8080` | Orígenes permitidos, separados por comas y con esquema `http(s)://` |
+| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` o `CRITICAL`; se valida al arrancar |
 
 ## Desarrollo sin Docker
 
@@ -98,7 +99,7 @@ npm test
 npm run build
 ```
 
-En cada push a `main` y en cada pull request, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) ejecuta lint, tipos, pruebas, build del frontend y build de las imágenes Docker.
+En cada push y en cada pull request, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) ejecuta lint, tipos, pruebas, build del frontend y build de las imágenes Docker.
 
 ## Estructura del repositorio
 

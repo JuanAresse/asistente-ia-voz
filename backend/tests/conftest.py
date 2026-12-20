@@ -10,7 +10,6 @@ from app.config import Settings
 from app.main import create_app
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql+asyncpg://vox:vox@localhost:5433/vox")
-UNREACHABLE_DATABASE_URL = "postgresql+asyncpg://vox:vox@127.0.0.1:1/vox"
 
 
 @pytest.fixture
