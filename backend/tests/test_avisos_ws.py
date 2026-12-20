@@ -259,6 +259,34 @@ def test_temporizador_creates_expires_and_delivers_once_with_tts() -> None:
         proveedor.close()
 
 
+def test_english_aviso_announcement_uses_english_text_and_voice() -> None:
+    proveedor = FakeProvider()
+    perfil = str(uuid.uuid4())
+    due_at = (datetime.now(UTC) + timedelta(seconds=2)).isoformat()
+    try:
+        with cliente_ws(proveedor) as client, client.websocket_connect("/ws/conversation") as ws:
+            iniciar_sesion(ws, perfil_id=perfil, idioma="en")
+            creado = client.post(
+                "/api/avisos",
+                headers=cabeceras(perfil),
+                json={"tipo": "recordatorio", "texto": "Call the dentist", "due_at": due_at},
+            )
+            assert creado.status_code == 201
+            evento_aviso = ws.receive_json()
+            assert evento_aviso["type"] == "aviso.due"
+            assert evento_aviso["texto"] == "Call the dentist"
+            assert "audio_b64" in evento_aviso
+
+        peticion = next(
+            peticion
+            for peticion in peticiones_tts(proveedor)
+            if peticion["json"]["input"] == "Reminder: Call the dentist"
+        )
+        assert peticion["json"]["voice"] == "alloy"
+    finally:
+        proveedor.close()
+
+
 def test_recordatorio_pending_while_offline_is_delivered_on_reconnect_with_local_time() -> None:
     proveedor = FakeProvider()
     perfil = str(uuid.uuid4())

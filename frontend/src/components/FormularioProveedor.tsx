@@ -222,7 +222,7 @@ export function FormularioProveedor({
           className={CAMPO}
           disabled={enviando}
         />
-        <p className="mt-1.5 text-xs text-slate-500">{t("provider.claveHint")}</p>
+        <p className="mt-1.5 text-xs text-slate-400">{t("provider.claveHint")}</p>
       </div>
 
       <fieldset className="space-y-3">
@@ -280,12 +280,12 @@ export function FormularioProveedor({
               />
               <span>{t("provider.nativeSearch")}</span>
             </label>
-            <p id="provider-native-search-hint" className="mt-1 pl-6 text-xs text-slate-500">
+            <p id="provider-native-search-hint" className="mt-1 pl-6 text-xs text-slate-400">
               {t("provider.nativeSearchHint")}
             </p>
           </div>
         ) : (
-          <p className="text-xs text-slate-500">{t("provider.nativeSearchCustomNote")}</p>
+          <p className="text-xs text-slate-400">{t("provider.nativeSearchCustomNote")}</p>
         )}
       </fieldset>
 

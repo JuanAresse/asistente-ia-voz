@@ -10,6 +10,7 @@ import {
   type Aviso,
   type TipoAviso,
 } from "../lib/avisos";
+import { crearFormatoFecha } from "../lib/formato";
 import { CAMPO, ETIQUETA } from "./estilos";
 
 const BOTON_ACCION =
@@ -73,8 +74,7 @@ export function PanelAvisos({ perfilId, revision }: Props) {
     },
   });
 
-  const idioma = i18n.resolvedLanguage === "en" ? "en-US" : "es-ES";
-  const formatoFecha = new Intl.DateTimeFormat(idioma, { dateStyle: "medium", timeStyle: "short" });
+  const formatoFecha = crearFormatoFecha(i18n.resolvedLanguage);
   const nombreTipo = (valor: TipoAviso): string =>
     t(valor === "recordatorio" ? "notices.types.recordatorio" : "notices.types.temporizador");
   const avisos = avisosQuery.data ?? [];
@@ -119,7 +119,7 @@ export function PanelAvisos({ perfilId, revision }: Props) {
       </div>
       {entregado ? (
         aviso.entregado_en !== null && (
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-1 text-[11px] text-slate-400">
             <time dateTime={aviso.entregado_en}>
               {t("memory.avises.deliveredLabel", {
                 fecha: formatoFecha.format(new Date(aviso.entregado_en)),
@@ -129,7 +129,7 @@ export function PanelAvisos({ perfilId, revision }: Props) {
         )
       ) : (
         <>
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-1 text-[11px] text-slate-400">
             <time dateTime={aviso.due_at}>
               {t("memory.avises.dueLabelItem", {
                 fecha: formatoFecha.format(new Date(aviso.due_at)),
@@ -243,12 +243,12 @@ export function PanelAvisos({ perfilId, revision }: Props) {
       {avisosQuery.isSuccess && (
         <div className="space-y-4">
           <section aria-labelledby="avisos-pendientes-titulo">
-            <h4
+            <h3
               id="avisos-pendientes-titulo"
               className="text-xs font-semibold uppercase tracking-wider text-cyan-200/80"
             >
               {t("memory.avises.pendingTitle")}
-            </h4>
+            </h3>
             {pendientes.length === 0 ? (
               <p className="mt-1 text-sm text-slate-400">{t("memory.avises.emptyPending")}</p>
             ) : (
@@ -261,12 +261,12 @@ export function PanelAvisos({ perfilId, revision }: Props) {
             )}
           </section>
           <section aria-labelledby="avisos-entregados-titulo">
-            <h4
+            <h3
               id="avisos-entregados-titulo"
               className="text-xs font-semibold uppercase tracking-wider text-emerald-200/80"
             >
               {t("memory.avises.deliveredTitle")}
-            </h4>
+            </h3>
             {entregados.length === 0 ? (
               <p className="mt-1 text-sm text-slate-400">{t("memory.avises.emptyDelivered")}</p>
             ) : (

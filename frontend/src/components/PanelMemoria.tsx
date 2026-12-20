@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useDialogoAccesible } from "../hooks/useDialogoAccesible";
+import { crearFormatoFecha } from "../lib/formato";
 import {
   borrarConversacion as borrarConversacionApi,
   listarConversaciones,
@@ -47,6 +49,22 @@ const CLAVES_ESTADO_TURNO: Record<string, string> = {
   fallido: "turns.status.fallido",
 };
 
+const ORDEN_PESTANAS: readonly PestanaMemoria[] = [
+  "recuerdos",
+  "conversaciones",
+  "notas",
+  "listas",
+  "avisos",
+];
+
+const ID_PESTANA: Record<PestanaMemoria, string> = {
+  recuerdos: "tab-recuerdos",
+  conversaciones: "tab-conversaciones",
+  notas: "tab-notas",
+  listas: "tab-listas",
+  avisos: "tab-avisos",
+};
+
 async function copiarAlPortapapeles(texto: string): Promise<void> {
   if (navigator.clipboard?.writeText !== undefined) {
     await navigator.clipboard.writeText(texto);
@@ -74,8 +92,7 @@ const BOTON_SECUNDARIO_PEQUENO =
 
 function TarjetaTurno({ turno, indice }: { turno: Turno; indice: number }) {
   const { t, i18n } = useTranslation();
-  const idioma = i18n.resolvedLanguage === "en" ? "en-US" : "es-ES";
-  const formatoFecha = new Intl.DateTimeFormat(idioma, { dateStyle: "medium", timeStyle: "short" });
+  const formatoFecha = crearFormatoFecha(i18n.resolvedLanguage);
   const claveEstado = CLAVES_ESTADO_TURNO[turno.estado];
   const fuentesTurno = turno.herramientas.flatMap((herramienta) => herramienta.fuentes ?? []);
 
@@ -98,12 +115,12 @@ function TarjetaTurno({ turno, indice }: { turno: Turno; indice: number }) {
           {claveEstado !== undefined ? t(claveEstado) : turno.estado}
         </span>
       </div>
-      <p className="mt-1 text-[11px] text-slate-500">
+      <p className="mt-1 text-[11px] text-slate-400">
         <time dateTime={turno.creado_en}>{formatoFecha.format(new Date(turno.creado_en))}</time>
       </p>
       {turno.texto_usuario !== "" && (
         <div className="mt-2">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
             {t("transcript.you")}
           </p>
           <p className="mt-0.5 text-sm text-slate-200">{turno.texto_usuario}</p>
@@ -120,7 +137,7 @@ function TarjetaTurno({ turno, indice }: { turno: Turno; indice: number }) {
       <div className="mt-2">
         {turno.herramientas.length > 0 ? (
           <>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               {t("turns.toolsLabel")}
             </p>
             <ul
@@ -150,12 +167,12 @@ function TarjetaTurno({ turno, indice }: { turno: Turno; indice: number }) {
             </ul>
           </>
         ) : (
-          <p className="text-[11px] text-slate-500">{t("turns.noTools")}</p>
+          <p className="text-[11px] text-slate-400">{t("turns.noTools")}</p>
         )}
       </div>
       {fuentesTurno.length > 0 && (
         <div className="mt-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             {t("turns.sourcesLabel")}
           </p>
           <ul aria-label={t("turns.sourcesLabel")} className="mt-1 space-y-1">
@@ -169,7 +186,7 @@ function TarjetaTurno({ turno, indice }: { turno: Turno; indice: number }) {
                 >
                   {fuente.titulo}
                 </a>
-                <span className="ml-2 break-all text-[11px] text-slate-500">{fuente.url}</span>
+                <span className="ml-2 break-all text-[11px] text-slate-400">{fuente.url}</span>
               </li>
             ))}
           </ul>
@@ -358,15 +375,39 @@ export function PanelMemoria({
     onRestaurarPerfil(normalizado);
   };
 
-  const idioma = i18n.resolvedLanguage === "en" ? "en-US" : "es-ES";
-  const formatoFecha = new Intl.DateTimeFormat(idioma, { dateStyle: "medium", timeStyle: "short" });
+  const formatoFecha = crearFormatoFecha(i18n.resolvedLanguage);
+  const dialogoRef = useRef<HTMLElement>(null);
+  useDialogoAccesible(dialogoRef, onCerrar);
+
+  const moverPestana = (evento: KeyboardEvent<HTMLButtonElement>, actual: PestanaMemoria) => {
+    const indice = ORDEN_PESTANAS.indexOf(actual);
+    let destino: PestanaMemoria | null = null;
+    if (evento.key === "ArrowRight") {
+      destino = ORDEN_PESTANAS[(indice + 1) % ORDEN_PESTANAS.length] ?? null;
+    } else if (evento.key === "ArrowLeft") {
+      destino =
+        ORDEN_PESTANAS[(indice - 1 + ORDEN_PESTANAS.length) % ORDEN_PESTANAS.length] ?? null;
+    } else if (evento.key === "Home") {
+      destino = ORDEN_PESTANAS[0] ?? null;
+    } else if (evento.key === "End") {
+      destino = ORDEN_PESTANAS[ORDEN_PESTANAS.length - 1] ?? null;
+    }
+    if (destino === null) {
+      return;
+    }
+    evento.preventDefault();
+    onCambiarPestana(destino);
+    document.getElementById(ID_PESTANA[destino])?.focus();
+  };
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-slate-950/60 backdrop-blur-sm">
       <aside
+        ref={dialogoRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="memoria-titulo"
+        tabIndex={-1}
         className="flex h-full w-full max-w-xl flex-col border-l border-white/10 bg-[#0b1120] shadow-2xl"
       >
         <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
@@ -385,9 +426,9 @@ export function PanelMemoria({
               type="button"
               onClick={onCerrar}
               aria-label={t("common.close")}
-              className="rounded-full border border-white/10 px-2.5 py-1 text-sm text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+              className="rounded-full border border-white/10 px-2.5 py-1 text-sm text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
             >
-              ✕
+              <span aria-hidden="true">✕</span>
             </button>
           </div>
         </div>
@@ -403,7 +444,7 @@ export function PanelMemoria({
             {t("memory.profile.title")}
           </h3>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-slate-500">{t("memory.profile.idLabel")}:</span>
+            <span className="text-xs text-slate-400">{t("memory.profile.idLabel")}:</span>
             <code
               data-testid="profile-id"
               className="break-all rounded-lg border border-white/10 bg-slate-950/50 px-2 py-1 font-mono text-[11px] text-slate-300"
@@ -445,13 +486,13 @@ export function PanelMemoria({
                 aria-describedby="restaurar-perfil-ayuda"
                 autoComplete="off"
                 spellCheck={false}
-                className={CAMPO}
+                className={`${CAMPO} min-w-0 flex-1`}
               />
               <button type="submit" className={`${BOTON_SECUNDARIO_PEQUENO} shrink-0`}>
                 {t("memory.profile.restore")}
               </button>
             </div>
-            <p id="restaurar-perfil-ayuda" className="mt-1.5 text-xs text-slate-500">
+            <p id="restaurar-perfil-ayuda" className="mt-1.5 text-xs text-slate-400">
               {t("memory.profile.restoreHint")}
             </p>
             {perfilInvalido && (
@@ -474,6 +515,7 @@ export function PanelMemoria({
             aria-selected={pestana === "recuerdos"}
             aria-controls="panel-recuerdos"
             onClick={() => onCambiarPestana("recuerdos")}
+            onKeyDown={(evento) => moverPestana(evento, "recuerdos")}
             className={`rounded-t-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
               pestana === "recuerdos"
                 ? "border-b-2 border-cyan-300 text-cyan-100"
@@ -489,6 +531,7 @@ export function PanelMemoria({
             aria-selected={pestana === "conversaciones"}
             aria-controls="panel-conversaciones"
             onClick={() => onCambiarPestana("conversaciones")}
+            onKeyDown={(evento) => moverPestana(evento, "conversaciones")}
             className={`rounded-t-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
               pestana === "conversaciones"
                 ? "border-b-2 border-cyan-300 text-cyan-100"
@@ -504,6 +547,7 @@ export function PanelMemoria({
             aria-selected={pestana === "notas"}
             aria-controls="panel-notas"
             onClick={() => onCambiarPestana("notas")}
+            onKeyDown={(evento) => moverPestana(evento, "notas")}
             className={`rounded-t-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
               pestana === "notas"
                 ? "border-b-2 border-cyan-300 text-cyan-100"
@@ -519,6 +563,7 @@ export function PanelMemoria({
             aria-selected={pestana === "listas"}
             aria-controls="panel-listas"
             onClick={() => onCambiarPestana("listas")}
+            onKeyDown={(evento) => moverPestana(evento, "listas")}
             className={`rounded-t-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
               pestana === "listas"
                 ? "border-b-2 border-cyan-300 text-cyan-100"
@@ -534,6 +579,7 @@ export function PanelMemoria({
             aria-selected={pestana === "avisos"}
             aria-controls="panel-avisos"
             onClick={() => onCambiarPestana("avisos")}
+            onKeyDown={(evento) => moverPestana(evento, "avisos")}
             className={`rounded-t-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
               pestana === "avisos"
                 ? "border-b-2 border-cyan-300 text-cyan-100"
@@ -731,7 +777,7 @@ export function PanelMemoria({
                                 </span>
                               )}
                             </div>
-                            <p className="mt-1 text-[11px] text-slate-500">
+                            <p className="mt-1 text-[11px] text-slate-400">
                               <time dateTime={recuerdo.actualizado_en}>
                                 {formatoFecha.format(new Date(recuerdo.actualizado_en))}
                               </time>
@@ -861,7 +907,7 @@ export function PanelMemoria({
                           <span className="block text-sm font-medium text-slate-100">
                             {conversacion.titulo}
                           </span>
-                          <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                          <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                             <span>
                               {formatoFecha.format(new Date(conversacion.actualizada_en))}
                             </span>
@@ -942,7 +988,7 @@ export function PanelMemoria({
                               </p>
                             )}
                             {detalleQuery.isSuccess && detalleQuery.data.turnos.length === 0 && (
-                              <p className="text-xs text-slate-500">{t("turns.empty")}</p>
+                              <p className="text-xs text-slate-400">{t("turns.empty")}</p>
                             )}
                             {detalleQuery.isSuccess && detalleQuery.data.turnos.length > 0 && (
                               <ul

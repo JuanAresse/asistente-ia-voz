@@ -149,7 +149,7 @@ function TarjetaLista({ lista, perfilId }: { lista: Lista; perfilId: string }) {
         </form>
       ) : (
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h4 className="text-sm font-semibold text-slate-100">{lista.nombre}</h4>
+          <h3 className="text-sm font-semibold text-slate-100">{lista.nombre}</h3>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {confirmandoBorrarLista ? (
               <>
@@ -211,7 +211,7 @@ function TarjetaLista({ lista, perfilId }: { lista: Lista; perfilId: string }) {
 
       <div className="mt-3">
         {lista.elementos.length === 0 ? (
-          <p className="text-xs text-slate-500">{t("memory.lists.emptyItems")}</p>
+          <p className="text-xs text-slate-400">{t("memory.lists.emptyItems")}</p>
         ) : (
           <ul
             aria-label={t("memory.lists.itemsLabel", { nombre: lista.nombre })}
@@ -292,7 +292,7 @@ function TarjetaLista({ lista, perfilId }: { lista: Lista; perfilId: string }) {
                       />
                       <span
                         className={`flex-1 text-sm ${
-                          elemento.hecho ? "text-slate-500 line-through" : "text-slate-100"
+                          elemento.hecho ? "text-slate-400 line-through" : "text-slate-100"
                         }`}
                       >
                         {elemento.texto}
@@ -360,7 +360,7 @@ function TarjetaLista({ lista, perfilId }: { lista: Lista; perfilId: string }) {
             value={nuevoElemento}
             onChange={(evento) => setNuevoElemento(evento.target.value)}
             placeholder={t("memory.lists.itemPlaceholder")}
-            className={CAMPO}
+            className={`${CAMPO} min-w-0 flex-1`}
           />
           <button
             type="submit"
@@ -434,7 +434,7 @@ export function PanelListas({ perfilId, revision }: Props) {
             value={nuevaLista}
             onChange={(evento) => setNuevaLista(evento.target.value)}
             placeholder={t("memory.lists.placeholder")}
-            className={CAMPO}
+            className={`${CAMPO} min-w-0 flex-1`}
           />
           <button
             type="submit"

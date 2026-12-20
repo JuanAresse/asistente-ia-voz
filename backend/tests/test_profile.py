@@ -17,6 +17,36 @@ async def test_profile_is_created_lazily_on_first_contact(client: AsyncClient) -
     assert "creado_en" in body
 
 
+async def test_profile_updates_the_conversation_language(client: AsyncClient) -> None:
+    profile_id = str(uuid.uuid4())
+    headers = {"X-Vox-Profile": profile_id}
+
+    updated = await client.patch("/api/profile", headers=headers, json={"idioma_preferido": "en"})
+
+    assert updated.status_code == 200
+    assert updated.json()["idioma_preferido"] == "en"
+    persisted = await client.get("/api/profile", headers=headers)
+    assert persisted.json()["idioma_preferido"] == "en"
+
+    other_profile = await client.get("/api/profile", headers={"X-Vox-Profile": str(uuid.uuid4())})
+    assert other_profile.json()["idioma_preferido"] == "es"
+
+
+async def test_profile_update_rejects_unknown_languages_and_extra_fields(
+    client: AsyncClient,
+) -> None:
+    headers = {"X-Vox-Profile": str(uuid.uuid4())}
+
+    for body in (
+        {"idioma_preferido": "fr"},
+        {"idioma_preferido": "en", "extra": True},
+        {},
+    ):
+        response = await client.patch("/api/profile", headers=headers, json=body)
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "peticion_invalida"
+
+
 async def test_profile_is_stable_across_requests(client: AsyncClient) -> None:
     profile_id = str(uuid.uuid4())
     headers = {"X-Vox-Profile": profile_id}

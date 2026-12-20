@@ -99,8 +99,10 @@ async def conversacion(websocket: WebSocket) -> None:
         async with sessionmaker() as session:
             await session.execute(
                 insert(Perfil)
-                .values(id=init.perfil_id)
-                .on_conflict_do_nothing(index_elements=[Perfil.id])
+                .values(id=init.perfil_id, idioma_preferido=init.idioma)
+                .on_conflict_do_update(
+                    index_elements=[Perfil.id], set_={"idioma_preferido": init.idioma}
+                )
             )
             await session.commit()
 

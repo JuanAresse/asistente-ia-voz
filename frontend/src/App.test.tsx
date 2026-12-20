@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import i18n, { CLAVE_IDIOMA } from "./i18n";
 import type { ConversacionDetalle, ConversacionResumen } from "./lib/conversaciones";
+import { CLAVE_IDIOMA_CONVERSACION } from "./lib/idioma";
 import type { Recuerdo } from "./lib/memoria";
 import type { Lista, Nota } from "./lib/notasListas";
 import { CLAVE_PERFIL } from "./lib/profile";
@@ -53,6 +54,7 @@ function stubBackend(options: BackendOptions = {}) {
   const lists = options.lists ?? [];
   const avisos = options.avisos ?? [];
   const calls: Llamada[] = [];
+  let idiomaPerfil = perfil.idioma_preferido;
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     calls.push({ url, init });
@@ -64,9 +66,14 @@ function stubBackend(options: BackendOptions = {}) {
       return options.validate ? options.validate() : jsonResponse(validacionOk);
     }
     if (url === "/api/profile") {
+      if (init?.method === "PATCH") {
+        const cuerpo = JSON.parse(String(init.body)) as { idioma_preferido: string };
+        idiomaPerfil = cuerpo.idioma_preferido;
+        return jsonResponse({ ...perfil, id: perfilId, idioma_preferido: idiomaPerfil });
+      }
       return options.profile
         ? options.profile(perfilId)
-        : jsonResponse({ ...perfil, id: perfilId });
+        : jsonResponse({ ...perfil, id: perfilId, idioma_preferido: idiomaPerfil });
     }
     if (url === "/api/profile/export") {
       return jsonResponse({
@@ -248,6 +255,137 @@ describe("cockpit", () => {
     expect(screen.getByText("Idle")).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("en");
     expect(window.localStorage.getItem(CLAVE_IDIOMA)).toBe("en");
+  });
+
+  it("changes the conversation language independently, persists it and updates the Perfil", async () => {
+    const { calls } = stubBackend({ defaults: { clave_origen: "servidor" } });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+
+    await user.click(screen.getByRole("button", { name: "Conversación en inglés" }));
+
+    expect(screen.getByRole("button", { name: "Conversación en inglés" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByText("En espera")).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("es");
+    expect(window.localStorage.getItem(CLAVE_IDIOMA_CONVERSACION)).toBe("en");
+    const patch = calls.find(
+      (call) => call.url === "/api/profile" && call.init?.method === "PATCH",
+    );
+    expect(patch).toBeDefined();
+    expect(new Headers(patch?.init?.headers).get("X-Vox-Profile")).toMatch(/^[0-9a-f-]{36}$/);
+    expect(JSON.parse(String(patch?.init?.body))).toEqual({ idioma_preferido: "en" });
+    await waitFor(() => {
+      const ultimoSocket = FakeWebSocket.instancias[FakeWebSocket.instancias.length - 1];
+      const init = JSON.parse(String(ultimoSocket?.enviados[0] ?? "{}")) as Record<
+        string,
+        unknown
+      >;
+      expect(init.idioma).toBe("en");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Cambiar a inglés" }));
+    expect(await screen.findByText("Idle")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Conversation in English" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("adopts the conversation language persisted in the Perfil when the browser has none", async () => {
+    stubBackend({
+      defaults: { clave_origen: "servidor" },
+      profile: (perfilId) =>
+        jsonResponse({ ...perfil, id: perfilId, idioma_preferido: "en" }),
+    });
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+
+    await waitFor(() => {
+      const ultimoSocket = FakeWebSocket.instancias[FakeWebSocket.instancias.length - 1];
+      const init = JSON.parse(String(ultimoSocket?.enviados[0] ?? "{}")) as Record<
+        string,
+        unknown
+      >;
+      expect(init.idioma).toBe("en");
+    });
+    expect(screen.getByRole("button", { name: "Conversación en inglés" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(window.localStorage.getItem(CLAVE_IDIOMA_CONVERSACION)).toBe("en");
+  });
+
+  it("restores the conversation language from the browser even if the Perfil differs", async () => {
+    window.localStorage.setItem(CLAVE_IDIOMA_CONVERSACION, "en");
+    stubBackend({ defaults: { clave_origen: "servidor" } });
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+
+    await waitFor(() => {
+      const ultimoSocket = FakeWebSocket.instancias[FakeWebSocket.instancias.length - 1];
+      const init = JSON.parse(String(ultimoSocket?.enviados[0] ?? "{}")) as Record<
+        string,
+        unknown
+      >;
+      expect(init.idioma).toBe("en");
+    });
+    expect(screen.getByRole("button", { name: "Conversación en inglés" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("exposes live regions for transcript and state, and closes dialogs with Escape", async () => {
+    stubBackend({ defaults: { clave_origen: "servidor" } });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+
+    const transcripcion = screen.getByRole("region", {
+      name: "Transcripción de la Conversación",
+    });
+    expect(transcripcion).toHaveAttribute("aria-live", "polite");
+    const estado = screen.getByText("En espera");
+    expect(estado.closest("[role='status'][aria-live='polite']")).not.toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Ajustes" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Proveedor y Clave" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Proveedor y Clave" })).not.toBeInTheDocument(),
+    );
+  });
+
+  it("uses space as push-to-talk outside text fields and dialogs", async () => {
+    stubBackend({ defaults: { clave_origen: "servidor" } });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+
+    await user.click(screen.getByRole("button", { name: "Panel de memoria" }));
+    const panel = await screen.findByRole("dialog", { name: "Panel de memoria" });
+    const campo = within(panel).getByLabelText("Restaurar otro Perfil");
+    fireEvent.keyDown(campo, { code: "Space" });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Panel de memoria" })).not.toBeInTheDocument(),
+    );
+
+    fireEvent.keyDown(window, { code: "Space" });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se encontró ningún micrófono disponible.",
+    );
+    fireEvent.keyUp(window, { code: "Space" });
   });
 
   it("connects the voice session and shows a translated error when there is no microphone", async () => {

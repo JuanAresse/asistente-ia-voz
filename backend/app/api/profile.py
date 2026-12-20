@@ -25,6 +25,7 @@ from app.schemas import (
     ListaOut,
     NotaOut,
     PerfilOut,
+    PerfilUpdate,
     RecuerdoOut,
     TurnoOut,
 )
@@ -52,6 +53,18 @@ async def obtener_o_crear_perfil(session: AsyncSession, perfil_id: uuid.UUID) ->
 @router.get("/profile", response_model=PerfilOut)
 async def get_or_create_profile(perfil_id: PerfilIdDep, session: SessionDep) -> Perfil:
     return await obtener_o_crear_perfil(session, perfil_id)
+
+
+@router.patch("/profile", response_model=PerfilOut)
+async def update_profile(
+    cambios: PerfilUpdate, perfil_id: PerfilIdDep, session: SessionDep
+) -> Perfil:
+    """Actualiza el idioma de conversación persistido en el Perfil."""
+    perfil = await obtener_o_crear_perfil(session, perfil_id)
+    perfil.idioma_preferido = cambios.idioma_preferido
+    await session.commit()
+    await session.refresh(perfil)
+    return perfil
 
 
 @router.get("/profile/export", response_model=ExportacionPerfilOut)

@@ -55,3 +55,22 @@ export async function obtenerPerfil(perfilId: string, signal?: AbortSignal): Pro
   const response = await pedirConPerfil("/api/profile", perfilId, { signal });
   return (await response.json()) as Perfil;
 }
+
+export async function actualizarPerfil(
+  perfilId: string,
+  idiomaPreferido: "es" | "en",
+  signal?: AbortSignal,
+): Promise<Perfil> {
+  const response = await pedirConPerfil(
+    "/api/profile",
+    perfilId,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idioma_preferido: idiomaPreferido }),
+      signal,
+    },
+    "No se pudo actualizar el Perfil",
+  );
+  return (await response.json()) as Perfil;
+}

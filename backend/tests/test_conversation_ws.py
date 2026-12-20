@@ -183,12 +183,17 @@ def test_push_to_talk_turn_streams_text_and_audio_and_persists(fake: FakeProvide
 def test_english_conversation_uses_english_prompt_and_voice(fake: FakeProvider) -> None:
     fake.transcriptions.append("hello there")
     fake.chat_replies.append(ChatReply(texto="Hi, I am Vox."))
+    perfil_id = str(uuid.uuid4())
 
     with cliente_ws(fake) as client, client.websocket_connect("/ws/conversation") as ws:
-        iniciar_sesion(ws, idioma="en", zona_horaria="America/New_York")
+        iniciar_sesion(ws, perfil_id=perfil_id, idioma="en", zona_horaria="America/New_York")
         enviar_audio(ws)
         eventos = recibir_hasta(ws, "assistant.done")
         assert eventos[-1]["status"] == "completado"
+
+        perfil = client.get("/api/profile", headers={"X-Vox-Profile": perfil_id})
+        assert perfil.status_code == 200
+        assert perfil.json()["idioma_preferido"] == "en"
 
     chat = peticiones_chat_stream(fake)[0]["json"]
     assert "Reply in English" in chat["messages"][0]["content"]

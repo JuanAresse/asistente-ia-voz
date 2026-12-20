@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { crearFormatoFecha } from "../lib/formato";
 import {
   actualizarNota,
   borrarNota,
@@ -86,8 +87,7 @@ export function PanelNotas({ perfilId, revision }: Props) {
     },
   });
 
-  const idioma = i18n.resolvedLanguage === "en" ? "en-US" : "es-ES";
-  const formatoFecha = new Intl.DateTimeFormat(idioma, { dateStyle: "medium", timeStyle: "short" });
+  const formatoFecha = crearFormatoFecha(i18n.resolvedLanguage);
 
   return (
     <div className="space-y-4">
@@ -205,7 +205,7 @@ export function PanelNotas({ perfilId, revision }: Props) {
                 ) : (
                   <>
                     <p className="text-sm text-slate-100">{nota.contenido}</p>
-                    <p className="mt-1 text-[11px] text-slate-500">
+                    <p className="mt-1 text-[11px] text-slate-400">
                       <time dateTime={nota.actualizado_en}>
                         {formatoFecha.format(new Date(nota.actualizado_en))}
                       </time>

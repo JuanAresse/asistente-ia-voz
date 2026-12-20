@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
 import { ORBE_GRADIENTE } from "./estilos";
 
 export function Marca({ conEncabezado = false }: { conEncabezado?: boolean }) {
@@ -16,7 +17,7 @@ export function Marca({ conEncabezado = false }: { conEncabezado?: boolean }) {
         ) : (
           <p className="text-lg font-semibold leading-none tracking-tight">{t("app.title")}</p>
         )}
-        <p className="mt-1 text-[10px] uppercase tracking-[0.28em] text-slate-500">
+        <p className="mt-1 text-[10px] uppercase tracking-[0.28em] text-slate-400">
           {t("app.tagline")}
         </p>
       </div>
@@ -33,7 +34,8 @@ export function Orbe({
   className: string;
   nivel?: number;
 }) {
-  const escala = nivel > 0 ? 1 + nivel * 0.16 : undefined;
+  const movimientoReducido = useMovimientoReducido();
+  const escala = !movimientoReducido && nivel > 0 ? 1 + nivel * 0.16 : undefined;
   return (
     <div className={`relative ${className}`}>
       <div
@@ -41,7 +43,7 @@ export function Orbe({
         className="vox-halo absolute inset-0 rounded-full bg-cyan-400/25 blur-3xl"
       />
       <div
-        className="relative h-full w-full transition-transform duration-75 ease-out"
+        className="relative h-full w-full transition-transform duration-75 ease-out motion-reduce:transition-none"
         style={escala !== undefined ? { transform: `scale(${escala})` } : undefined}
       >
         <div

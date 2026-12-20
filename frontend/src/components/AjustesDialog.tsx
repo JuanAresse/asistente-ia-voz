@@ -1,5 +1,7 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useDialogoAccesible } from "../hooks/useDialogoAccesible";
 import {
   capacidadesDeServidor,
   type CapacidadesProveedor,
@@ -34,10 +36,10 @@ function ListaCapacidades({ capacidades }: { capacidades: CapacidadesProveedor }
           const disponible = capacidades[clave];
           return (
             <li key={clave} className="flex items-center gap-2 text-sm">
-              <span aria-hidden="true" className={disponible ? "text-emerald-300" : "text-slate-600"}>
+              <span aria-hidden="true" className={disponible ? "text-emerald-300" : "text-slate-400"}>
                 {disponible ? "✓" : "✕"}
               </span>
-              <span className={disponible ? "text-slate-200" : "text-slate-500"}>
+              <span className={disponible ? "text-slate-100" : "text-slate-400"}>
                 {t(etiqueta)}
               </span>
               <span className="sr-only">
@@ -60,16 +62,16 @@ function AjustesServidor({ defaults }: { defaults: ProveedorDefaults }) {
       </p>
       <dl className="grid gap-3 sm:grid-cols-2">
         <div>
-          <dt className="text-xs uppercase tracking-wider text-slate-500">
+          <dt className="text-xs uppercase tracking-wider text-slate-400">
             {t("provider.serverKeyBaseUrl")}
           </dt>
           <dd className="mt-1 break-all font-mono text-xs text-slate-300">{defaults.base_url}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wider text-slate-500">
+          <dt className="text-xs uppercase tracking-wider text-slate-400">
             {t("provider.serverKeyChatModel")}
           </dt>
-          <dd className="mt-1 font-mono text-xs text-slate-300">{defaults.modelos.chat}</dd>
+          <dd className="mt-1 break-all font-mono text-xs text-slate-300">{defaults.modelos.chat}</dd>
         </div>
       </dl>
     </div>
@@ -92,14 +94,18 @@ export function AjustesDialog({
 
   const esServidor = defaults.clave_origen === "servidor";
   const capacidadesVisibles = esServidor ? capacidadesDeServidor(defaults) : capacidades;
+  const dialogoRef = useRef<HTMLDivElement>(null);
+  useDialogoAccesible(dialogoRef, onCerrar);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/70 p-4 backdrop-blur-sm sm:items-center">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/70 p-3 backdrop-blur-sm sm:items-center sm:p-4">
       <div
+        ref={dialogoRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ajustes-titulo"
-        className="my-6 w-full max-w-2xl rounded-3xl border border-white/10 bg-[#0b1120] p-6 shadow-2xl sm:p-8"
+        tabIndex={-1}
+        className="my-4 w-full max-w-2xl rounded-3xl border border-white/10 bg-[#0b1120] p-5 shadow-2xl sm:my-6 sm:p-8"
       >
         <div className="mb-5 flex items-center justify-between gap-4">
           <h2 id="ajustes-titulo" className="text-lg font-semibold tracking-tight">
@@ -109,9 +115,9 @@ export function AjustesDialog({
             type="button"
             onClick={onCerrar}
             aria-label={t("common.close")}
-            className="rounded-full border border-white/10 px-2.5 py-1 text-sm text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+            className="rounded-full border border-white/10 px-2.5 py-1 text-sm text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
           >
-            ✕
+            <span aria-hidden="true">✕</span>
           </button>
         </div>
 

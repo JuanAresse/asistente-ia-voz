@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,6 +19,14 @@ class PerfilOut(BaseModel):
     id: uuid.UUID
     idioma_preferido: str
     creado_en: datetime
+
+
+class PerfilUpdate(BaseModel):
+    """Cambios permitidos del Perfil; el idioma de conversación es español o inglés."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    idioma_preferido: Literal["es", "en"]
 
 
 class ProveedorDefaultsOut(BaseModel):

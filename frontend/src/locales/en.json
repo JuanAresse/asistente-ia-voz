@@ -1,7 +1,11 @@
 {
   "app": {
     "title": "Vox",
-    "tagline": "Voice AI assistant"
+    "tagline": "Voice AI assistant",
+    "documentTitle": "Vox — Voice AI assistant"
+  },
+  "nav": {
+    "actions": "Main actions"
   },
   "states": {
     "idle": "Idle",
@@ -21,7 +25,15 @@
   "language": {
     "label": "Language",
     "es": "Switch to Spanish",
-    "en": "Switch to English"
+    "en": "Switch to English",
+    "nameEs": "Spanish",
+    "nameEn": "English"
+  },
+  "conversationLanguage": {
+    "label": "Conversation language",
+    "short": "Voice",
+    "es": "Conversation in Spanish",
+    "en": "Conversation in English"
   },
   "profile": {
     "label": "Anonymous profile"
@@ -64,7 +76,8 @@
     "cancel": "Stop",
     "mute": "Mute microphone",
     "unmute": "Unmute microphone",
-    "silenceLabel": "Closing silence"
+    "silenceLabel": "Closing silence",
+    "silenceValue": "{{valor}} s"
   },
   "transcript": {
     "region": "Conversation transcript",

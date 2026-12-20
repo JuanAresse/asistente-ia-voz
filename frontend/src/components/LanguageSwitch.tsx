@@ -26,13 +26,13 @@ export function LanguageSwitch() {
           aria-label={t(`language.${language}`)}
           aria-pressed={active === language}
           onClick={() => change(language)}
-          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
+          className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
             active === language
               ? "bg-cyan-300/90 text-slate-950"
-              : "text-slate-400 hover:text-slate-100"
+              : "text-slate-300 hover:text-white"
           }`}
         >
-          {language}
+          {t(language === "es" ? "language.nameEs" : "language.nameEn")}
         </button>
       ))}
     </div>

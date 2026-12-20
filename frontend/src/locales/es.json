@@ -1,7 +1,11 @@
 {
   "app": {
     "title": "Vox",
-    "tagline": "Asistente IA por voz"
+    "tagline": "Asistente IA por voz",
+    "documentTitle": "Vox — Asistente IA por voz"
+  },
+  "nav": {
+    "actions": "Acciones principales"
   },
   "states": {
     "idle": "En espera",
@@ -21,7 +25,15 @@
   "language": {
     "label": "Idioma",
     "es": "Cambiar a español",
-    "en": "Cambiar a inglés"
+    "en": "Cambiar a inglés",
+    "nameEs": "Español",
+    "nameEn": "Inglés"
+  },
+  "conversationLanguage": {
+    "label": "Idioma de conversación",
+    "short": "Voz",
+    "es": "Conversación en español",
+    "en": "Conversación en inglés"
   },
   "profile": {
     "label": "Perfil anónimo"
@@ -64,7 +76,8 @@
     "cancel": "Detener",
     "mute": "Silenciar micrófono",
     "unmute": "Activar micrófono",
-    "silenceLabel": "Silencio de cierre"
+    "silenceLabel": "Silencio de cierre",
+    "silenceValue": "{{valor}} s"
   },
   "transcript": {
     "region": "Transcripción de la Conversación",

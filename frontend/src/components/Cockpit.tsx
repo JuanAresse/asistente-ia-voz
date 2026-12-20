@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useCallback,
   useEffect,
@@ -9,12 +9,19 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { useConversacion } from "../hooks/useConversacion";
-import { obtenerPerfil } from "../lib/api";
+import { actualizarPerfil, obtenerPerfil, type Perfil } from "../lib/api";
 import { ReproductorAvisos } from "../lib/audio";
 import type { AvisoEntrante } from "../lib/avisos";
 import { obtenerConversacion } from "../lib/conversaciones";
 import type { Fase } from "../lib/conversacion";
+import { formatearNumero } from "../lib/formato";
 import { CLAVES_NOMBRE_HERRAMIENTA, type FuenteWeb } from "../lib/herramientas";
+import {
+  esIdioma,
+  leerIdiomaConversacion,
+  persistirIdiomaConversacion,
+  type Idioma,
+} from "../lib/idioma";
 import {
   CODIGOS_ERROR_PROVEEDOR,
   proveedorEfectivo,
@@ -29,6 +36,7 @@ import {
 import { useProveedorStore } from "../store/proveedor";
 import { AjustesDialog } from "./AjustesDialog";
 import { ConnectionBadge, type ConnectionState } from "./ConnectionBadge";
+import { ConversationLanguageSwitch } from "./ConversationLanguageSwitch";
 import { FONDO, HALO_FONDO } from "./estilos";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Marca, Orbe } from "./Marca";
@@ -62,6 +70,12 @@ function claveDeError(codigo: string): string {
 
 export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
   const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
+  const idiomaInterfaz: Idioma = i18n.resolvedLanguage === "en" ? "en" : "es";
+  const [idiomaConversacion, setIdiomaConversacion] = useState<Idioma>(
+    () => leerIdiomaConversacion() ?? idiomaInterfaz,
+  );
+  const adoptarIdiomaPerfilRef = useRef(false);
   const perfilId = usePerfilStore((state) => state.perfilId);
   const iniciarPerfil = usePerfilStore((state) => state.iniciarPerfil);
   const restaurarPerfil = usePerfilStore((state) => state.restaurarPerfil);
@@ -116,10 +130,45 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
     retry: 1,
   });
 
-  const idioma: "es" | "en" = i18n.resolvedLanguage === "en" ? "en" : "es";
+  const idiomaPerfil = perfilQuery.data?.idioma_preferido;
+  const perfilCargadoId = perfilQuery.data?.id;
+  useEffect(() => {
+    if (!esIdioma(idiomaPerfil)) {
+      return;
+    }
+    const debeAdoptar = adoptarIdiomaPerfilRef.current || leerIdiomaConversacion() === null;
+    if (!debeAdoptar) {
+      return;
+    }
+    adoptarIdiomaPerfilRef.current = false;
+    setIdiomaConversacion(idiomaPerfil);
+    persistirIdiomaConversacion(idiomaPerfil);
+  }, [idiomaPerfil, perfilCargadoId]);
+
+  const cambiarIdiomaConversacion = (nuevo: Idioma) => {
+    if (nuevo === idiomaConversacion) {
+      return;
+    }
+    setIdiomaConversacion(nuevo);
+    persistirIdiomaConversacion(nuevo);
+    if (perfilId === null) {
+      return;
+    }
+    queryClient.setQueryData<Perfil>(["perfil", perfilId], (actual) =>
+      actual === undefined ? actual : { ...actual, idioma_preferido: nuevo },
+    );
+    void actualizarPerfil(perfilId, nuevo)
+      .then((perfilActualizado) => {
+        queryClient.setQueryData(["perfil", perfilId], perfilActualizado);
+      })
+      .catch(() => {
+        // El idioma queda guardado en el navegador y se sincroniza al reconectar.
+      });
+  };
+
   const conversacion = useConversacion({
     perfilId,
-    idioma,
+    idioma: idiomaConversacion,
     defaults,
     config,
     activo: true,
@@ -237,6 +286,10 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
     evento.preventDefault();
     conversacion.soltarHabla();
   };
+  const valorSilencio = formatearNumero(silencioCierreMs / 1000, i18n.resolvedLanguage, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
   let textoAyuda: string;
   if (conexion === "conectando") {
@@ -270,16 +323,23 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
     <div className={FONDO}>
       <div aria-hidden="true" className={HALO_FONDO} />
 
-      <header className="relative z-10 flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
+      <header className="relative z-10 flex flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:px-8 sm:py-5">
         <Marca conEncabezado />
-        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+        <nav
+          aria-label={t("nav.actions")}
+          className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end sm:gap-3"
+        >
           <ConnectionBadge state={connection} />
           <LanguageSwitch />
+          <ConversationLanguageSwitch
+            idioma={idiomaConversacion}
+            onCambiar={cambiarIdiomaConversacion}
+          />
           <button
             type="button"
             onClick={() => abrirPanel("conversaciones")}
             aria-haspopup="dialog"
-            className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+            className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 sm:py-1.5"
           >
             {t("conversations.open")}
           </button>
@@ -287,7 +347,7 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
             type="button"
             onClick={() => abrirPanel("recuerdos")}
             aria-haspopup="dialog"
-            className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+            className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 sm:py-1.5"
           >
             {t("memory.open")}
           </button>
@@ -295,11 +355,11 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
             type="button"
             onClick={() => setAjustesAbiertos(true)}
             aria-haspopup="dialog"
-            className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+            className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 sm:py-1.5"
           >
             {t("settings.open")}
           </button>
-        </div>
+        </nav>
       </header>
 
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center gap-5 px-4 pb-8 pt-2 text-center sm:gap-6 sm:px-6">
@@ -321,37 +381,34 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
           {t(CLAVE_FASE[estado.fase])}
         </div>
 
-        {textoUsuarioVisible !== "" || textoAsistenteVisible !== "" ? (
-          <section
-            aria-label={t("transcript.region")}
-            className="w-full max-w-xl space-y-2.5 text-left"
-          >
-            {textoUsuarioVisible !== "" && (
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 backdrop-blur">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                  {t("transcript.you")}
-                </p>
-                <p className="mt-1 text-sm text-slate-200 sm:text-base">
-                  {textoUsuarioVisible}
-                </p>
-              </div>
-            )}
-            {textoAsistenteVisible !== "" && (
-              <div className="rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.06] px-4 py-3 backdrop-blur">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-200/70">
-                  {t("transcript.vox")}
-                </p>
-                <p aria-live="polite" className="mt-1 text-sm text-cyan-50 sm:text-base">
-                  {textoAsistenteVisible}
-                </p>
-              </div>
-            )}
-          </section>
-        ) : (
-          <p className="max-w-md text-balance text-sm text-slate-500 sm:text-base">
-            {t("cockpit.hint")}
-          </p>
-        )}
+        <section
+          aria-label={t("transcript.region")}
+          aria-live="polite"
+          aria-atomic="false"
+          className="w-full max-w-xl space-y-2.5 text-left"
+        >
+          {textoUsuarioVisible !== "" && (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 backdrop-blur">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                {t("transcript.you")}
+              </p>
+              <p className="mt-1 text-sm text-slate-100 sm:text-base">{textoUsuarioVisible}</p>
+            </div>
+          )}
+          {textoAsistenteVisible !== "" && (
+            <div className="rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.06] px-4 py-3 backdrop-blur">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-200/80">
+                {t("transcript.vox")}
+              </p>
+              <p className="mt-1 text-sm text-cyan-50 sm:text-base">{textoAsistenteVisible}</p>
+            </div>
+          )}
+          {textoUsuarioVisible === "" && textoAsistenteVisible === "" && (
+            <p className="mx-auto max-w-md text-balance text-center text-sm text-slate-400 sm:text-base">
+              {t("cockpit.hint")}
+            </p>
+          )}
+        </section>
 
         {fuentesVisibles.length > 0 && (
           <section
@@ -372,7 +429,7 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
                   >
                     {fuente.titulo}
                   </a>
-                  <span className="ml-2 break-all text-xs text-slate-500">{fuente.url}</span>
+                  <span className="ml-2 break-all text-xs text-slate-400">{fuente.url}</span>
                 </li>
               ))}
             </ul>
@@ -455,11 +512,11 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
           </p>
         )}
 
-        <div className="mt-1 flex flex-col items-center gap-3">
+        <div className="mt-1 flex w-full flex-col items-center gap-3">
           <div
             role="group"
             aria-label={t("modes.label")}
-            className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] p-0.5"
+            className="inline-flex max-w-full flex-wrap items-center justify-center rounded-full border border-white/10 bg-white/[0.04] p-0.5"
           >
             {(["pulsar_para_hablar", "manos_libres"] as const).map((opcion) => (
               <button
@@ -467,10 +524,10 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
                 type="button"
                 aria-pressed={modo === opcion}
                 onClick={() => elegirModo(opcion)}
-                className={`rounded-full px-3 py-1.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
+                className={`rounded-full px-3 py-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 sm:py-1.5 ${
                   modo === opcion
                     ? "bg-cyan-300/90 font-semibold text-slate-950"
-                    : "text-slate-400 hover:text-slate-100"
+                    : "text-slate-300 hover:text-white"
                 }`}
               >
                 {t(opcion === "pulsar_para_hablar" ? "modes.pulsar" : "modes.manosLibres")}
@@ -479,7 +536,7 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
           </div>
 
           {manosLibres && (
-            <label className="flex items-center gap-3 text-xs text-slate-400">
+            <label className="flex max-w-full flex-wrap items-center justify-center gap-2 text-xs text-slate-300 sm:gap-3">
               <span>{t("talk.silenceLabel")}</span>
               <input
                 type="range"
@@ -489,20 +546,21 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
                 value={silencioCierreMs}
                 onChange={(evento) => cambiarSilencioCierre(Number(evento.target.value))}
                 aria-label={t("talk.silenceLabel")}
+                aria-valuetext={t("talk.silenceValue", { valor: valorSilencio })}
                 className="h-1.5 w-36 cursor-pointer accent-cyan-300"
               />
-              <span className="w-10 text-right font-mono text-slate-300">
-                {(silencioCierreMs / 1000).toFixed(1)} s
+              <span aria-hidden="true" className="w-12 text-right font-mono text-slate-200">
+                {t("talk.silenceValue", { valor: valorSilencio })}
               </span>
             </label>
           )}
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {enMarcha && (
               <button
                 type="button"
                 onClick={conversacion.cancelarTurno}
-                className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+                className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs text-slate-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
               >
                 {t("talk.cancel")}
               </button>
@@ -517,7 +575,9 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
                 disabled={conexion !== "lista" || micSilenciado}
                 aria-pressed={escuchando}
                 aria-label={t("talk.button")}
-                className={`relative flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-cyan-300 to-indigo-400 text-slate-950 shadow-[0_0_40px_-6px_rgba(34,211,238,0.8)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 sm:h-20 sm:w-20 ${
+                aria-keyshortcuts="Space"
+                aria-describedby="ayuda-voz"
+                className={`relative flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-cyan-300 to-indigo-400 text-slate-950 shadow-[0_0_40px_-6px_rgba(34,211,238,0.8)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none sm:h-20 sm:w-20 ${
                   escuchando ? "scale-110 ring-4 ring-cyan-300/40" : "hover:scale-105 active:scale-95"
                 }`}
               >
@@ -544,31 +604,34 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
               className={`rounded-full border px-4 py-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
                 micSilenciado
                   ? "border-rose-400/40 bg-rose-400/10 text-rose-200 hover:bg-rose-400/20"
-                  : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10 hover:text-white"
+                  : "border-white/10 bg-white/[0.04] text-slate-200 hover:bg-white/10 hover:text-white"
               }`}
             >
               {t(micSilenciado ? "talk.unmute" : "talk.mute")}
             </button>
           </div>
-          <p aria-live="polite" className="text-xs text-slate-400 sm:text-sm">
+          <p id="ayuda-voz" aria-live="polite" className="text-xs text-slate-300 sm:text-sm">
             {textoAyuda}
           </p>
         </div>
       </main>
 
-      <footer className="relative z-10 flex flex-col items-center gap-1.5 px-6 pb-6 text-center text-[11px] text-slate-600">
+      <footer className="relative z-10 flex flex-col items-center gap-1.5 px-4 pb-6 text-center text-xs text-slate-400 sm:px-6">
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
           <span className="inline-flex items-center gap-1.5">
             <span>{t("profile.label")}</span>
             {perfilId !== null && (
-              <span className="font-mono text-slate-500" title={perfilId}>
+              <span className="font-mono text-slate-300" title={perfilId}>
                 {perfilId.slice(0, 8)}
               </span>
             )}
           </span>
-          <span data-testid="provider-summary" className="inline-flex items-center gap-1.5">
+          <span
+            data-testid="provider-summary"
+            className="inline-flex max-w-full items-center gap-1.5 break-words"
+          >
             <span>{t("provider.summaryLabel")}:</span>
-            <span className="text-slate-500">
+            <span className="text-slate-300">
               {resumenProveedor} · {origenClave}
             </span>
           </span>
@@ -625,6 +688,7 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
           onCambiarPestana={setPestanaPanel}
           onSeleccionar={conversacion.seleccionarConversacion}
           onRestaurarPerfil={(id) => {
+            adoptarIdiomaPerfilRef.current = true;
             conversacion.seleccionarConversacion(null);
             restaurarPerfil(id);
           }}
