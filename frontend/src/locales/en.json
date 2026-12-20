@@ -50,11 +50,21 @@
       "error_desconocido": "Something went wrong during the turn. Please try again."
     }
   },
+  "modes": {
+    "label": "Conversation mode",
+    "pulsar": "Push to talk",
+    "manosLibres": "Hands-free"
+  },
   "talk": {
     "button": "Talk",
     "hint": "Hold the button or the space bar to talk.",
     "holding": "Release to send…",
-    "cancel": "Stop"
+    "handsFreeHint": "Hands-free is on: just speak.",
+    "mutedHint": "Microphone muted.",
+    "cancel": "Stop",
+    "mute": "Mute microphone",
+    "unmute": "Unmute microphone",
+    "silenceLabel": "Closing silence"
   },
   "transcript": {
     "region": "Conversation transcript",

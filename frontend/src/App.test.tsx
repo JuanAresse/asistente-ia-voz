@@ -15,6 +15,11 @@ import {
 } from "./test/fixtures";
 import { usePerfilStore } from "./store/perfil";
 import {
+  CLAVE_PREFERENCIAS_VOZ,
+  SILENCIO_CIERRE_POR_DEFECTO_MS,
+  usePreferenciasStore,
+} from "./store/preferencias";
+import {
   CLAVE_PROVEEDOR_CAPACIDADES,
   CLAVE_PROVEEDOR_CONFIG,
   CLAVE_PROVEEDOR_PERSISTENCIA,
@@ -74,6 +79,10 @@ beforeEach(async () => {
     persistencia: "pestana",
   });
   usePerfilStore.setState({ perfilId: null });
+  usePreferenciasStore.setState({
+    modo: "pulsar_para_hablar",
+    silencioCierreMs: SILENCIO_CIERRE_POR_DEFECTO_MS,
+  });
   FakeWebSocket.instancias = [];
   vi.stubGlobal("WebSocket", FakeWebSocket);
   await i18n.changeLanguage("es");
@@ -156,6 +165,48 @@ describe("cockpit", () => {
     );
     expect(screen.getByText("En espera")).toBeInTheDocument();
     expect(calls.some((call) => call.url === "/api/profile")).toBe(true);
+  });
+
+  it("switches to hands-free mode, persists it and shows the closing silence control", async () => {
+    stubBackend({ defaults: { clave_origen: "servidor" } });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+
+    await user.click(screen.getByRole("button", { name: "Manos libres" }));
+
+    expect(screen.getByRole("button", { name: "Manos libres" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByRole("button", { name: "Hablar" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Silencio de cierre")).toHaveValue("900");
+    expect(window.localStorage.getItem(CLAVE_PREFERENCIAS_VOZ)).toContain("manos_libres");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se encontró ningún micrófono disponible.",
+    );
+  });
+
+  it("mutes and unmutes the microphone", async () => {
+    stubBackend({ defaults: { clave_origen: "servidor" } });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+
+    await user.click(screen.getByRole("button", { name: "Silenciar micrófono" }));
+
+    expect(screen.getByRole("button", { name: "Activar micrófono" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Hablar" })).toBeDisabled();
+    expect(screen.getByText("Micrófono silenciado.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Activar micrófono" }));
+    expect(screen.getByRole("button", { name: "Silenciar micrófono" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
   });
 
   it("shows the server key notice and capabilities in settings without asking for a key", async () => {

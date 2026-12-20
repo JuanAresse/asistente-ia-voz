@@ -50,11 +50,21 @@
       "error_desconocido": "Algo salió mal durante el Turno. Inténtalo de nuevo."
     }
   },
+  "modes": {
+    "label": "Modo de conversación",
+    "pulsar": "Pulsar para hablar",
+    "manosLibres": "Manos libres"
+  },
   "talk": {
     "button": "Hablar",
     "hint": "Mantén pulsado el botón o la barra espaciadora para hablar.",
     "holding": "Suelta para enviar…",
-    "cancel": "Detener"
+    "handsFreeHint": "Manos libres activo: habla cuando quieras.",
+    "mutedHint": "Micrófono silenciado.",
+    "cancel": "Detener",
+    "mute": "Silenciar micrófono",
+    "unmute": "Activar micrófono",
+    "silenceLabel": "Silencio de cierre"
   },
   "transcript": {
     "region": "Transcripción de la Conversación",

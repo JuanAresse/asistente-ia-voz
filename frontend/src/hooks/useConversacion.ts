@@ -5,9 +5,12 @@ import {
   ErrorMicrofono,
   ReproductorAudio,
   type CodigoErrorMicrofono,
+  type Grabacion,
 } from "../lib/audio";
 import { ESTADO_INICIAL, reducir, type EstadoConversacion } from "../lib/conversacion";
 import type { ProveedorConfig, ProveedorDefaults } from "../lib/proveedor";
+import { CONFIG_VAD_POR_DEFECTO, crearEstadoVad, evaluarVad } from "../lib/vad";
+import type { ModoConversacion } from "../store/preferencias";
 
 export type EstadoConexion = "conectando" | "lista" | "error";
 
@@ -19,6 +22,8 @@ type Parametros = {
   defaults: ProveedorDefaults;
   config: ProveedorConfig | null;
   activo: boolean;
+  modo: ModoConversacion;
+  silencioCierreMs: number;
   conversacionIdInicial?: string | null;
 };
 
@@ -64,26 +69,49 @@ function urlSocket(): string {
   return `${esquema}://${window.location.host}/ws/conversation`;
 }
 
+async function enviarAudio(
+  socket: WebSocket | null,
+  grabacion: Grabacion,
+  modo: ModoConversacion,
+): Promise<"ok" | "sin_conexion" | "error"> {
+  try {
+    const audio = await grabacion.blob.arrayBuffer();
+    if (socket === null || socket.readyState !== WebSocket.OPEN) {
+      return "sin_conexion";
+    }
+    socket.send(JSON.stringify({ type: "utterance", mime: grabacion.mime, modo }));
+    socket.send(audio);
+    return "ok";
+  } catch {
+    return "error";
+  }
+}
+
 export function useConversacion({
   perfilId,
   idioma,
   defaults,
   config,
   activo,
+  modo,
+  silencioCierreMs,
   conversacionIdInicial = null,
 }: Parametros): {
   estado: EstadoConversacion;
   conexion: EstadoConexion;
   error: ErrorConversacion | null;
   nivel: number;
+  micSilenciado: boolean;
   iniciarHabla: () => Promise<void>;
   soltarHabla: () => void;
   cancelarTurno: () => void;
+  alternarMicrofono: () => void;
   limpiarError: () => void;
 } {
   const [estado, despachar] = useReducer(reducir, ESTADO_INICIAL);
   const [error, setError] = useState<ErrorConversacion | null>(null);
   const [nivel, setNivel] = useState(0);
+  const [micSilenciado, setMicSilenciado] = useState(false);
 
   const claveConexion = activo && perfilId !== null ? `${perfilId}|${idioma}` : null;
   const [conexionRegistrada, setConexionRegistrada] = useState<{
@@ -101,6 +129,11 @@ export function useConversacion({
   const animacionRef = useRef<number | null>(null);
   const queriendoHablarRef = useRef(false);
   const conversacionIdRef = useRef<string | null>(conversacionIdInicial);
+  const estadoRef = useRef(estado);
+
+  useEffect(() => {
+    estadoRef.current = estado;
+  }, [estado]);
 
   useEffect(() => {
     const reproductor = (reproductorRef.current ??= new ReproductorAudio());
@@ -256,10 +289,104 @@ export function useConversacion({
       }
       if (capturaRef.current !== null) {
         void capturaRef.current.cancelarGrabacion();
+        void capturaRef.current.detenerEscuchaContinua();
         capturaRef.current = null;
       }
     };
   }, []);
+
+  const manosLibresActivas =
+    activo && modo === "manos_libres" && conexion === "lista" && !micSilenciado && claveConexion !== null;
+
+  useEffect(() => {
+    if (!manosLibresActivas) {
+      return;
+    }
+    let cancelado = false;
+    let temporizador: number | null = null;
+    let vad = crearEstadoVad();
+    let inicioGrabacionMs: number | null = null;
+    const captura = (capturaRef.current ??= new CapturaMicrofono());
+    const configuracionVad = { ...CONFIG_VAD_POR_DEFECTO, silencioCierreMs };
+
+    const tick = () => {
+      const ahora = Date.now();
+      const nivelActual = captura.nivel();
+      setNivel(nivelActual);
+      const resultado = evaluarVad(vad, nivelActual, ahora, configuracionVad);
+      vad = resultado.estado;
+
+      if (resultado.evento === "inicio_habla") {
+        const fase = estadoRef.current.fase;
+        if (fase === "pensando" || fase === "hablando") {
+          reproductorRef.current?.detener();
+          const socket = socketRef.current;
+          if (socket !== null && socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: "cancel" }));
+          }
+        }
+        inicioGrabacionMs = ahora;
+        despachar({ tipo: "pulsar_hablar" });
+      } else if (resultado.evento === "fin_habla") {
+        const desde = inicioGrabacionMs ?? ahora;
+        inicioGrabacionMs = null;
+        window.setTimeout(() => {
+          if (cancelado) {
+            return;
+          }
+          const grabacion = captura.tomarGrabacion(desde, configuracionVad.prerollMs);
+          if (grabacion === null) {
+            despachar({ tipo: "turno_fallido" });
+            return;
+          }
+          void enviarAudio(socketRef.current, grabacion, "manos_libres").then((resultadoEnvio) => {
+            if (cancelado) {
+              return;
+            }
+            if (resultadoEnvio === "ok") {
+              despachar({ tipo: "soltar_hablar" });
+            } else if (resultadoEnvio === "sin_conexion") {
+              despachar({ tipo: "turno_fallido" });
+              setError({ codigo: "proveedor_no_disponible" });
+            } else {
+              despachar({ tipo: "microfono_error" });
+              setError({ codigo: "microfono_no_disponible" });
+            }
+          });
+        }, 140);
+      }
+    };
+
+    const arrancar = async () => {
+      try {
+        await captura.iniciarEscuchaContinua();
+      } catch (fallo) {
+        if (cancelado) {
+          return;
+        }
+        const codigo: CodigoErrorMicrofono =
+          fallo instanceof ErrorMicrofono ? fallo.codigo : "microfono_no_disponible";
+        setError({ codigo });
+        despachar({ tipo: "microfono_error" });
+        return;
+      }
+      if (cancelado) {
+        void captura.detenerEscuchaContinua();
+        return;
+      }
+      temporizador = window.setInterval(tick, 50);
+    };
+    void arrancar();
+
+    return () => {
+      cancelado = true;
+      if (temporizador !== null) {
+        window.clearInterval(temporizador);
+      }
+      setNivel(0);
+      void captura.detenerEscuchaContinua();
+    };
+  }, [manosLibresActivas, silencioCierreMs]);
 
   const iniciarMedidor = () => {
     const paso = () => {
@@ -292,18 +419,16 @@ export function useConversacion({
     detenerMedidor();
     try {
       const grabacion = await captura.detenerGrabacion();
-      const audio = await grabacion.blob.arrayBuffer();
-      const socket = socketRef.current;
-      if (socket === null || socket.readyState !== WebSocket.OPEN) {
+      const resultado = await enviarAudio(socketRef.current, grabacion, "pulsar_para_hablar");
+      if (resultado === "ok") {
+        despachar({ tipo: "soltar_hablar" });
+      } else if (resultado === "sin_conexion") {
         despachar({ tipo: "turno_fallido" });
         setError({ codigo: "proveedor_no_disponible" });
-        return;
+      } else {
+        despachar({ tipo: "microfono_error" });
+        setError({ codigo: "microfono_no_disponible" });
       }
-      socket.send(
-        JSON.stringify({ type: "utterance", mime: grabacion.mime, modo: "pulsar_para_hablar" }),
-      );
-      socket.send(audio);
-      despachar({ tipo: "soltar_hablar" });
     } catch {
       despachar({ tipo: "microfono_error" });
       setError({ codigo: "microfono_no_disponible" });
@@ -311,7 +436,7 @@ export function useConversacion({
   };
 
   const iniciarHabla = async () => {
-    if (conexion !== "lista" || estado.fase === "escuchando") {
+    if (micSilenciado || conexion !== "lista" || estado.fase === "escuchando") {
       return;
     }
     if (estado.fase === "pensando" || estado.fase === "hablando") {
@@ -346,7 +471,7 @@ export function useConversacion({
       return;
     }
     queriendoHablarRef.current = false;
-    if (capturaRef.current?.grabando === true) {
+    if (capturaRef.current?.grabando === true && !capturaRef.current.escuchandoContinuo) {
       void enviarTurnoGrabado();
     }
   };
@@ -356,10 +481,25 @@ export function useConversacion({
     enviarJson({ type: "cancel" });
     queriendoHablarRef.current = false;
     detenerMedidor();
-    if (capturaRef.current?.grabando === true) {
+    if (capturaRef.current?.grabando === true && !capturaRef.current.escuchandoContinuo) {
       void capturaRef.current.cancelarGrabacion();
     }
     despachar({ tipo: "cancelar" });
+  };
+
+  const alternarMicrofono = () => {
+    const nuevo = !micSilenciado;
+    setMicSilenciado(nuevo);
+    if (nuevo) {
+      reproductorRef.current?.detener();
+      enviarJson({ type: "cancel" });
+      queriendoHablarRef.current = false;
+      detenerMedidor();
+      if (capturaRef.current?.grabando === true && !capturaRef.current.escuchandoContinuo) {
+        void capturaRef.current.cancelarGrabacion();
+      }
+      despachar({ tipo: "cancelar" });
+    }
   };
 
   return {
@@ -367,9 +507,11 @@ export function useConversacion({
     conexion,
     error,
     nivel,
+    micSilenciado,
     iniciarHabla,
     soltarHabla,
     cancelarTurno,
+    alternarMicrofono,
     limpiarError: () => setError(null),
   };
 }

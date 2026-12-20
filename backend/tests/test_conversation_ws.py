@@ -1,4 +1,5 @@
 import base64
+import time
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -288,6 +289,36 @@ def test_cancel_interrupts_the_turn_and_keeps_partial_text(fake: FakeProvider) -
     mensajes2 = fake.peticiones("/v1/chat/completions")[1]["json"]["messages"]
     asistente = [m["content"] for m in mensajes2 if m["role"] == "assistant"]
     assert asistente == [evento["text"]]
+
+
+def test_cancel_during_speech_synthesis_interrupts_the_turn(fake: FakeProvider) -> None:
+    fake.transcriptions.append("cuéntame algo")
+    fake.chat_replies.append(ChatReply(texto="Primera frase. Segunda frase."))
+    fake.speech_delay_seconds = 0.6
+
+    with cliente_ws(fake) as client, client.websocket_connect("/ws/conversation") as ws:
+        iniciar_sesion(ws)
+        enviar_audio(ws)
+        eventos: list[dict[str, Any]] = []
+        while True:
+            evento = ws.receive_json()
+            eventos.append(evento)
+            if evento["type"] == "assistant.delta":
+                break
+        limite = time.monotonic() + 2.0
+        while not fake.peticiones("/v1/audio/speech") and time.monotonic() < limite:
+            time.sleep(0.02)
+        assert fake.peticiones("/v1/audio/speech"), "la síntesis de voz no llegó a empezar"
+        ws.send_json({"type": "cancel"})
+        while True:
+            evento = ws.receive_json()
+            eventos.append(evento)
+            if evento["type"] == "assistant.done":
+                break
+
+    assert evento["status"] == "interrumpido"
+    assert [e["type"] for e in eventos if e["type"] == "assistant.audio"] == []
+    assert len(fake.peticiones("/v1/audio/speech")) == 1
 
 
 def test_unknown_conversation_is_reported_and_a_new_one_is_used(fake: FakeProvider) -> None:

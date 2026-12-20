@@ -2,7 +2,7 @@
 
 **Vox** es un asistente de voz para navegador: escucha por el micrófono, piensa con un modelo de lenguaje, responde en voz alta y recuerda lo que importa. Es un proyecto de portafolio construido como sistema final, con arquitectura, pruebas, CI y decisiones documentadas.
 
-> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable**, **02 — Proveedor y Clave (BYOK)** y **03 — Turno de voz en Pulsar para hablar**. Siguiente: 04 — Manos libres, VAD e Interrupción.
+> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable**, **02 — Proveedor y Clave (BYOK)**, **03 — Turno de voz en Pulsar para hablar** y **04 — Manos libres, VAD e Interrupción** (VAD adaptativo por energía). Siguiente: 05 — Despliegue público y CD.
 
 ## Stack
 

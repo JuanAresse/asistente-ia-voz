@@ -112,6 +112,7 @@ class FakeProvider:
         self.transcriptions: list[str] = []
         self.chat_replies: list[ChatReply] = []
         self.speech_wav = _wav_de_prueba()
+        self.speech_delay_seconds = 0.0
         self._lock = threading.Lock()
         fake = self
 
@@ -264,4 +265,6 @@ class FakeProvider:
         self._send_json(handler, 200, {"text": texto})
 
     def _speech(self, handler: BaseHTTPRequestHandler) -> None:
+        if self.speech_delay_seconds > 0:
+            time.sleep(self.speech_delay_seconds)
         self._send_bytes(handler, 200, self.speech_wav, "audio/wav")

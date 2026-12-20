@@ -11,6 +11,11 @@ import {
   type ProveedorDefaults,
 } from "../lib/proveedor";
 import { usePerfilStore } from "../store/perfil";
+import {
+  SILENCIO_CIERRE_MAX_MS,
+  SILENCIO_CIERRE_MIN_MS,
+  usePreferenciasStore,
+} from "../store/preferencias";
 import { useProveedorStore } from "../store/proveedor";
 import { AjustesDialog } from "./AjustesDialog";
 import { ConnectionBadge, type ConnectionState } from "./ConnectionBadge";
@@ -50,10 +55,16 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
   const iniciarPerfil = usePerfilStore((state) => state.iniciarPerfil);
   const config = useProveedorStore((state) => state.config);
   const [ajustesAbiertos, setAjustesAbiertos] = useState(false);
+  const modo = usePreferenciasStore((state) => state.modo);
+  const silencioCierreMs = usePreferenciasStore((state) => state.silencioCierreMs);
+  const cargarPreferencias = usePreferenciasStore((state) => state.cargar);
+  const cambiarModo = usePreferenciasStore((state) => state.cambiarModo);
+  const cambiarSilencioCierre = usePreferenciasStore((state) => state.cambiarSilencioCierre);
 
   useEffect(() => {
     iniciarPerfil();
-  }, [iniciarPerfil]);
+    cargarPreferencias();
+  }, [iniciarPerfil, cargarPreferencias]);
 
   const perfilQuery = useQuery({
     queryKey: ["perfil", perfilId],
@@ -74,10 +85,13 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
     defaults,
     config,
     activo: true,
+    modo,
+    silencioCierreMs,
   });
-  const { estado, conexion, error, nivel } = conversacion;
+  const { estado, conexion, error, nivel, micSilenciado } = conversacion;
   const escuchando = estado.fase === "escuchando";
   const enMarcha = estado.fase === "pensando" || estado.fase === "hablando";
+  const manosLibres = modo === "manos_libres";
 
   useEffect(() => {
     const esCampoDeTexto = (objetivo: EventTarget | null): boolean => {
@@ -92,7 +106,7 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
       );
     };
     const alPulsar = (evento: KeyboardEvent) => {
-      if (evento.code !== "Space" || evento.repeat || ajustesAbiertos) {
+      if (evento.code !== "Space" || evento.repeat || ajustesAbiertos || manosLibres) {
         return;
       }
       const objetivo = evento.target;
@@ -106,7 +120,7 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
       void conversacion.iniciarHabla();
     };
     const alSoltar = (evento: KeyboardEvent) => {
-      if (evento.code !== "Space" || ajustesAbiertos || esCampoDeTexto(evento.target)) {
+      if (evento.code !== "Space" || ajustesAbiertos || manosLibres || esCampoDeTexto(evento.target)) {
         return;
       }
       evento.preventDefault();
@@ -149,11 +163,23 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
     textoAyuda = t("voice.connecting");
   } else if (conexion === "error") {
     textoAyuda = t("voice.disconnected");
+  } else if (micSilenciado) {
+    textoAyuda = t("talk.mutedHint");
+  } else if (manosLibres) {
+    textoAyuda = t("talk.handsFreeHint");
   } else if (escuchando) {
     textoAyuda = t("talk.holding");
   } else {
     textoAyuda = t("talk.hint");
   }
+
+  const elegirModo = (nuevo: typeof modo) => {
+    if (nuevo === modo) {
+      return;
+    }
+    conversacion.cancelarTurno();
+    cambiarModo(nuevo);
+  };
 
   return (
     <div className={FONDO}>
@@ -236,6 +262,47 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
         )}
 
         <div className="mt-1 flex flex-col items-center gap-3">
+          <div
+            role="group"
+            aria-label={t("modes.label")}
+            className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] p-0.5"
+          >
+            {(["pulsar_para_hablar", "manos_libres"] as const).map((opcion) => (
+              <button
+                key={opcion}
+                type="button"
+                aria-pressed={modo === opcion}
+                onClick={() => elegirModo(opcion)}
+                className={`rounded-full px-3 py-1.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
+                  modo === opcion
+                    ? "bg-cyan-300/90 font-semibold text-slate-950"
+                    : "text-slate-400 hover:text-slate-100"
+                }`}
+              >
+                {t(opcion === "pulsar_para_hablar" ? "modes.pulsar" : "modes.manosLibres")}
+              </button>
+            ))}
+          </div>
+
+          {manosLibres && (
+            <label className="flex items-center gap-3 text-xs text-slate-400">
+              <span>{t("talk.silenceLabel")}</span>
+              <input
+                type="range"
+                min={SILENCIO_CIERRE_MIN_MS}
+                max={SILENCIO_CIERRE_MAX_MS}
+                step={100}
+                value={silencioCierreMs}
+                onChange={(evento) => cambiarSilencioCierre(Number(evento.target.value))}
+                aria-label={t("talk.silenceLabel")}
+                className="h-1.5 w-36 cursor-pointer accent-cyan-300"
+              />
+              <span className="w-10 text-right font-mono text-slate-300">
+                {(silencioCierreMs / 1000).toFixed(1)} s
+              </span>
+            </label>
+          )}
+
           <div className="flex items-center gap-3">
             {enMarcha && (
               <button
@@ -246,33 +313,47 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
                 {t("talk.cancel")}
               </button>
             )}
+            {!manosLibres && (
+              <button
+                type="button"
+                onPointerDown={alPulsarBoton}
+                onPointerUp={alSoltarBoton}
+                onPointerCancel={alSoltarBoton}
+                onContextMenu={(evento) => evento.preventDefault()}
+                disabled={conexion !== "lista" || micSilenciado}
+                aria-pressed={escuchando}
+                aria-label={t("talk.button")}
+                className={`relative flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-cyan-300 to-indigo-400 text-slate-950 shadow-[0_0_40px_-6px_rgba(34,211,238,0.8)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 sm:h-20 sm:w-20 ${
+                  escuchando ? "scale-110 ring-4 ring-cyan-300/40" : "hover:scale-105 active:scale-95"
+                }`}
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-7 w-7 sm:h-8 sm:w-8"
+                >
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <path d="M12 19v3" />
+                </svg>
+              </button>
+            )}
             <button
               type="button"
-              onPointerDown={alPulsarBoton}
-              onPointerUp={alSoltarBoton}
-              onPointerCancel={alSoltarBoton}
-              onContextMenu={(evento) => evento.preventDefault()}
-              disabled={conexion !== "lista"}
-              aria-pressed={escuchando}
-              aria-label={t("talk.button")}
-              className={`relative flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-cyan-300 to-indigo-400 text-slate-950 shadow-[0_0_40px_-6px_rgba(34,211,238,0.8)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 sm:h-20 sm:w-20 ${
-                escuchando ? "scale-110 ring-4 ring-cyan-300/40" : "hover:scale-105 active:scale-95"
+              onClick={conversacion.alternarMicrofono}
+              aria-pressed={micSilenciado}
+              className={`rounded-full border px-4 py-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
+                micSilenciado
+                  ? "border-rose-400/40 bg-rose-400/10 text-rose-200 hover:bg-rose-400/20"
+                  : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10 hover:text-white"
               }`}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-7 w-7 sm:h-8 sm:w-8"
-              >
-                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                <path d="M12 19v3" />
-              </svg>
+              {t(micSilenciado ? "talk.unmute" : "talk.mute")}
             </button>
           </div>
           <p aria-live="polite" className="text-xs text-slate-400 sm:text-sm">

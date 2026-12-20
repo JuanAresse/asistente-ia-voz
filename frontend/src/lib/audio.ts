@@ -14,7 +14,11 @@ export class ErrorMicrofono extends Error {
 
 export function codigoErrorMicrofono(error: unknown): CodigoErrorMicrofono {
   const nombre = error instanceof Error ? error.name : "";
-  if (nombre === "NotAllowedError" || nombre === "SecurityError" || nombre === "PermissionDeniedError") {
+  if (
+    nombre === "NotAllowedError" ||
+    nombre === "SecurityError" ||
+    nombre === "PermissionDeniedError"
+  ) {
     return "permiso_microfono_denegado";
   }
   return "microfono_no_disponible";
@@ -30,6 +34,19 @@ function crearContextoAudio(): AudioContext | null {
   return new ctor();
 }
 
+function mimePreferido(): string {
+  const preferido = "audio/webm;codecs=opus";
+  if (typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(preferido)) {
+    return preferido;
+  }
+  return "";
+}
+
+type TrozoEnBuffer = { blob: Blob; tiempo: number };
+
+const MAX_TROZOS_BUFFER = 100;
+const INTERVALO_TROZO_MS = 100;
+
 export class CapturaMicrofono {
   private stream: MediaStream | null = null;
   private grabador: MediaRecorder | null = null;
@@ -37,32 +54,24 @@ export class CapturaMicrofono {
   private analizador: AnalyserNode | null = null;
   private contexto: AudioContext | null = null;
   private datosNivel: Uint8Array<ArrayBuffer> | null = null;
+  private modoContinuo = false;
+  private bufferContinuo: TrozoEnBuffer[] = [];
+  private mimeContinuo = "audio/webm";
 
   get grabando(): boolean {
     return this.grabador !== null;
+  }
+
+  get escuchandoContinuo(): boolean {
+    return this.modoContinuo;
   }
 
   async iniciarGrabacion(): Promise<void> {
     if (this.grabador !== null) {
       return;
     }
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      });
-    } catch (error) {
-      throw new ErrorMicrofono(codigoErrorMicrofono(error));
-    }
-    this.stream = stream;
-    this.prepararAnalizador(stream);
-    const preferido = "audio/webm;codecs=opus";
-    const soportado =
-      typeof MediaRecorder.isTypeSupported === "function" &&
-      MediaRecorder.isTypeSupported(preferido);
-    const grabador = soportado
-      ? new MediaRecorder(stream, { mimeType: preferido })
-      : new MediaRecorder(stream);
+    const stream = await this.asegurarStream();
+    const grabador = this.crearGrabador(stream);
     this.trozos = [];
     grabador.ondataavailable = (evento) => {
       if (evento.data.size > 0) {
@@ -91,7 +100,65 @@ export class CapturaMicrofono {
     return { blob, mime };
   }
 
+  /** Manos libres: mantiene el micrófono abierto y acumula trozos con marca de tiempo. */
+  async iniciarEscuchaContinua(): Promise<void> {
+    if (this.modoContinuo) {
+      return;
+    }
+    const stream = await this.asegurarStream();
+    const grabador = this.crearGrabador(stream);
+    this.mimeContinuo = (grabador.mimeType || "audio/webm").split(";")[0] ?? "audio/webm";
+    this.bufferContinuo = [];
+    grabador.ondataavailable = (evento) => {
+      if (evento.data.size > 0) {
+        this.bufferContinuo.push({ blob: evento.data, tiempo: Date.now() });
+        if (this.bufferContinuo.length > MAX_TROZOS_BUFFER) {
+          this.bufferContinuo.splice(0, this.bufferContinuo.length - MAX_TROZOS_BUFFER);
+        }
+      }
+    };
+    this.grabador = grabador;
+    this.modoContinuo = true;
+    grabador.start(INTERVALO_TROZO_MS);
+  }
+
+  /** Devuelve el audio acumulado desde `desdeMs` menos el pre-roll configurado. */
+  tomarGrabacion(desdeMs: number, prerollMs: number): Grabacion | null {
+    if (!this.modoContinuo) {
+      return null;
+    }
+    const limite = desdeMs - prerollMs;
+    const trozos = this.bufferContinuo
+      .filter((trozo) => trozo.tiempo >= limite)
+      .map((trozo) => trozo.blob);
+    if (trozos.length === 0) {
+      return null;
+    }
+    return { blob: new Blob(trozos, { type: this.mimeContinuo }), mime: this.mimeContinuo };
+  }
+
+  async detenerEscuchaContinua(): Promise<void> {
+    if (!this.modoContinuo) {
+      this.liberar();
+      return;
+    }
+    this.modoContinuo = false;
+    const grabador = this.grabador;
+    this.grabador = null;
+    this.bufferContinuo = [];
+    if (grabador !== null && grabador.state !== "inactive") {
+      await new Promise<void>((resolve) => {
+        grabador.onstop = () => resolve();
+        grabador.stop();
+      });
+    }
+    this.liberar();
+  }
+
   async cancelarGrabacion(): Promise<void> {
+    if (this.modoContinuo) {
+      return;
+    }
     const grabador = this.grabador;
     this.grabador = null;
     this.trozos = [];
@@ -115,6 +182,26 @@ export class CapturaMicrofono {
       suma += normalizado * normalizado;
     }
     return Math.min(1, Math.sqrt(suma / this.datosNivel.length) * 3.5);
+  }
+
+  private async asegurarStream(): Promise<MediaStream> {
+    if (this.stream !== null) {
+      return this.stream;
+    }
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+    } catch (error) {
+      throw new ErrorMicrofono(codigoErrorMicrofono(error));
+    }
+    this.prepararAnalizador(this.stream);
+    return this.stream;
+  }
+
+  private crearGrabador(stream: MediaStream): MediaRecorder {
+    const mime = mimePreferido();
+    return mime !== "" ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
   }
 
   private prepararAnalizador(stream: MediaStream): void {
