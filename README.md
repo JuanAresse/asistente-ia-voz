@@ -1,8 +1,34 @@
 # Vox — Asistente IA por voz
 
-**Vox** es un asistente de voz para navegador: escucha por el micrófono, piensa con un modelo de lenguaje, responde en voz alta y recuerda lo que importa. Es un proyecto de portafolio construido como sistema final, con arquitectura, pruebas, CI y decisiones documentadas.
+**Vox** es una aplicación web de voz en la que el **Usuario** conversa con un asistente de IA que escucha, piensa, responde en voz alta, usa **Herramientas** y recuerda información entre conversaciones. Es un proyecto de portafolio construido como sistema final: arquitectura en capas, pruebas en cuatro costuras, CI/CD, seguridad de secretos, accesibilidad, documentación de decisiones y despliegue reproducible con Docker.
 
-> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable**, **02 — Proveedor y Clave (BYOK)**, **03 — Turno de voz en Pulsar para hablar**, **04 — Manos libres, VAD e Interrupción** (VAD adaptativo por energía), **06 — Conversaciones: historial, nueva/retomar y resumen rodante**, **07 — Herramientas base y bucle de tool calling** (hora/fecha, clima con Open-Meteo, abrir web y Acción de navegador), **08 — Memoria (Recuerdos)** (extracción automática, fusión con embeddings pgvector, recuperación y herramienta `recuerdo`), **09 — Panel lateral y Panel de memoria** (Recuerdos y Conversaciones con Turnos, edición/borrado, exportación JSON, borrado total y restauración de Perfil), **10 — Notas y Listas** (herramientas `notas` y `listas`, CRUD REST por Perfil, pestañas de Notas y Listas en el panel, exportación y borrado total), **11 — Avisos: Temporizadores y Recordatorios** (herramientas `temporizador` y `recordatorio`, planificador con reclamación atómica, `aviso.due` con TTS o tono, pestaña Avisos en el panel, exportación y borrado total), **12 — Búsqueda web nativa del Proveedor** (herramienta `buscar_web` condicionada a la capacidad `busqueda_web_nativa`, Responses API de OpenAI con la Clave del Usuario, evento `web.sources`, fuentes citadas en la UI y persistidas en el Turno), **13 — Acabado bilingüe y accesible** (selector de idioma de conversación es/en independiente de la interfaz, persistido en Perfil y navegador, catálogos i18n completos y `Intl`, teclado con espacio como Pulsar para hablar, `aria-live`, etiquetas ARIA, contraste AA, `prefers-reduced-motion`, diseño responsive y E2E en español e inglés con auditoría axe) y **14 — Endurecimiento: errores, reconexión, seguridad y observabilidad** (errores del Proveedor estables y traducidos con acceso a Ajustes, reconexión automática exponencial con sesión reanudada y avisos pendientes, límite de tasa por IP, cabeceras/CORS/Origin/validación estricta, logs JSON sin secretos ni contenido completo, `/api/health` y `/api/ready` reales, pruebas de costura 1, Vitest y E2E de corte y recuperación del WebSocket). **05 — Despliegue público y CD**: artefactos listos (pendiente activar con las credenciales del propietario). Siguiente: 15 — Vídeo, README y cierre de portafolio.
+[![Vídeo de muestra de Vox](docs/demo/vox-demo-poster.png)](docs/demo/vox-demo.mp4)
+
+▶️ **[Ver vídeo de muestra (MP4, ~3 min)](docs/demo/vox-demo.mp4)** · [Guion y storyboard](docs/demo/guion.md) · [Subtítulos WebVTT](docs/demo/vox-demo.es.vtt) · [Descripción para CV/LinkedIn](docs/portafolio.md)
+
+> **Estado de la demo pública:** el despliegue público (Vercel + Render + Neon) está **pendiente de activación por el propietario** porque requiere sus cuentas y credenciales externas. No hay todavía una URL pública verificada; los artefactos y la guía paso a paso están en [`docs/deploy.md`](docs/deploy.md) y [`render.yaml`](render.yaml) / [`frontend/vercel.json`](frontend/vercel.json) / [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
+>
+> **Sobre el vídeo:** es una grabación real y reproducible de la aplicación ejecutándose en local con el **Proveedor falso** incluido para pruebas/E2E (sin credenciales externas), con voz sintetizada en español y subtítulos incrustados. Se usa para mostrar el producto y los flujos sin exponer una **Clave**; el guion, el storyboard y el procedimiento de grabación están en [`docs/demo/guion.md`](docs/demo/guion.md) y `frontend/scripts/grabar-demo.mjs`.
+
+## Estado del proyecto
+
+- **Tickets 01–14 completados:** fundación ejecutable, BYOK, **Turno** de voz en **Pulsar para hablar**, **Manos libres** con VAD e **Interrupción**, conversaciones con resumen rodante, **Herramientas** base, **Memoria** con pgvector, **Panel de memoria**, **Notas** y **Listas**, **Avisos** (Temporizadores y Recordatorios), búsqueda web nativa, acabado bilingüe y accesible, y endurecimiento de errores, reconexión, seguridad y observabilidad.
+- **Ticket 15 (portafolio):** documentación, guion y vídeo reproducible, `.env.example` verificado, licencia, descripción para CV/LinkedIn y checklist final completados; la activación pública y la verificación manual en la URL pública siguen **pendientes de credenciales del propietario** (ver [`docs/deploy.md`](docs/deploy.md) y el ticket [`.scratch/asistente-voz/issues/15-video-readme-cierre-portafolio.md`](.scratch/asistente-voz/issues/15-video-readme-cierre-portafolio.md)).
+- **Límites conocidos y transparentes:** el VAD de **Manos libres** es adaptativo por energía en lugar de Silero VAD/ONNX (misma semántica de habla mínima, pre-roll y **Silencio de cierre**, interfaz sustituible; ver ticket 04); los E2E de **Manos libres**/**Interrupción** y de retomar **Conversaciones** quedan cubiertos por pruebas unitarias, de backend y de UI, no por Playwright; el despliegue público no está activo.
+
+## Funcionalidades
+
+- **Voz real y bilingüe:** captura de micrófono en el navegador, STT → modelo → TTS por frases en streaming detrás de adaptadores compatibles con la API de OpenAI; **Pulsar para hablar** (botón o barra espaciadora), **Manos libres** con **Silencio de cierre** configurable, **Interrupción**, **Transcripción** en vivo, estados En espera / Escuchando / Pensando / Hablando y reproducción fluida con Web Audio.
+- **Conversaciones:** historial por **Perfil**, retomar o crear una nueva, título automático, contexto reciente y resumen rodante en conversaciones largas, persistencia de **Turnos** (incluidos interrumpidos y fallidos).
+- **Proveedor y Clave (BYOK):** onboarding en español e inglés con OpenAI o cualquier **Proveedor** compatible, validación previa, modelos y voces configurables, persistencia de la **Clave** solo en la pestaña o en el navegador, y alternativa de autoalojamiento con `OPENAI_API_KEY` en el servidor. La **Clave** nunca se persiste en base de datos, ficheros ni logs y se redacta en errores y trazas.
+- **Herramientas:** `hora_fecha`, `clima` (Open-Meteo), `abrir_web` (**Acción de navegador** con validación `http`/`https`), `temporizador`, `recordatorio`, `notas`, `listas`, `recuerdo` y `buscar_web` (búsqueda web nativa del **Proveedor** con fuentes citadas). Bucle de tool calling acotado a 5 iteraciones con argumentos validados con Pydantic y errores estructurados que no rompen el **Turno**.
+- **Memoria:** extracción automática de **Recuerdos** tras cada **Turno** con salida estructurada, fusión/deduplicación por embeddings en pgvector, recuperación top-k más críticos, **Recuerdos** explícitos («recuerda que…» / «olvida que…»), **Notas**, **Listas** y **Avisos**.
+- **Panel de memoria:** pestañas de **Recuerdos**, **Conversaciones** (con **Turnos**, estados, **Herramientas** y fuentes), **Notas**, **Listas** y **Avisos**; editar, borrar, crear/cancelar, copiar y restaurar el identificador de **Perfil**, exportar toda la **Memoria** en JSON y borrarla por completo con confirmación.
+- **Avisos:** **Temporizadores** y **Recordatorios** persistidos, planificador de un solo proceso con reclamación atómica (`FOR UPDATE SKIP LOCKED`), entrega única vía `aviso.due` con audio TTS o tono de respaldo, toast accesible y entrega de pendientes al reconectar.
+- **Búsqueda web nativa:** `buscar_web` se ofrece solo si la capacidad `busqueda_web_nativa` está activa; con OpenAI usa la Responses API y la **Clave** del **Usuario**, muestra las fuentes citadas y las conserva en el **Turno**.
+- **Bilingüe y accesible:** interfaz y conversación en español e inglés con idioma de conversación independiente del de la interfaz, catálogos completos, `Intl`, navegación por teclado, `aria-live`, contraste AA, `prefers-reduced-motion`, diseño responsive y auditoría automática con axe.
+- **Endurecimiento y observabilidad:** errores del **Proveedor** estables y traducidos, reconexión automática del WebSocket con espera exponencial y reanudación, límites de tasa por IP configurables, cabeceras de seguridad/CORS/`Origin`, validación estricta, logs JSON con `request_id` sin secretos ni texto completo, y `/api/health` + `/api/ready` con comprobación real de base de datos.
+- **Operación:** Docker Compose para local (PostgreSQL + pgvector, backend con migraciones Alembic y frontend Nginx con proxy `/api` y `/ws`), CI en GitHub Actions con lint, tipos, pruebas unitarias/integración, E2E, build y build de imágenes, y CD preparado para Vercel + Render + Neon.
 
 ## Stack
 
@@ -10,50 +36,72 @@
 |---|---|
 | Backend | Python 3.13, FastAPI, SQLAlchemy 2 (async), Alembic, PostgreSQL 17 + pgvector |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Zustand, TanStack Query, i18next |
-| Pruebas | pytest + httpx (backend), Vitest + Testing Library (frontend) |
-| Operación | Docker multi-stage, Docker Compose, GitHub Actions |
-| Calidad | Ruff, mypy (estricto), ESLint, TypeScript estricto |
+| Voz y audio | MediaRecorder + Web Audio API, VAD adaptativo por energía, reproducción en cola |
+| Pruebas | pytest + httpx/Starlette (backend), Vitest + Testing Library (frontend), Playwright + axe (E2E) |
+| Operación | Docker multi-stage, Docker Compose, GitHub Actions, Vercel + Render + Neon (blueprint listo) |
+| Calidad | Ruff, mypy (estricto), ESLint, TypeScript estricto, pruebas de documentación |
 
 ## Arquitectura
 
-```
-Navegador (React SPA)
-        │  HTTPS /api/*   +   WSS /ws/*
-        ▼
-   Nginx (frontend estático + proxy)
-        │
-        ▼
-   FastAPI (API + WebSocket)  ──►  PostgreSQL 17 + pgvector
-        │
-        └──►  Proveedor de IA compatible con OpenAI (STT · LLM · TTS · embeddings)
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Navegador (React 19 + TypeScript · Vite)                                     │
+│  Captura de micrófono + VAD de energía + Interrupción                        │
+│  Cola de reproducción Web Audio · Transcripción · i18n es/en · Accesibilidad │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │ HTTPS /api/*   +   WSS /ws/conversation
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Nginx (Docker local) / Vercel (frontend estático)                            │
+│   proxy /api y /ws → backend FastAPI                                         │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ FastAPI (un solo proceso/worker)                                             │
+│  REST /api/* + WebSocket /ws/conversation + comprobación de Perfil           │
+│  Sesión de Turnos: STT → chat en streaming → TTS por frases                  │
+│  Bucle de Herramientas (máx. 5) · Memoria · Planificador de Avisos           │
+│  Logs JSON con request_id/connection_id/turno_id, sin secretos               │
+└───────────────┬───────────────────────────────────┬──────────────────────────┘
+                │                                   │
+                ▼                                   ▼
+   PostgreSQL 17 + pgvector              Proveedor compatible con OpenAI
+   (Neon en producción)                  (OpenAI por defecto u otro)
+   Perfiles, Conversaciones, Turnos,      Chat · STT · TTS · embeddings
+   Recuerdos, Notas, Listas, Avisos       + búsqueda web nativa (OpenAI)
+                                          ▲ Clave del Usuario (BYOK), solo en memoria
+                │
+                └──► Open-Meteo (Herramienta clima; URL configurables para pruebas)
 ```
 
 - Las decisiones y el vocabulario del dominio viven en [`GLOSSARY.md`](GLOSSARY.md) y [`docs/adr/`](docs/adr/).
 - La especificación completa del sistema está en [`.scratch/asistente-voz/spec.md`](.scratch/asistente-voz/spec.md) y los tickets en [`.scratch/asistente-voz/issues/`](.scratch/asistente-voz/issues/).
+- Capas del backend: dominio puro (`app/domain`), aplicación (`app/services`, `app/tools`), adaptadores (`app/providers`, modelos SQLAlchemy, hub WebSocket) y borde HTTP/WebSocket (`app/api`). El frontend separa audio, máquina de estados pura de conversación, cliente API/WebSocket, stores, i18n y componentes.
 
 ## Ejecutarlo en local con Docker
 
 Requisitos: Docker Desktop (o Docker Engine + Compose v2).
 
 ```bash
-cp .env.example .env
+cp .env.example .env          # PowerShell: Copy-Item .env.example .env
 docker compose up --build
 ```
 
-- App: <http://localhost:8080>
+- App: <http://localhost:8080> (o `FRONTEND_PORT` si lo cambias en `.env`)
 - Backend: <http://localhost:8000/api/health> y <http://localhost:8000/api/ready>
 - Documentación interactiva de la API: <http://localhost:8000/docs>
 
-`docker compose up` levanta PostgreSQL con pgvector, aplica las migraciones de Alembic y arranca backend y frontend. La primera vez descarga las imágenes base y las construye.
+`docker compose up` levanta PostgreSQL con pgvector (con volumen y healthcheck), espera a que la base esté sana, aplica las migraciones de Alembic al arrancar el backend y sirve el frontend con Nginx, que hace proxy de `/api` y `/ws` al backend. La primera vez descarga las imágenes base y las construye. Para un arranque limpio no hace falta ninguna **Clave**: al abrir la app se muestra el onboarding BYOK y puedes introducir la tuya; si prefieres autoalojamiento, define `OPENAI_API_KEY` en `.env` y la interfaz usará la **Clave** del servidor.
 
 ### Variables de entorno
 
-Todas tienen valores por defecto en `docker-compose.yml`; `.env.example` las documenta.
+Todas las variables del backend están validadas al arrancar (`app/config.py`) y documentadas en [`.env.example`](.env.example), que es la plantilla recomendada. `docker-compose.yml` pasa las variables al backend con valores por defecto; si defines `DATABASE_URL`, tiene prioridad sobre la cadena derivada de `POSTGRES_*`.
 
 | Variable | Por defecto | Uso |
 |---|---|---|
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `vox` | Credenciales de PostgreSQL |
-| `POSTGRES_PORT` | `5432` (ejemplo: `5433`) | Puerto del host para PostgreSQL |
+| `POSTGRES_PORT` | `5432` en Compose (`.env.example` sugiere `5433`) | Puerto del host para PostgreSQL |
 | `DATABASE_URL` | derivada de `POSTGRES_*` en Compose | Cadena del backend (`postgresql+asyncpg://…`); si se define, tiene prioridad |
 | `BACKEND_PORT` | `8000` | Puerto del host para la API |
 | `FRONTEND_PORT` | `8080` | Puerto del host para la app |
@@ -74,24 +122,34 @@ Todas tienen valores por defecto en `docker-compose.yml`; `.env.example` las doc
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Ventana deslizante en segundos del límite de tasa por IP (1–3600) |
 | `RATE_LIMIT_WS_CONNECTIONS` | `60` | Conexiones WebSocket permitidas por IP y ventana (0 desactiva el límite) |
 | `RATE_LIMIT_TURNS` | `120` | Turnos nuevos permitidos por IP y ventana (0 desactiva el límite) |
+| `VITE_API_URL` | vacío (URL relativa por proxy) | URL pública de la API para el build de producción del frontend |
+| `VITE_WS_URL` | vacío (mismo origen) | URL pública del WebSocket (`wss://…`) para el build de producción |
 
 ## Proveedor y Clave (BYOK)
 
 Vox no incluye ninguna Clave. Al abrir la app por primera vez, un asistente de configuración pide:
 
-- **Proveedor**: OpenAI (por defecto) o uno compatible con OpenAI (URL base propia).
-- **Clave**: se valida contra el Proveedor con una llamada mínima antes de continuar y se muestra un error traducido si falla (clave inválida, sin saldo, límite de velocidad, tiempo agotado, Proveedor no disponible).
-- **Modelos y voces** por idioma, con valores por defecto razonables.
+- **Proveedor**: OpenAI (por defecto) o uno compatible con OpenAI (URL base propia) con capacidades declaradas opcionales (STT, TTS, embeddings).
+- **Clave**: se valida contra el Proveedor con una llamada mínima antes de continuar y se muestra un error traducido si falla (clave inválida, sin saldo, límite de velocidad, tiempo agotado, Proveedor no disponible, petición inválida).
+- **Modelos y voces** por idioma, con valores por defecto razonables, y ajuste de búsqueda web nativa para OpenAI.
 - **Persistencia**: guardar la Clave solo en esta pestaña (`sessionStorage`) o en este navegador (`localStorage`).
 
 La Clave nunca se escribe en la base de datos ni en los logs: viaja por HTTPS en cada petición y el backend la usa solo en memoria. Desde **Ajustes** se puede cambiar el Proveedor, los modelos o la Clave, o eliminarla del dispositivo. Si el servidor define `OPENAI_API_KEY`, la interfaz no pide Clave y usa la del servidor.
+
+## Voz y conversación
+
+- **Pulsar para hablar**: botón o barra espaciadora (fuera de campos de texto y diálogos); al soltar se envía el **Turno**.
+- **Manos libres**: el VAD adaptativo por energía detecta inicio de habla (habla mínima 250 ms, pre-roll 300 ms) y cierre tras el **Silencio de cierre** configurable (500–2000 ms, por defecto 900 ms); la preferencia se guarda en el navegador.
+- **Interrupción**: hablar mientras Vox está en `pensando` o `hablando` (o pulsar hablar en **Pulsar para hablar**) detiene la reproducción al instante, envía `cancel`, cancela las tareas del backend y persiste lo alcanzado como **Turno** `interrumpido`; el nuevo audio se procesa como **Turno** nuevo.
+- **Estados y Transcripción**: En espera, Escuchando, Pensando y Hablando; tu Transcripción aparece al cerrar el **Turno** y la respuesta de Vox se muestra en streaming. El audio del **Usuario** y de Vox no se almacena.
+- **Conversaciones**: el primer **Turno** crea una **Conversación** con título automático; el panel de **Conversaciones** permite retomar, crear una nueva y borrar con confirmación. Se usan los últimos 12 **Turnos** y un resumen rodante cuando la conversación crece.
 
 ## Herramientas y tool calling
 
 Vox ejecuta un bucle de tool calling acotado (hasta 5 iteraciones) en el backend con un registro de **Herramientas** que expone esquemas JSON y valida los argumentos de forma estricta con Pydantic. Los errores de validación o de ejecución vuelven al modelo como resultado estructurado y no rompen el **Turno**. Cada llamada emite `tool.activity` (inicio/fin y `ok`) y se guarda en el **Turno**; la UI muestra la actividad en vivo.
 
 - `hora_fecha`: fecha y hora actuales en la zona horaria IANA del **Usuario**.
-- `clima`: geocodificación y tiempo actual con Open-Meteo (temperatura, sensación térmica, estado y viento).
+- `clima`: geocodificación y tiempo actual con Open-Meteo (temperatura, sensación térmica, estado y viento); URLs configurables por entorno para pruebas.
 - `abrir_web`: solo acepta URLs `http`/`https`, rechaza esquemas peligrosos como `javascript:` o `data:` y emite `browser.action`; el frontend intenta abrir una pestaña nueva y, si el navegador la bloquea, muestra una tarjeta con el enlace.
 - `notas`: crear, listar, buscar y borrar **Notas** del **Perfil**.
 - `listas`: crear, borrar y listar **Listas** (nombre único por **Perfil** sin distinguir mayúsculas) y añadir, quitar, marcar/desmarcar y listar elementos.
@@ -146,7 +204,7 @@ Vox recuerda hechos y preferencias estables del **Usuario** sin que tenga que pe
 ## Avisos: Temporizadores y Recordatorios
 
 - **Herramientas** `temporizador` y `recordatorio` (crear, listar y cancelar) con validación Pydantic estricta; el cálculo de `due_at` usa la zona horaria IANA y la fecha/hora actual inyectadas, admite fechas relativas (`en_segundos`, `en_minutos`, `en_horas`, `en_dias`) y absolutas ISO 8601 locales, y rechaza fechas pasadas con el error estructurado `fecha_pasada` sin romper el **Turno**.
-- **Persistencia por Perfil**: tabla `avisos` (migración Alembic `0006_avisos`) con tipo (`temporizador|recordatorio`), texto, `due_at`, estado (`pendiente|entregado|cancelado`), `entregado_en` y `creado_en`, con índice por (`estado`, `due_at`).
+- **Persistencia por Perfil**: tabla `avisos` (migración Alembic `0006_avisos`) con tipo (`temporizador|recordatorio`), texto, `due_at`, estado (`pendiente|entregado|cancelado`), `entregado_en` y `creado_en`, con índice por (`estado`, `due_at`). Las migraciones `0001`–`0006` crean el esquema completo; no hay migraciones nuevas en el ticket 15.
 - **Planificador de un solo proceso**: cada `AVISOS_SCHEDULER_INTERVAL_SECONDS` reclama de forma atómica (`UPDATE … WHERE estado = 'pendiente' … FOR UPDATE SKIP LOCKED RETURNING`) los Avisos vencidos de **Perfiles** con conexión activa, de modo que cada Aviso se entrega una sola vez aunque coincidan el planificador y una reconexión. Sin conexión permanece `pendiente` y se entrega inmediatamente al reconectar.
 - **Entrega en tiempo real**: emite `aviso.due` con los datos del Aviso y audio TTS sintetizado con la **Clave** de la conexión activa (el anuncio se localiza como «Recordatorio: …» / «Reminder: …» o «Temporizador: …» / «Timer: …»); si la síntesis falla o el **Proveedor** no declara TTS, el evento se emite igualmente sin audio. El cliente reproduce el audio o un tono de respaldo, muestra un toast accesible, deduplica por identificador de Aviso y refresca el panel.
 - **API REST**: `GET /api/avisos` (con filtros opcionales `tipo` y `estado`), `POST /api/avisos` (crear desde el panel) y `DELETE /api/avisos/{id}` (cancelar); todas las rutas filtran por **Perfil** y usan códigos estables (`aviso_no_encontrado`, `aviso_no_pendiente`, `fecha_pasada`, `peticion_invalida`). `GET /api/profile/export` incluye los **Avisos** y `DELETE /api/profile/memory` los elimina junto al resto de la **Memoria**.
@@ -160,7 +218,7 @@ Vox recuerda hechos y preferencias estables del **Usuario** sin que tenga que pe
 cd backend
 python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"      # Linux/macOS: .venv/bin/python
-$env:DATABASE_URL="postgresql+asyncpg://vox:vox@localhost:5432/vox"
+set DATABASE_URL=postgresql+asyncpg://vox:vox@localhost:5432/vox   # PowerShell: $env:DATABASE_URL="..."
 .venv\Scripts\alembic upgrade head
 .venv\Scripts\uvicorn app.main:app --reload
 ```
@@ -191,6 +249,8 @@ npm test
 npm run build
 ```
 
+`pytest -q` incluye pruebas de costura 1 (API/WebSocket reales contra PostgreSQL y **Proveedor falso**), costura 4 (dominio puro) y una prueba de documentación (`backend/tests/test_documentacion.py`) que comprueba que los enlaces relativos de README/docs, los ADRs, `GLOSSARY.md`, la especificación, `LICENSE`, los assets del vídeo y la cobertura de variables de `.env.example`/`docker-compose.yml` son válidos.
+
 ### Pruebas E2E (Playwright)
 
 Las pruebas E2E usan Chromium con micrófono falso, el **Proveedor falso** (`python -m tests.fake_provider_server`, puerto 8787), el backend con `OPENAI_API_KEY=sk-e2e` y `OPENAI_BASE_URL=http://127.0.0.1:8787/v1`, y el frontend compilado con `npx vite preview --host 127.0.0.1 --port 4173`. Incluyen flujos en español e inglés, comprobaciones de teclado y responsive y una auditoría automática de accesibilidad con `@axe-core/playwright`. Con ese stack levantado y la base de datos migrada (y `CORS_ORIGINS=http://127.0.0.1:4173` en el backend):
@@ -201,40 +261,60 @@ npx playwright install chromium   # solo la primera vez
 npm run test:e2e
 ```
 
-En cada push y en cada pull request, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) ejecuta lint, tipos, pruebas unitarias y de integración, E2E, build del frontend y build de las imágenes Docker.
+Para reproducir el vídeo de muestra con el **Proveedor falso** local sin credenciales externas, consulta [`docs/demo/guion.md`](docs/demo/guion.md).
+
+## CI/CD
+
+- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): en cada push y pull request ejecuta cuatro jobs: `backend` (Ruff, `ruff format --check`, mypy estricto, migraciones Alembic y pytest contra PostgreSQL con pgvector), `frontend` (ESLint, `tsc`, Vitest y build de Vite), `e2e` (stack real con **Proveedor falso** + PostgreSQL y Playwright, subiendo el informe si falla) y `docker` (build de las imágenes del backend y del frontend).
+- **CD** ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)): en cada push a `main` y manualmente, cuando la variable `DEPLOY_ENABLED=true` y los secretos del propietario están configurados, dispara el deploy hook de Render (migraciones `alembic upgrade head` al arrancar + smoke test de `/api/ready` con reintentos), despliega el frontend en Vercel con `VITE_API_URL`/`VITE_WS_URL` y ejecuta un smoke test público del frontend, `/api/health` y `/api/ready`. Mientras `DEPLOY_ENABLED` no sea `true`, los jobs se omiten sin fallar. Pasos y secretos en [`docs/deploy.md`](docs/deploy.md).
 
 ## Estructura del repositorio
 
-```
+```text
 ├── backend/                 API FastAPI, dominio y adaptadores
-│   ├── app/                 aplicación (config, db, modelos, routers, tools)
-│   ├── alembic/             migraciones de base de datos
-│   ├── tests/               pruebas de la API pública (costura 1)
+│   ├── app/                 aplicación (config, db, modelos, routers, tools, servicios, providers)
+│   ├── alembic/             migraciones de base de datos (0001–0006)
+│   ├── tests/               costura 1 (API/WS + Proveedor falso), costura 4 y documentación
 │   └── Dockerfile
 ├── frontend/                SPA React + Vite + TypeScript
-│   ├── src/                 aplicación, i18n, cliente de API, estado (Perfil, Proveedor)
+│   ├── src/                 aplicación, audio, i18n, cliente de API, estado y componentes
+│   ├── e2e/                 pruebas Playwright (bilingües, axe, panel, avisos, red)
+│   ├── scripts/             script reproducible de grabación del vídeo de muestra
 │   ├── nginx.conf           servidor estático + proxy /api y /ws
 │   └── Dockerfile
 ├── docs/
-│   ├── adr/                 decisiones de arquitectura
-│   └── agents/              configuración de skills de ingeniería
+│   ├── adr/                 decisiones de arquitectura (0001–0005)
+│   ├── demo/                guion, portada/arquitectura y vídeo de muestra con subtítulos
+│   ├── agents/              configuración de skills de ingeniería
+│   ├── deploy.md            guía de despliegue público y checklist de activación
+│   └── portafolio.md        descripción corta para CV/LinkedIn
+├── scripts/demo/            servicios falsos locales para grabar la demo (sin credenciales)
 ├── .scratch/asistente-voz/  especificación y tickets
-├── .github/workflows/       CI/CD
-├── docker-compose.yml
+├── .github/workflows/       CI y CD
+├── .env.example             plantilla de variables de entorno
+├── docker-compose.yml       PostgreSQL + backend + frontend para local
+├── render.yaml              blueprint de Render para el backend
+├── LICENSE                  licencia MIT
 ├── GLOSSARY.md              vocabulario canónico del dominio
 └── AGENTS.md
 ```
 
 ## Despliegue público
 
-La instancia pública se despliega en **Vercel** (frontend), **Render** (backend Docker con migraciones al arrancar) y **Neon** (PostgreSQL + pgvector), sin ninguna **Clave** del dueño: cada visitante usa la suya (BYOK). Los artefactos están en el repositorio: [`render.yaml`](render.yaml), [`frontend/vercel.json`](frontend/vercel.json) y [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) (backend → Render con smoke test de `/api/ready`, frontend → Vercel y smoke test público).
+La instancia pública está pensada para desplegarse en **Vercel** (frontend), **Render** (backend Docker con migraciones al arrancar) y **Neon** (PostgreSQL + pgvector), sin ninguna **Clave** del dueño: cada visitante usa la suya (BYOK). Los artefactos están en el repositorio: [`render.yaml`](render.yaml), [`frontend/vercel.json`](frontend/vercel.json) y [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
 
-La activación requiere las cuentas y credenciales del propietario: sigue la guía paso a paso en [`docs/deploy.md`](docs/deploy.md). El frontend lee `VITE_API_URL` y `VITE_WS_URL` en tiempo de build (en local se omiten y usa el proxy de Vite/Nginx).
+**Estado actual (2026-12-20):** la activación sigue **pendiente de las cuentas y credenciales del propietario** (Vercel, Render y Neon). No hay URL pública configurada ni verificada todavía; el workflow de deploy permanece desactivado hasta definir `DEPLOY_ENABLED=true` y los secretos/variables descritos en [`docs/deploy.md`](docs/deploy.md), donde también está el checklist de onboarding BYOK, **Turno** de voz real, smoke test y verificación manual. El frontend lee `VITE_API_URL` y `VITE_WS_URL` en tiempo de build (en local se omiten y usa el proxy de Vite/Nginx).
 
 ## Documentación
 
-- [Guía de despliegue](docs/deploy.md)
+- [Guía de despliegue y checklist de activación](docs/deploy.md)
+- [Descripción corta para CV/LinkedIn](docs/portafolio.md)
+- [Guion, storyboard y subtítulos del vídeo de muestra](docs/demo/guion.md)
 - [Glosario del dominio](GLOSSARY.md)
 - ADRs: [pipeline de voz](docs/adr/0001-pipeline-de-voz-en-backend.md) · [BYOK sin demo](docs/adr/0002-sin-modo-demo-byok.md) · [despliegue público](docs/adr/0003-despliegue-publico-gestionado.md) · [FastAPI + React](docs/adr/0004-fastapi-react.md) · [Perfil anónimo](docs/adr/0005-perfil-anonimo-por-navegador.md)
 - [Especificación del sistema](.scratch/asistente-voz/spec.md)
 - [Tickets](.scratch/asistente-voz/issues/)
+
+## Licencia
+
+Este proyecto se distribuye bajo la licencia [MIT](LICENSE).

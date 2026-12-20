@@ -1,0 +1,136 @@
+1
+00:00:00,000 --> 00:00:06,852
+Vox: un asistente de inteligencia artificial por voz, hecho como sistema
+real de portafolio.
+
+2
+00:00:08,800 --> 00:00:11,351
+Al entrar, Vox pide tu propia Clave.
+
+3
+00:00:11,351 --> 00:00:20,422
+Es BYOK: la clave viaja por HTTPS, se valida contra el Proveedor y nunca
+se guarda en el servidor, la base de datos ni los logs.
+
+4
+00:00:20,422 --> 00:00:30,839
+Podemos elegir OpenAI o un Proveedor compatible, ajustar modelos y voces,
+y decidir si la Clave se recuerda solo en esta pestaña o en el navegador.
+
+5
+00:00:30,839 --> 00:00:36,154
+Escribimos la Clave, pulsamos Validar y continuar, y entramos en la
+cabina.
+
+6
+00:00:38,200 --> 00:00:42,793
+En la cabina, mantenemos pulsado Hablar y preguntamos: ¿Qué hora es?
+
+7
+00:00:42,793 --> 00:00:51,979
+Vox muestra la Transcripción, ejecuta la Herramienta Hora y fecha, piensa
+y responde en voz alta mientras el texto aparece en streaming.
+
+8
+00:00:51,979 --> 00:01:01,031
+El pipeline completo —voz a texto, modelo de lenguaje y texto a voz— corre
+en el backend detrás de adaptadores compatibles con OpenAI.
+
+9
+00:01:03,360 --> 00:01:11,968
+Con Manos libres, el detector de voz sabe cuándo empezamos a hablar y
+cuándo terminamos, tras el Silencio de cierre, que podemos ajustar.
+
+10
+00:01:11,968 --> 00:01:18,439
+Si hablamos mientras Vox responde, se activa la Interrupción: el audio se
+corta al instante, lo que Vox
+
+11
+00:01:18,439 --> 00:01:24,911
+alcanzó a decir se guarda como Turno interrumpido y nuestra nueva frase se
+procesa como un Turno nuevo.
+
+12
+00:01:27,000 --> 00:01:31,783
+Vox usa Herramientas reales: consulta el clima con Open-Meteo, abre una
+web
+
+13
+00:01:31,783 --> 00:01:36,693
+en una pestaña nueva validando la URL, y crea Temporizadores o
+Recordatorios.
+
+14
+00:01:36,693 --> 00:01:42,113
+En un mismo Turno el modelo puede encadenar varias llamadas; la interfaz
+muestra cada
+
+15
+00:01:42,113 --> 00:01:47,916
+Herramienta en tiempo real, y cuando vence un Temporizador recibimos un
+toast y un aviso en
+
+16
+00:01:47,916 --> 00:01:48,490
+voz alta.
+
+17
+00:01:50,560 --> 00:01:53,995
+La Memoria es por Perfil y sobrevive entre sesiones.
+
+18
+00:01:53,995 --> 00:02:03,110
+Después de cada Turno, Vox extrae Recuerdos con embeddings en pgvector y
+los usa en conversaciones futuras; también guarda Notas y Listas.
+
+19
+00:02:03,110 --> 00:02:09,252
+En el Panel de memoria vemos los Recuerdos, las Conversaciones con sus
+Turnos, las Notas, las
+
+20
+00:02:09,252 --> 00:02:15,131
+Listas y los Avisos, y podemos editarlos, exportar toda la Memoria en JSON
+o borrarla con
+
+21
+00:02:15,131 --> 00:02:15,989
+confirmación.
+
+22
+00:02:18,000 --> 00:02:22,219
+El idioma de conversación es independiente del idioma de la interfaz.
+
+23
+00:02:22,219 --> 00:02:31,269
+Cambiamos la interfaz a inglés y la conversación a inglés: Vox escuchará
+con el idioma correcto y responderá con la voz configurada para ese
+idioma.
+
+24
+00:02:33,360 --> 00:02:37,668
+La arquitectura separa el frontend React y el backend FastAPI.
+
+25
+00:02:37,668 --> 00:02:45,520
+El navegador captura el audio, detecta la Interrupción y reproduce la
+respuesta; el backend orquesta STT, modelo,
+
+26
+00:02:45,520 --> 00:02:53,094
+Herramientas y TTS con la Clave del Usuario, guarda la Memoria en
+PostgreSQL con pgvector y nunca persiste la
+
+27
+00:02:53,094 --> 00:02:53,511
+Clave.
+
+28
+00:02:53,511 --> 00:03:02,267
+Docker Compose levanta todo en local, y GitHub Actions valida lint, tipos,
+pruebas, E2E y la build de imágenes en cada cambio.
+
+29
+00:03:02,267 --> 00:03:07,131
+El código, el guion y este vídeo reproducible están en el repositorio.
