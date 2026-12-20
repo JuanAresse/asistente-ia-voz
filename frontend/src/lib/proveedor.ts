@@ -1,4 +1,5 @@
 import { ApiError, leerCodigoError } from "./api";
+import { urlApi } from "./config";
 
 export type PresetProveedor = "openai" | "custom";
 export type ClaveOrigen = "cliente" | "servidor";
@@ -145,11 +146,11 @@ async function pedirJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export function obtenerDefaultsProveedor(signal?: AbortSignal): Promise<ProveedorDefaults> {
-  return pedirJson<ProveedorDefaults>("/api/provider/defaults", { signal });
+  return pedirJson<ProveedorDefaults>(urlApi("/api/provider/defaults"), { signal });
 }
 
 export function validarProveedor(config: ProveedorConfig): Promise<ValidacionProveedor> {
-  return pedirJson<ValidacionProveedor>("/api/provider/validate", {
+  return pedirJson<ValidacionProveedor>(urlApi("/api/provider/validate"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(config),

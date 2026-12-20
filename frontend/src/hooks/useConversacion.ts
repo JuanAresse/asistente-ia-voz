@@ -7,6 +7,7 @@ import {
   type CodigoErrorMicrofono,
   type Grabacion,
 } from "../lib/audio";
+import { urlWebSocket } from "../lib/config";
 import { ESTADO_INICIAL, reducir, type EstadoConversacion } from "../lib/conversacion";
 import type { ProveedorConfig, ProveedorDefaults } from "../lib/proveedor";
 import { CONFIG_VAD_POR_DEFECTO, crearEstadoVad, evaluarVad } from "../lib/vad";
@@ -62,11 +63,6 @@ function proveedorParaInit(
     usar_busqueda_web_nativa: config.usar_busqueda_web_nativa,
     capacidades_declaradas: config.capacidades_declaradas,
   };
-}
-
-function urlSocket(): string {
-  const esquema = window.location.protocol === "https:" ? "wss" : "ws";
-  return `${esquema}://${window.location.host}/ws/conversation`;
 }
 
 async function enviarAudio(
@@ -154,7 +150,7 @@ export function useConversacion({
 
     let socket: WebSocket;
     try {
-      socket = new WebSocket(urlSocket());
+      socket = new WebSocket(urlWebSocket("/ws/conversation"));
     } catch {
       queueMicrotask(() => {
         if (!cerrado) {

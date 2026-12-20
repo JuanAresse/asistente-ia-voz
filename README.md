@@ -2,7 +2,7 @@
 
 **Vox** es un asistente de voz para navegador: escucha por el micrófono, piensa con un modelo de lenguaje, responde en voz alta y recuerda lo que importa. Es un proyecto de portafolio construido como sistema final, con arquitectura, pruebas, CI y decisiones documentadas.
 
-> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable**, **02 — Proveedor y Clave (BYOK)**, **03 — Turno de voz en Pulsar para hablar** y **04 — Manos libres, VAD e Interrupción** (VAD adaptativo por energía). Siguiente: 05 — Despliegue público y CD.
+> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable**, **02 — Proveedor y Clave (BYOK)**, **03 — Turno de voz en Pulsar para hablar** y **04 — Manos libres, VAD e Interrupción** (VAD adaptativo por energía). **05 — Despliegue público y CD**: artefactos listos (pendiente activar con las credenciales del propietario). Siguiente: 06 — Conversaciones: historial, nueva/retomar y resumen rodante.
 
 ## Stack
 
@@ -149,8 +149,15 @@ En cada push y en cada pull request, [`.github/workflows/ci.yml`](.github/workfl
 └── AGENTS.md
 ```
 
+## Despliegue público
+
+La instancia pública se despliega en **Vercel** (frontend), **Render** (backend Docker con migraciones al arrancar) y **Neon** (PostgreSQL + pgvector), sin ninguna **Clave** del dueño: cada visitante usa la suya (BYOK). Los artefactos están en el repositorio: [`render.yaml`](render.yaml), [`frontend/vercel.json`](frontend/vercel.json) y [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) (backend → Render con smoke test de `/api/ready`, frontend → Vercel y smoke test público).
+
+La activación requiere las cuentas y credenciales del propietario: sigue la guía paso a paso en [`docs/deploy.md`](docs/deploy.md). El frontend lee `VITE_API_URL` y `VITE_WS_URL` en tiempo de build (en local se omiten y usa el proxy de Vite/Nginx).
+
 ## Documentación
 
+- [Guía de despliegue](docs/deploy.md)
 - [Glosario del dominio](GLOSSARY.md)
 - ADRs: [pipeline de voz](docs/adr/0001-pipeline-de-voz-en-backend.md) · [BYOK sin demo](docs/adr/0002-sin-modo-demo-byok.md) · [despliegue público](docs/adr/0003-despliegue-publico-gestionado.md) · [FastAPI + React](docs/adr/0004-fastapi-react.md) · [Perfil anónimo](docs/adr/0005-perfil-anonimo-por-navegador.md)
 - [Especificación del sistema](.scratch/asistente-voz/spec.md)

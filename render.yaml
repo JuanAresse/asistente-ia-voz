@@ -1,0 +1,23 @@
+# Blueprint de Render para el backend de Vox.
+# Las migraciones se aplican al arrancar el contenedor (CMD del Dockerfile: alembic upgrade head).
+services:
+  - type: web
+    name: vox-backend
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/ready
+    autoDeploy: false
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: LOG_LEVEL
+        value: INFO
+      - key: OPENAI_BASE_URL
+        value: https://api.openai.com/v1
+      # OPENAI_API_KEY NO se define en la instancia pública:
+      # cada visitante aporta su propia Clave desde la app (BYOK).

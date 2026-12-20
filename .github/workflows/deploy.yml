@@ -1,0 +1,70 @@
+name: Deploy
+
+# Se activa cuando el repositorio tiene configurada la variable DEPLOY_ENABLED=true
+# y los secretos/variables descritos en docs/deploy.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  backend:
+    name: Backend → Render (migraciones + arranque)
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar deploy hook de Render
+        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+      - name: Smoke test de /api/ready
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "${{ vars.PUBLIC_BACKEND_URL }}/api/ready"; then
+              echo
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "El backend no pasó el smoke test de /api/ready"
+          exit 1
+
+  frontend:
+    name: Frontend → Vercel (producción)
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Desplegar en Vercel
+        working-directory: frontend
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VITE_API_URL: ${{ vars.PUBLIC_BACKEND_URL }}
+          VITE_WS_URL: ${{ vars.PUBLIC_WS_URL }}
+        run: |
+          npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN" \
+            --build-env VITE_API_URL="$VITE_API_URL" \
+            --build-env VITE_WS_URL="$VITE_WS_URL"
+
+  smoke:
+    name: Smoke test público
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Frontend público responde 200
+        run: curl -fsS -o /dev/null -w "%{http_code}\n" "${{ vars.PUBLIC_FRONTEND_URL }}"
+      - name: Backend público (/api/health y /api/ready)
+        run: |
+          curl -fsS "${{ vars.PUBLIC_BACKEND_URL }}/api/health"
+          echo
+          curl -fsS "${{ vars.PUBLIC_BACKEND_URL }}/api/ready"
+          echo

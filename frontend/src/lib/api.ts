@@ -25,8 +25,10 @@ export async function leerCodigoError(response: Response): Promise<string> {
   }
 }
 
+import { urlApi } from "./config";
+
 export async function obtenerPerfil(perfilId: string, signal?: AbortSignal): Promise<Perfil> {
-  const response = await fetch("/api/profile", {
+  const response = await fetch(urlApi("/api/profile"), {
     headers: { Accept: "application/json", "X-Vox-Profile": perfilId },
     signal,
   });
