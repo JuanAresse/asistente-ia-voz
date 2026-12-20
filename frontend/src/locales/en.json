@@ -1,0 +1,29 @@
+{
+  "app": {
+    "title": "Vox",
+    "tagline": "Voice AI assistant"
+  },
+  "states": {
+    "idle": "Idle",
+    "listening": "Listening",
+    "thinking": "Thinking",
+    "speaking": "Speaking"
+  },
+  "cockpit": {
+    "hint": "Vox is ready to listen.",
+    "orbLabel": "Vox orb"
+  },
+  "connection": {
+    "connecting": "Connecting…",
+    "connected": "Connected",
+    "error": "No connection to the server"
+  },
+  "language": {
+    "label": "Language",
+    "es": "Switch to Spanish",
+    "en": "Switch to English"
+  },
+  "profile": {
+    "label": "Anonymous profile"
+  }
+}

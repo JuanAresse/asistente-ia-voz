@@ -1,0 +1,99 @@
+# Vox — Asistente IA por Voz
+
+Contexto único del proyecto: una app web donde un **Usuario** mantiene conversaciones por voz con **Vox**, un asistente de IA que usa **Herramientas** y recuerda información entre sesiones.
+
+## Language
+
+### Conversación
+
+**Vox**:
+El asistente de IA con el que el **Usuario** conversa por voz.
+_Avoid_: bot, asistente virtual, chatbot
+
+**Usuario**:
+La persona que mantiene una **Conversación** con **Vox**.
+_Avoid_: cliente, cuenta, player
+
+**Perfil**:
+El espacio anónimo y persistente de un **Usuario** en un navegador, al que pertenecen sus **Conversaciones**, **Recuerdos** y datos de **Herramientas**.
+_Avoid_: cuenta, usuario registrado, sesión
+
+**Conversación**:
+Un hilo de **Turnos** entre el **Usuario** y **Vox**, guardado en el **Perfil**.
+_Avoid_: chat, sesión de chat
+
+**Turno**:
+Una intervención completa de la **Conversación**: lo que dice el **Usuario** y la respuesta de **Vox**.
+_Avoid_: mensaje, intercambio
+
+**Transcripción**:
+El texto de lo dicho por el **Usuario** o de la respuesta de **Vox** que se muestra en pantalla.
+_Avoid_: subtítulo, caption
+
+### Voz
+
+**Manos libres**:
+Forma de conversación en la que la voz del **Usuario** se detecta automáticamente, sin pulsar ningún botón.
+_Avoid_: modo automático, modo continuo
+
+**Pulsar para hablar**:
+Forma de conversación en la que el **Usuario** mantiene pulsado un botón mientras habla.
+_Avoid_: push-to-talk, PTT
+
+**Interrupción**:
+Cuando el **Usuario** empieza a hablar mientras **Vox** está respondiendo y la reproducción se detiene para escucharlo.
+_Avoid_: barge-in, corte
+
+**Silencio de cierre**:
+El intervalo de pausa tras el cual se considera que el **Usuario** ha terminado su **Turno** en **Manos libres**.
+_Avoid_: timeout, fin de habla
+
+### Memoria
+
+**Memoria**:
+El conjunto de **Recuerdos**, **Conversaciones** y datos de **Herramientas** que pertenecen a un **Perfil** y sobreviven entre sesiones.
+_Avoid_: base de datos, historial
+
+**Recuerdo**:
+Un hecho o preferencia sobre el **Usuario** que **Vox** conserva para personalizar **Turnos** futuros (por ejemplo, su nombre o sus gustos).
+_Avoid_: hecho, dato, preferencia
+
+**Panel de memoria**:
+La pantalla donde el **Usuario** consulta, edita y borra su **Memoria**.
+_Avoid_: ajustes, dashboard
+
+### Herramientas
+
+**Herramienta**:
+Una capacidad que **Vox** puede invocar durante un **Turno** para obtener información o actuar en nombre del **Usuario**.
+_Avoid_: skill, plugin, comando
+
+**Recordatorio**:
+Un aviso que **Vox** debe dar al **Usuario** en un momento futuro.
+_Avoid_: alarma, evento
+
+**Temporizador**:
+Una cuenta atrás que avisa al **Usuario** cuando termina.
+_Avoid_: timer, cronómetro
+
+**Nota**:
+Un texto libre que el **Usuario** pide a **Vox** guardar en su **Perfil**.
+_Avoid_: memo, apunte
+
+**Lista**:
+Una colección con nombre de elementos que el **Usuario** gestiona a través de **Vox** (por ejemplo, la lista de la compra).
+_Avoid_: checklist, conjunto
+
+**Acción de navegador**:
+Una **Herramienta** cuya ejecución ocurre en el navegador del **Usuario** y no en el servidor (por ejemplo, abrir un sitio web).
+_Avoid_: comando de cliente, acción local
+
+### Acceso y proveedor
+
+**Proveedor**:
+El servicio externo que aporta a **Vox** la escucha, el razonamiento y la voz.
+_Avoid_: modelo, motor, API
+
+**Clave**:
+La credencial que el **Usuario** aporta para conectar **Vox** con su **Proveedor**, ya sea desde la app o desde `.env`.
+_Avoid_: API key, token, secreto

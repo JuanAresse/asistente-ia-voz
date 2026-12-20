@@ -1,0 +1,29 @@
+{
+  "app": {
+    "title": "Vox",
+    "tagline": "Asistente IA por voz"
+  },
+  "states": {
+    "idle": "En espera",
+    "listening": "Escuchando",
+    "thinking": "Pensando",
+    "speaking": "Hablando"
+  },
+  "cockpit": {
+    "hint": "Vox está listo para escucharte.",
+    "orbLabel": "Orbe de Vox"
+  },
+  "connection": {
+    "connecting": "Conectando…",
+    "connected": "Conectado",
+    "error": "Sin conexión con el servidor"
+  },
+  "language": {
+    "label": "Idioma",
+    "es": "Cambiar a español",
+    "en": "Cambiar a inglés"
+  },
+  "profile": {
+    "label": "Perfil anónimo"
+  }
+}
