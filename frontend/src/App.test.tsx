@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -233,6 +233,59 @@ describe("cockpit", () => {
     await user.click(screen.getByRole("button", { name: "Activar micrófono" }));
     expect(screen.getByRole("button", { name: "Silenciar micrófono" })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+  });
+
+  it("shows tool activity and a browser action card when the browser blocks the new tab", async () => {
+    stubBackend({ defaults: { clave_origen: "servidor" } });
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+    const socket = FakeWebSocket.instancias[0];
+
+    act(() => {
+      socket?.emitir({
+        type: "tool.activity",
+        turno_id: "turno-1",
+        call_id: "call_1",
+        tool: "abrir_web",
+        phase: "start",
+      });
+    });
+    expect(await screen.findByText("Abrir web")).toBeInTheDocument();
+    expect(screen.getByText("En curso")).toBeInTheDocument();
+
+    act(() => {
+      socket?.emitir({
+        type: "tool.activity",
+        turno_id: "turno-1",
+        call_id: "call_1",
+        tool: "abrir_web",
+        phase: "end",
+        ok: true,
+      });
+      socket?.emitir({
+        type: "browser.action",
+        turno_id: "turno-1",
+        call_id: "call_1",
+        url: "https://www.youtube.com",
+      });
+    });
+
+    expect(await screen.findByText("Hecho")).toBeInTheDocument();
+    const tarjeta = screen.getByRole("region", { name: "Acción de navegador" });
+    expect(
+      within(tarjeta).getByText(/bloqueó la apertura automática/),
+    ).toBeInTheDocument();
+    const enlace = within(tarjeta).getByRole("link", { name: "https://www.youtube.com" });
+    expect(enlace).toHaveAttribute("href", "https://www.youtube.com");
+    expect(enlace).toHaveAttribute("target", "_blank");
+    expect(openSpy).toHaveBeenCalledWith(
+      "https://www.youtube.com",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    openSpy.mockRestore();
   });
 
   it("shows the server key notice and capabilities in settings without asking for a key", async () => {

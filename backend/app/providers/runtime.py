@@ -2,10 +2,14 @@
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import cast
+from typing import Any, cast
 
 from openai import AsyncOpenAI, AsyncStream
-from openai.types.chat import ChatCompletionChunk
+from openai.types.chat import (
+    ChatCompletionChunk,
+    ChatCompletionMessageParam,
+    ChatCompletionToolParam,
+)
 
 from app.config import Settings
 from app.providers.config import (
@@ -114,25 +118,75 @@ async def transcribir(
     return (respuesta.text or "").strip()
 
 
-async def stream_chat(
+@dataclass(frozen=True)
+class DeltaTexto:
+    """Fragmento de texto del asistente recibido en streaming."""
+
+    texto: str
+
+
+@dataclass(frozen=True)
+class LlamadaHerramienta:
+    """Llamada a una Herramienta solicitada por el modelo (argumentos JSON en bruto)."""
+
+    id: str
+    nombre: str
+    argumentos: str
+
+
+EventoChat = DeltaTexto | LlamadaHerramienta
+
+
+async def stream_chat_eventos(
     proveedor: ProveedorResuelto,
-    mensajes: list[dict[str, str]],
+    mensajes: list[dict[str, Any]],
     *,
+    herramientas: list[dict[str, Any]] | None = None,
     timeout_seconds: float = 90.0,
-) -> AsyncIterator[str]:
+) -> AsyncIterator[EventoChat]:
+    """Un paso de chat en streaming: emite texto y, al final, las llamadas a Herramientas."""
     client = _cliente(proveedor, timeout_seconds)
+    parciales: dict[int, dict[str, str]] = {}
     try:
-        stream = await client.chat.completions.create(
-            model=proveedor.modelos.chat,
-            messages=mensajes,  # type: ignore[arg-type]
-            stream=True,
-        )
-        async for chunk in cast(AsyncStream[ChatCompletionChunk], stream):
+        stream: AsyncStream[ChatCompletionChunk]
+        if herramientas:
+            stream = await client.chat.completions.create(
+                model=proveedor.modelos.chat,
+                messages=cast(list[ChatCompletionMessageParam], mensajes),
+                stream=True,
+                tools=cast(list[ChatCompletionToolParam], herramientas),
+                tool_choice="auto",
+            )
+        else:
+            stream = await client.chat.completions.create(
+                model=proveedor.modelos.chat,
+                messages=cast(list[ChatCompletionMessageParam], mensajes),
+                stream=True,
+            )
+        async for chunk in stream:
             if not chunk.choices:
                 continue
-            delta = chunk.choices[0].delta.content
-            if delta:
-                yield delta
+            delta = chunk.choices[0].delta
+            if delta.content:
+                yield DeltaTexto(delta.content)
+            for llamada in delta.tool_calls or []:
+                actual = parciales.setdefault(
+                    llamada.index, {"id": "", "nombre": "", "argumentos": ""}
+                )
+                if llamada.id:
+                    actual["id"] = llamada.id
+                if llamada.function is not None:
+                    if llamada.function.name:
+                        actual["nombre"] += llamada.function.name
+                    if llamada.function.arguments:
+                        actual["argumentos"] += llamada.function.arguments
+        for indice in sorted(parciales):
+            datos = parciales[indice]
+            yield LlamadaHerramienta(
+                id=datos["id"] or f"call_{indice}",
+                nombre=datos["nombre"],
+                argumentos=datos["argumentos"],
+            )
     except Exception as exc:
         error = _como_error_proveedor(exc)
         if error is None:

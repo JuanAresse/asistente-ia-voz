@@ -30,3 +30,20 @@ def test_settings_split_cors_origins() -> None:
 def test_settings_reject_an_origin_without_scheme() -> None:
     with pytest.raises(ValidationError):
         Settings(cors_origins="localhost:8080")
+
+
+def test_settings_accept_custom_open_meteo_urls() -> None:
+    settings = Settings(
+        open_meteo_geocoding_url="http://127.0.0.1:9000/v1/search",
+        open_meteo_forecast_url="http://127.0.0.1:9000/v1/forecast",
+    )
+
+    assert settings.open_meteo_geocoding_url == "http://127.0.0.1:9000/v1/search"
+    assert settings.open_meteo_forecast_url == "http://127.0.0.1:9000/v1/forecast"
+
+
+def test_settings_reject_open_meteo_url_without_http_scheme() -> None:
+    with pytest.raises(ValidationError):
+        Settings(open_meteo_forecast_url="api.open-meteo.com/v1/forecast")
+    with pytest.raises(ValidationError):
+        Settings(open_meteo_geocoding_url="ftp://geocoding.example/v1/search")

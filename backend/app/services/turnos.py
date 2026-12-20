@@ -2,10 +2,13 @@
 
 import asyncio
 import base64
+import json
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, tzinfo
+from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import func, select
@@ -15,12 +18,15 @@ from app.logging import LOGGER_NAME
 from app.models import Conversacion, Turno
 from app.providers.openai_provider import ProveedorError
 from app.providers.runtime import (
+    DeltaTexto,
+    LlamadaHerramienta,
     ProveedorResuelto,
     completar_chat,
     sintetizar,
-    stream_chat,
+    stream_chat_eventos,
     transcribir,
 )
+from app.tools import ContextoHerramientas, RegistroHerramientas
 
 logger = logging.getLogger(LOGGER_NAME)
 
@@ -29,7 +35,15 @@ Emitir = Callable[[dict[str, object]], Awaitable[None]]
 MAX_LONGITUD_FRASE = 140
 FIN_DE_FRASE = frozenset(".!?…\n")
 VENTANA_TURNOS = 12
+MAX_ITERACIONES_HERRAMIENTAS = 5
 TITULO_POR_DEFECTO = {"es": "Nueva conversación", "en": "New conversation"}
+TEXTO_LIMITE_HERRAMIENTAS = {
+    "es": (
+        "No he podido completar la solicitud con las Herramientas disponibles. "
+        "¿Puedes reformularla?"
+    ),
+    "en": "I couldn't complete the request with the available tools. Could you rephrase it?",
+}
 
 
 class TroceadorFrases:
@@ -89,11 +103,15 @@ def construir_system_prompt(
         return (
             "You are Vox, a friendly voice assistant. Reply in English, briefly and naturally, "
             "as in a spoken conversation, without markdown or long lists. "
+            "Use the available tools when you need current data or to perform an action; if a "
+            "tool returns an error, explain it naturally without making results up. "
             f"The user's current local date and time is {fecha} ({zona_horaria})."
         )
     return (
         "Eres Vox, un asistente de voz cercano y claro. Responde en español, de forma breve y "
         "natural, como en una conversación hablada, sin markdown ni listas largas. "
+        "Usa las Herramientas disponibles cuando necesites datos actuales o realizar una acción; "
+        "si una Herramienta devuelve un error, explícalo con naturalidad sin inventar resultados. "
         f"La fecha y hora local actual del Usuario es {fecha} ({zona_horaria})."
     )
 
@@ -108,6 +126,13 @@ def _evento_audio(turno_id: uuid.UUID, secuencia: int, audio: bytes) -> dict[str
     }
 
 
+@dataclass
+class _EstadoTurno:
+    texto_asistente: str = ""
+    secuencia: int = 0
+    herramientas: list[dict[str, Any]] = field(default_factory=list)
+
+
 class SesionConversacion:
     """Estado en memoria de una conexión de conversación y procesamiento de sus Turnos."""
 
@@ -119,6 +144,7 @@ class SesionConversacion:
         idioma: str,
         zona_horaria: str,
         proveedor: ProveedorResuelto,
+        registro: RegistroHerramientas,
         conversacion_id: uuid.UUID | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
@@ -126,6 +152,7 @@ class SesionConversacion:
         self.idioma = idioma
         self.zona_horaria = zona_horaria
         self.proveedor = proveedor
+        self.registro = registro
         self.conversacion_id = conversacion_id
 
     async def conversacion_disponible(self, conversacion_id: uuid.UUID) -> bool:
@@ -228,7 +255,7 @@ class SesionConversacion:
                 await session.commit()
         return resumen
 
-    async def construir_mensajes(self, texto_usuario: str) -> list[dict[str, str]]:
+    async def construir_mensajes(self, texto_usuario: str) -> list[dict[str, Any]]:
         system = construir_system_prompt(idioma=self.idioma, zona_horaria=self.zona_horaria)
         recientes: list[Turno] = []
         resumen: str | None = None
@@ -255,7 +282,7 @@ class SesionConversacion:
                 else "Resumen de la conversación hasta ahora"
             )
             system = f"{system}\n\n{etiqueta}:\n{resumen}"
-        mensajes: list[dict[str, str]] = [{"role": "system", "content": system}]
+        mensajes: list[dict[str, Any]] = [{"role": "system", "content": system}]
         for turno in recientes:
             if turno.texto_usuario:
                 mensajes.append({"role": "user", "content": turno.texto_usuario})
@@ -271,6 +298,7 @@ class SesionConversacion:
         texto_usuario: str,
         texto_asistente: str,
         estado: str,
+        herramientas: list[dict[str, Any]] | None = None,
     ) -> None:
         if self.conversacion_id is None:
             raise RuntimeError("No hay Conversación activa para persistir el Turno")
@@ -291,7 +319,7 @@ class SesionConversacion:
                 texto_usuario=texto_usuario,
                 texto_asistente=texto_asistente,
                 estado=estado,
-                herramientas=[],
+                herramientas=list(herramientas or []),
             )
             session.add(turno)
             if orden == 0 and texto_usuario.strip():
@@ -300,14 +328,121 @@ class SesionConversacion:
             await session.commit()
 
     async def _persistir_fallido(
-        self, turno_id: uuid.UUID, texto_usuario: str, texto_asistente: str
+        self,
+        turno_id: uuid.UUID,
+        texto_usuario: str,
+        texto_asistente: str,
+        herramientas: list[dict[str, Any]] | None = None,
     ) -> None:
         await self._persistir_turno(
             turno_id=turno_id,
             texto_usuario=texto_usuario,
             texto_asistente=texto_asistente,
             estado="fallido",
+            herramientas=herramientas,
         )
+
+    async def _paso_chat(
+        self,
+        *,
+        turno_id: uuid.UUID,
+        mensajes: list[dict[str, Any]],
+        herramientas: list[dict[str, Any]] | None,
+        troceador: TroceadorFrases,
+        estado: _EstadoTurno,
+        emitir: Emitir,
+    ) -> tuple[str, list[LlamadaHerramienta]]:
+        """Un paso de streaming del modelo: emite texto/TTS y devuelve las llamadas pedidas."""
+        texto = ""
+        llamadas: list[LlamadaHerramienta] = []
+        async for evento in stream_chat_eventos(
+            self.proveedor, mensajes, herramientas=herramientas
+        ):
+            if isinstance(evento, DeltaTexto):
+                texto += evento.texto
+                estado.texto_asistente += evento.texto
+                await emitir(
+                    {"type": "assistant.delta", "turno_id": str(turno_id), "delta": evento.texto}
+                )
+                for frase in troceador.agregar(evento.texto):
+                    audio_frase = await sintetizar(self.proveedor, texto=frase, idioma=self.idioma)
+                    await emitir(_evento_audio(turno_id, estado.secuencia, audio_frase))
+                    estado.secuencia += 1
+            else:
+                llamadas.append(evento)
+        return texto, llamadas
+
+    async def _ejecutar_herramienta(
+        self,
+        *,
+        turno_id: uuid.UUID,
+        llamada: LlamadaHerramienta,
+        contexto: ContextoHerramientas,
+        estado: _EstadoTurno,
+        emitir: Emitir,
+    ) -> str:
+        """Ejecuta una Herramienta, emite su actividad y devuelve el resultado JSON al modelo."""
+        await emitir(
+            {
+                "type": "tool.activity",
+                "turno_id": str(turno_id),
+                "call_id": llamada.id,
+                "tool": llamada.nombre,
+                "phase": "start",
+            }
+        )
+        resultado = await self.registro.ejecutar(llamada.nombre, llamada.argumentos, contexto)
+        if resultado.accion_navegador is not None:
+            await emitir(
+                {
+                    "type": "browser.action",
+                    "turno_id": str(turno_id),
+                    "call_id": llamada.id,
+                    "url": resultado.accion_navegador,
+                }
+            )
+        await emitir(
+            {
+                "type": "tool.activity",
+                "turno_id": str(turno_id),
+                "call_id": llamada.id,
+                "tool": llamada.nombre,
+                "phase": "end",
+                "ok": resultado.ok,
+            }
+        )
+        uso: dict[str, Any] = {"nombre": llamada.nombre, "ok": resultado.ok}
+        if resultado.error is not None:
+            uso["error"] = resultado.error.code
+        estado.herramientas.append(uso)
+        logger.info(
+            json.dumps(
+                {
+                    "event": "tool",
+                    "turno_id": str(turno_id),
+                    "tool": llamada.nombre,
+                    "ok": resultado.ok,
+                    "error": resultado.error.code if resultado.error is not None else None,
+                }
+            )
+        )
+        return json.dumps(resultado.para_modelo(), ensure_ascii=False)
+
+    async def _emitir_texto_respaldo(
+        self,
+        *,
+        turno_id: uuid.UUID,
+        troceador: TroceadorFrases,
+        estado: _EstadoTurno,
+        emitir: Emitir,
+    ) -> None:
+        texto = TEXTO_LIMITE_HERRAMIENTAS.get(self.idioma, TEXTO_LIMITE_HERRAMIENTAS["es"])
+        estado.texto_asistente += texto
+        await emitir({"type": "assistant.delta", "turno_id": str(turno_id), "delta": texto})
+        for frase in troceador.agregar(texto):
+            audio_frase = await sintetizar(self.proveedor, texto=frase, idioma=self.idioma)
+            await emitir(_evento_audio(turno_id, estado.secuencia, audio_frase))
+            estado.secuencia += 1
 
     async def procesar_audio(
         self,
@@ -318,8 +453,7 @@ class SesionConversacion:
         emitir: Emitir,
     ) -> None:
         texto_usuario = ""
-        texto_asistente = ""
-        secuencia = 0
+        estado = _EstadoTurno()
         try:
             try:
                 texto_usuario = await transcribir(
@@ -339,39 +473,107 @@ class SesionConversacion:
             )
             mensajes = await self.construir_mensajes(texto_usuario)
             troceador = TroceadorFrases()
+            definiciones = self.registro.definiciones()
+            contexto = ContextoHerramientas(
+                zona_horaria=self.zona_horaria,
+                idioma=self.idioma,
+                perfil_id=self.perfil_id,
+            )
             try:
-                async for delta in stream_chat(self.proveedor, mensajes):
-                    texto_asistente += delta
-                    await emitir(
-                        {"type": "assistant.delta", "turno_id": str(turno_id), "delta": delta}
+                agotado = True
+                for _ in range(MAX_ITERACIONES_HERRAMIENTAS):
+                    texto_paso, llamadas = await self._paso_chat(
+                        turno_id=turno_id,
+                        mensajes=mensajes,
+                        herramientas=definiciones,
+                        troceador=troceador,
+                        estado=estado,
+                        emitir=emitir,
                     )
-                    for frase in troceador.agregar(delta):
-                        audio_frase = await sintetizar(
-                            self.proveedor, texto=frase, idioma=self.idioma
+                    if not llamadas:
+                        agotado = False
+                        break
+                    mensajes.append(
+                        {
+                            "role": "assistant",
+                            "content": texto_paso or None,
+                            "tool_calls": [
+                                {
+                                    "id": llamada.id,
+                                    "type": "function",
+                                    "function": {
+                                        "name": llamada.nombre,
+                                        "arguments": llamada.argumentos,
+                                    },
+                                }
+                                for llamada in llamadas
+                            ],
+                        }
+                    )
+                    for llamada in llamadas:
+                        contenido = await self._ejecutar_herramienta(
+                            turno_id=turno_id,
+                            llamada=llamada,
+                            contexto=contexto,
+                            estado=estado,
+                            emitir=emitir,
                         )
-                        await emitir(_evento_audio(turno_id, secuencia, audio_frase))
-                        secuencia += 1
+                        mensajes.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": llamada.id,
+                                "content": contenido,
+                            }
+                        )
+                if agotado:
+                    logger.warning(
+                        json.dumps(
+                            {
+                                "event": "tool_limit_reached",
+                                "turno_id": str(turno_id),
+                                "max_iterations": MAX_ITERACIONES_HERRAMIENTAS,
+                            }
+                        )
+                    )
+                    await self._paso_chat(
+                        turno_id=turno_id,
+                        mensajes=mensajes,
+                        herramientas=None,
+                        troceador=troceador,
+                        estado=estado,
+                        emitir=emitir,
+                    )
+                    if not estado.texto_asistente.strip():
+                        await self._emitir_texto_respaldo(
+                            turno_id=turno_id,
+                            troceador=troceador,
+                            estado=estado,
+                            emitir=emitir,
+                        )
                 resto = troceador.vaciar()
                 if resto is not None:
                     audio_resto = await sintetizar(self.proveedor, texto=resto, idioma=self.idioma)
-                    await emitir(_evento_audio(turno_id, secuencia, audio_resto))
-                    secuencia += 1
+                    await emitir(_evento_audio(turno_id, estado.secuencia, audio_resto))
+                    estado.secuencia += 1
             except ProveedorError as exc:
-                await self._persistir_fallido(turno_id, texto_usuario, texto_asistente)
+                await self._persistir_fallido(
+                    turno_id, texto_usuario, estado.texto_asistente, estado.herramientas
+                )
                 await emitir({"type": "turn.failed", "turno_id": str(turno_id), "code": exc.code})
                 return
 
             await self._persistir_turno(
                 turno_id=turno_id,
                 texto_usuario=texto_usuario,
-                texto_asistente=texto_asistente,
+                texto_asistente=estado.texto_asistente,
                 estado="completado",
+                herramientas=estado.herramientas,
             )
             await emitir(
                 {
                     "type": "assistant.done",
                     "turno_id": str(turno_id),
-                    "text": texto_asistente,
+                    "text": estado.texto_asistente,
                     "status": "completado",
                 }
             )
@@ -379,14 +581,15 @@ class SesionConversacion:
             await self._persistir_turno(
                 turno_id=turno_id,
                 texto_usuario=texto_usuario,
-                texto_asistente=texto_asistente,
+                texto_asistente=estado.texto_asistente,
                 estado="interrumpido",
+                herramientas=estado.herramientas,
             )
             await emitir(
                 {
                     "type": "assistant.done",
                     "turno_id": str(turno_id),
-                    "text": texto_asistente,
+                    "text": estado.texto_asistente,
                     "status": "interrumpido",
                 }
             )

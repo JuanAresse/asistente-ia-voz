@@ -9,6 +9,7 @@ import {
 } from "../lib/audio";
 import { urlWebSocket } from "../lib/config";
 import { ESTADO_INICIAL, reducir, type EstadoConversacion } from "../lib/conversacion";
+import { abrirEnPestanaNueva } from "../lib/herramientas";
 import type { ProveedorConfig, ProveedorDefaults } from "../lib/proveedor";
 import { CONFIG_VAD_POR_DEFECTO, crearEstadoVad, evaluarVad } from "../lib/vad";
 import type { ModoConversacion } from "../store/preferencias";
@@ -218,6 +219,32 @@ export function useConversacion({
           } else {
             despachar({ tipo: "audio_reproducido", seq });
           }
+          break;
+        }
+        case "tool.activity": {
+          const nombre = typeof mensaje.tool === "string" ? mensaje.tool : "herramienta";
+          const id = typeof mensaje.call_id === "string" ? mensaje.call_id : nombre;
+          if (mensaje.phase === "start") {
+            despachar({ tipo: "herramienta_inicio", id, nombre });
+          } else if (mensaje.phase === "end") {
+            despachar({
+              tipo: "herramienta_fin",
+              id,
+              nombre,
+              ok: mensaje.ok === true,
+            });
+          }
+          break;
+        }
+        case "browser.action": {
+          const url = typeof mensaje.url === "string" ? mensaje.url : "";
+          if (url === "") {
+            break;
+          }
+          const id =
+            typeof mensaje.call_id === "string" ? mensaje.call_id : `navegador-${url}`;
+          const abierta = abrirEnPestanaNueva(url);
+          despachar({ tipo: "accion_navegador", id, url, abierta });
           break;
         }
         case "assistant.done":

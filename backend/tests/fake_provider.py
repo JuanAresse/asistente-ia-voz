@@ -29,7 +29,11 @@ def _wav_de_prueba(frecuencia: float = 440.0, duracion: float = 0.15, tasa: int 
 
 @dataclass
 class ChatReply:
-    """Respuesta guionizada del chat: texto, retraso entre fragmentos y llamadas a herramientas."""
+    """Respuesta guionizada del chat: texto, retraso entre fragmentos y llamadas a herramientas.
+
+    Cada llamada de `tool_calls` es `{"name": "...", "arguments": {...} | "json", "id": "..."}`
+    (`id` es opcional). Si hay `tool_calls`, pasa `texto=""` salvo que quieras un preámbulo.
+    """
 
     texto: str = "Hola, soy Vox."
     retraso: float = 0.0
@@ -244,6 +248,43 @@ class FakeProvider:
                 delta["role"] = "assistant"
                 primero = False
             self._chunk(handler, delta, None)
+        for indice, llamada in enumerate(reply.tool_calls):
+            id_llamada = str(llamada.get("id") or f"call_{indice + 1}")
+            nombre = str(llamada.get("name") or "")
+            argumentos = llamada.get("arguments", {})
+            texto_args = (
+                argumentos
+                if isinstance(argumentos, str)
+                else json.dumps(argumentos, ensure_ascii=False)
+            )
+            corte = len(texto_args) // 2
+            delta_llamada: dict[str, Any] = {
+                "tool_calls": [
+                    {
+                        "index": indice,
+                        "id": id_llamada,
+                        "type": "function",
+                        "function": {"name": nombre, "arguments": texto_args[:corte]},
+                    }
+                ]
+            }
+            if primero:
+                delta_llamada["role"] = "assistant"
+                primero = False
+            self._chunk(handler, delta_llamada, None)
+            if corte < len(texto_args):
+                self._chunk(
+                    handler,
+                    {
+                        "tool_calls": [
+                            {
+                                "index": indice,
+                                "function": {"arguments": texto_args[corte:]},
+                            }
+                        ]
+                    },
+                    None,
+                )
         finish_reason = "tool_calls" if reply.tool_calls else "stop"
         self._chunk(handler, {}, finish_reason)
         handler.wfile.write(b"data: [DONE]\n\n")

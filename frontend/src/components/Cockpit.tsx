@@ -32,6 +32,12 @@ const CLAVE_FASE: Record<Fase, string> = {
   hablando: "states.speaking",
 };
 
+const CLAVES_NOMBRE_HERRAMIENTA: Record<string, string> = {
+  hora_fecha: "tools.names.hora_fecha",
+  clima: "tools.names.clima",
+  abrir_web: "tools.names.abrir_web",
+};
+
 const CLAVES_ERROR_VOZ: Record<string, string> = {
   permiso_microfono_denegado: "voice.errors.permiso_microfono_denegado",
   microfono_no_disponible: "voice.errors.microfono_no_disponible",
@@ -204,6 +210,11 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
     cambiarModo(nuevo);
   };
 
+  const nombreHerramienta = (nombre: string): string => {
+    const clave = CLAVES_NOMBRE_HERRAMIENTA[nombre];
+    return clave !== undefined ? t(clave) : nombre;
+  };
+
   return (
     <div className={FONDO}>
       <div aria-hidden="true" className={HALO_FONDO} />
@@ -281,6 +292,73 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
           <p className="max-w-md text-balance text-sm text-slate-500 sm:text-base">
             {t("cockpit.hint")}
           </p>
+        )}
+
+        {(estado.herramientas.length > 0 || estado.accionesNavegador.length > 0) && (
+          <div className="flex w-full max-w-xl flex-col gap-2.5 text-left">
+            {estado.herramientas.length > 0 && (
+              <ul
+                aria-label={t("tools.activityRegion")}
+                aria-live="polite"
+                className="flex flex-wrap items-center justify-center gap-2 sm:justify-start"
+              >
+                {estado.herramientas.map((herramienta) => (
+                  <li
+                    key={herramienta.id}
+                    data-estado={herramienta.estado}
+                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs backdrop-blur ${
+                      herramienta.estado === "error"
+                        ? "border-rose-400/30 bg-rose-400/10 text-rose-200"
+                        : herramienta.estado === "ok"
+                          ? "border-emerald-300/25 bg-emerald-300/10 text-emerald-100"
+                          : "border-cyan-300/25 bg-cyan-300/10 text-cyan-100"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        herramienta.estado === "error"
+                          ? "bg-rose-300"
+                          : herramienta.estado === "ok"
+                            ? "bg-emerald-300"
+                            : "bg-cyan-300 motion-safe:animate-pulse"
+                      }`}
+                    />
+                    <span>{nombreHerramienta(herramienta.nombre)}</span>
+                    <span className="text-slate-400">
+                      {t(`tools.status.${herramienta.estado}`)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {estado.accionesNavegador.map((accion) => (
+              <section
+                key={accion.id}
+                aria-label={t("tools.browserAction.title")}
+                className="rounded-2xl border border-indigo-300/25 bg-indigo-300/[0.07] px-4 py-3 backdrop-blur"
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-indigo-200/70">
+                  {t("tools.browserAction.title")}
+                </p>
+                <p className="mt-1 text-sm text-slate-200">
+                  {t(
+                    accion.abierta
+                      ? "tools.browserAction.opened"
+                      : "tools.browserAction.blocked",
+                  )}
+                </p>
+                <a
+                  href={accion.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-block max-w-full truncate text-sm font-medium text-cyan-300 underline decoration-cyan-300/40 underline-offset-2 hover:text-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+                >
+                  {accion.url}
+                </a>
+              </section>
+            ))}
+          </div>
         )}
 
         {error !== null && (

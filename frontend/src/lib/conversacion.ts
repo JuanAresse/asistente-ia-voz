@@ -1,5 +1,19 @@
 export type Fase = "en_espera" | "escuchando" | "pensando" | "hablando";
 
+export type EstadoHerramienta = "en_curso" | "ok" | "error";
+
+export type ActividadHerramienta = {
+  id: string;
+  nombre: string;
+  estado: EstadoHerramienta;
+};
+
+export type AccionNavegador = {
+  id: string;
+  url: string;
+  abierta: boolean;
+};
+
 export type EstadoConversacion = {
   fase: Fase;
   transcripcionUsuario: string;
@@ -8,6 +22,8 @@ export type EstadoConversacion = {
   audioRecibido: number;
   audioReproducido: number;
   turnoTerminado: boolean;
+  herramientas: ActividadHerramienta[];
+  accionesNavegador: AccionNavegador[];
 };
 
 export const ESTADO_INICIAL: EstadoConversacion = {
@@ -18,6 +34,8 @@ export const ESTADO_INICIAL: EstadoConversacion = {
   audioRecibido: 0,
   audioReproducido: 0,
   turnoTerminado: false,
+  herramientas: [],
+  accionesNavegador: [],
 };
 
 export type EventoConversacion =
@@ -29,9 +47,16 @@ export type EventoConversacion =
   | { tipo: "delta_asistente"; delta: string }
   | { tipo: "audio_listo"; seq: number }
   | { tipo: "audio_reproducido"; seq: number }
+  | { tipo: "herramienta_inicio"; id: string; nombre: string }
+  | { tipo: "herramienta_fin"; id: string; nombre: string; ok: boolean }
+  | { tipo: "accion_navegador"; id: string; url: string; abierta: boolean }
   | { tipo: "turno_terminado" }
   | { tipo: "turno_fallido" }
   | { tipo: "microfono_error" };
+
+function estadoHerramienta(ok: boolean): EstadoHerramienta {
+  return ok ? "ok" : "error";
+}
 
 export function reducir(
   estado: EstadoConversacion,
@@ -66,6 +91,56 @@ export function reducir(
         ...estado,
         audioReproducido,
         fase: terminado ? "en_espera" : estado.fase,
+      };
+    }
+    case "herramienta_inicio": {
+      const existente = estado.herramientas.some((herramienta) => herramienta.id === evento.id);
+      return {
+        ...estado,
+        herramientas: existente
+          ? estado.herramientas.map((herramienta) =>
+              herramienta.id === evento.id
+                ? { ...herramienta, nombre: evento.nombre, estado: "en_curso" }
+                : herramienta,
+            )
+          : [
+              ...estado.herramientas,
+              { id: evento.id, nombre: evento.nombre, estado: "en_curso" },
+            ],
+      };
+    }
+    case "herramienta_fin": {
+      const nueva: ActividadHerramienta = {
+        id: evento.id,
+        nombre: evento.nombre,
+        estado: estadoHerramienta(evento.ok),
+      };
+      const existente = estado.herramientas.some((herramienta) => herramienta.id === evento.id);
+      return {
+        ...estado,
+        herramientas: existente
+          ? estado.herramientas.map((herramienta) =>
+              herramienta.id === evento.id
+                ? {
+                    ...herramienta,
+                    nombre: evento.nombre || herramienta.nombre,
+                    estado: nueva.estado,
+                  }
+                : herramienta,
+            )
+          : [...estado.herramientas, nueva],
+      };
+    }
+    case "accion_navegador": {
+      if (estado.accionesNavegador.some((accion) => accion.id === evento.id)) {
+        return estado;
+      }
+      return {
+        ...estado,
+        accionesNavegador: [
+          ...estado.accionesNavegador,
+          { id: evento.id, url: evento.url, abierta: evento.abierta },
+        ],
       };
     }
     case "turno_terminado": {

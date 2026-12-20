@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     default_tts_voice_en: str = "alloy"
     provider_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
 
+    # Open-Meteo para la Herramienta clima (URLs configurables para pruebas con un stub local).
+    open_meteo_geocoding_url: str = "https://geocoding-api.open-meteo.com/v1/search"
+    open_meteo_forecast_url: str = "https://api.open-meteo.com/v1/forecast"
+
     @field_validator("database_url")
     @classmethod
     def _database_url_must_be_async_postgres(cls, value: str) -> str:
@@ -54,6 +58,14 @@ class Settings(BaseSettings):
     @classmethod
     def _openai_base_url_must_be_http_url(cls, value: str) -> str:
         return normalizar_base_url(value)
+
+    @field_validator("open_meteo_geocoding_url", "open_meteo_forecast_url")
+    @classmethod
+    def _open_meteo_urls_must_be_http_urls(cls, value: str) -> str:
+        limpia = value.strip()
+        if not limpia.startswith(("http://", "https://")):
+            raise ValueError("Las URLs de Open-Meteo deben empezar por http:// o https://")
+        return limpia
 
     @property
     def cors_origins_list(self) -> list[str]:

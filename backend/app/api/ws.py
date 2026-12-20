@@ -12,6 +12,7 @@ from app.models import Perfil
 from app.providers.config import ProveedorConfig
 from app.providers.runtime import ProveedorResuelto, resolver_desde_cliente, resolver_desde_servidor
 from app.services.turnos import SesionConversacion
+from app.tools import crear_registro
 
 router = APIRouter()
 
@@ -102,6 +103,10 @@ async def conversacion(websocket: WebSocket) -> None:
             idioma=init.idioma,
             zona_horaria=init.zona_horaria,
             proveedor=proveedor,
+            registro=crear_registro(
+                open_meteo_geocoding_url=settings.open_meteo_geocoding_url,
+                open_meteo_forecast_url=settings.open_meteo_forecast_url,
+            ),
         )
         if init.conversacion_id is not None:
             if await sesion.conversacion_disponible(init.conversacion_id):

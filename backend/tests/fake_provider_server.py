@@ -1,13 +1,29 @@
 """Servidor independiente del Proveedor falso para las pruebas E2E y demostraciones locales.
 
 Uso: python -m tests.fake_provider_server  (escucha en 127.0.0.1:8787 por defecto)
+
+Las pruebas E2E pueden guionizar las próximas respuestas con `POST /__script`, por ejemplo:
+`{"transcriptions": ["abre youtube"], "chat_replies": [{"tool_calls": [...]}, {"texto": "..."}]}`.
 """
 
+import json
 import os
 import time
 from http.server import BaseHTTPRequestHandler
+from typing import Any
 
-from tests.fake_provider import FakeProvider
+from tests.fake_provider import ChatReply, FakeProvider
+
+
+def _chat_reply_desde_guion(datos: dict[str, Any]) -> ChatReply:
+    tool_calls = list(datos.get("tool_calls", []))
+    texto = str(datos["texto"]) if "texto" in datos else ("" if tool_calls else "Hola, soy Vox.")
+    return ChatReply(
+        texto=texto,
+        retraso=float(datos.get("retraso", 0.0)),
+        piezas=datos.get("piezas"),
+        tool_calls=tool_calls,
+    )
 
 
 class E2EProvider(FakeProvider):
@@ -17,6 +33,35 @@ class E2EProvider(FakeProvider):
         with self._lock:
             texto = self.transcriptions.pop(0) if self.transcriptions else "hola vox"
         self._send_json(handler, 200, {"text": texto})
+
+    def _handle(self, handler: BaseHTTPRequestHandler, raw: bytes) -> None:
+        ruta = handler.path.split("?", 1)[0]
+        if ruta == "/__script":
+            self._guionizar(handler, raw)
+            return
+        super()._handle(handler, raw)
+
+    def _guionizar(self, handler: BaseHTTPRequestHandler, raw: bytes) -> None:
+        try:
+            datos: object = json.loads(raw.decode("utf-8")) if raw else {}
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._send_json(handler, 400, {"error": "JSON no válido"})
+            return
+        if not isinstance(datos, dict):
+            self._send_json(handler, 400, {"error": "Se esperaba un objeto JSON"})
+            return
+        with self._lock:
+            self.mode = str(datos.get("mode", "ok"))
+            self.delay_seconds = float(datos.get("delay_seconds", 0.0))
+            self.speech_delay_seconds = float(datos.get("speech_delay_seconds", 0.0))
+            self.transcriptions = [str(texto) for texto in datos.get("transcriptions", [])]
+            self.chat_replies = [
+                _chat_reply_desde_guion(reply)
+                for reply in datos.get("chat_replies", [])
+                if isinstance(reply, dict)
+            ]
+            self.completion_replies = [str(texto) for texto in datos.get("completion_replies", [])]
+        self._send_json(handler, 200, {"ok": True})
 
 
 def main() -> None:

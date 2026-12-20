@@ -2,7 +2,7 @@
 
 **Vox** es un asistente de voz para navegador: escucha por el micrófono, piensa con un modelo de lenguaje, responde en voz alta y recuerda lo que importa. Es un proyecto de portafolio construido como sistema final, con arquitectura, pruebas, CI y decisiones documentadas.
 
-> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable**, **02 — Proveedor y Clave (BYOK)**, **03 — Turno de voz en Pulsar para hablar** y **04 — Manos libres, VAD e Interrupción** (VAD adaptativo por energía). **05 — Despliegue público y CD**: artefactos listos (pendiente activar con las credenciales del propietario). **06 — Conversaciones: historial, nueva/retomar y resumen rodante**. Siguiente: 07 — Herramientas base y bucle de tool calling.
+> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable**, **02 — Proveedor y Clave (BYOK)**, **03 — Turno de voz en Pulsar para hablar**, **04 — Manos libres, VAD e Interrupción** (VAD adaptativo por energía), **06 — Conversaciones: historial, nueva/retomar y resumen rodante** y **07 — Herramientas base y bucle de tool calling** (hora/fecha, clima con Open-Meteo, abrir web y Acción de navegador). **05 — Despliegue público y CD**: artefactos listos (pendiente activar con las credenciales del propietario). Siguiente: 08 — Memoria (Recuerdos).
 
 ## Stack
 
@@ -64,6 +64,8 @@ Todas tienen valores por defecto en `docker-compose.yml`; `.env.example` las doc
 | `DEFAULT_CHAT_MODEL`, `DEFAULT_STT_MODEL`, `DEFAULT_TTS_MODEL`, `DEFAULT_EMBEDDINGS_MODEL` | `gpt-4o-mini`, `gpt-4o-mini-transcribe`, `gpt-4o-mini-tts`, `text-embedding-3-small` | Modelos por defecto que se proponen en onboarding |
 | `DEFAULT_TTS_VOICE_ES`, `DEFAULT_TTS_VOICE_EN` | `nova`, `alloy` | Voces por defecto para español e inglés |
 | `PROVIDER_TIMEOUT_SECONDS` | `20` | Tiempo máximo de espera de la validación del Proveedor (1–120) |
+| `OPEN_METEO_GEOCODING_URL` | `https://geocoding-api.open-meteo.com/v1/search` | Geocodificación de Open-Meteo para la Herramienta `clima` (configurable para pruebas) |
+| `OPEN_METEO_FORECAST_URL` | `https://api.open-meteo.com/v1/forecast` | Previsión actual de Open-Meteo para la Herramienta `clima` (configurable para pruebas) |
 
 ## Proveedor y Clave (BYOK)
 
@@ -75,6 +77,14 @@ Vox no incluye ninguna Clave. Al abrir la app por primera vez, un asistente de c
 - **Persistencia**: guardar la Clave solo en esta pestaña (`sessionStorage`) o en este navegador (`localStorage`).
 
 La Clave nunca se escribe en la base de datos ni en los logs: viaja por HTTPS en cada petición y el backend la usa solo en memoria. Desde **Ajustes** se puede cambiar el Proveedor, los modelos o la Clave, o eliminarla del dispositivo. Si el servidor define `OPENAI_API_KEY`, la interfaz no pide Clave y usa la del servidor.
+
+## Herramientas y tool calling
+
+Vox ejecuta un bucle de tool calling acotado (hasta 5 iteraciones) en el backend con un registro de **Herramientas** que expone esquemas JSON y valida los argumentos de forma estricta con Pydantic. Los errores de validación o de ejecución vuelven al modelo como resultado estructurado y no rompen el **Turno**. Cada llamada emite `tool.activity` (inicio/fin y `ok`) y se guarda en el **Turno**; la UI muestra la actividad en vivo.
+
+- `hora_fecha`: fecha y hora actuales en la zona horaria IANA del **Usuario**.
+- `clima`: geocodificación y tiempo actual con Open-Meteo (temperatura, sensación térmica, estado y viento).
+- `abrir_web`: solo acepta URLs `http`/`https`, rechaza esquemas peligrosos como `javascript:` o `data:` y emite `browser.action`; el frontend intenta abrir una pestaña nueva y, si el navegador la bloquea, muestra una tarjeta con el enlace.
 
 ## Desarrollo sin Docker
 
@@ -131,7 +141,7 @@ En cada push y en cada pull request, [`.github/workflows/ci.yml`](.github/workfl
 
 ```
 ├── backend/                 API FastAPI, dominio y adaptadores
-│   ├── app/                 aplicación (config, db, modelos, routers)
+│   ├── app/                 aplicación (config, db, modelos, routers, tools)
 │   ├── alembic/             migraciones de base de datos
 │   ├── tests/               pruebas de la API pública (costura 1)
 │   └── Dockerfile

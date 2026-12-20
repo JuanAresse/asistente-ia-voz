@@ -129,4 +129,81 @@ describe("reducir (máquina de estados de la Conversación)", () => {
 
     expect(reducir(escuchando, { tipo: "microfono_error" }).fase).toBe("en_espera");
   });
+
+  it("tracks tool activity from start to end", () => {
+    let estado = reducir(ESTADO_INICIAL, {
+      tipo: "herramienta_inicio",
+      id: "call_1",
+      nombre: "clima",
+    });
+    expect(estado.herramientas).toEqual([
+      { id: "call_1", nombre: "clima", estado: "en_curso" },
+    ]);
+
+    estado = reducir(estado, {
+      tipo: "herramienta_fin",
+      id: "call_1",
+      nombre: "clima",
+      ok: true,
+    });
+    expect(estado.herramientas).toEqual([{ id: "call_1", nombre: "clima", estado: "ok" }]);
+
+    estado = reducir(estado, {
+      tipo: "herramienta_inicio",
+      id: "call_2",
+      nombre: "abrir_web",
+    });
+    estado = reducir(estado, {
+      tipo: "herramienta_fin",
+      id: "call_2",
+      nombre: "abrir_web",
+      ok: false,
+    });
+    expect(estado.herramientas[1]).toEqual({
+      id: "call_2",
+      nombre: "abrir_web",
+      estado: "error",
+    });
+  });
+
+  it("records a browser action once per call", () => {
+    const evento = {
+      tipo: "accion_navegador" as const,
+      id: "call_web",
+      url: "https://www.youtube.com",
+      abierta: false,
+    };
+    const estado = reducir(ESTADO_INICIAL, evento);
+    const repetido = reducir(estado, evento);
+
+    expect(estado.accionesNavegador).toEqual([
+      { id: "call_web", url: "https://www.youtube.com", abierta: false },
+    ]);
+    expect(repetido.accionesNavegador).toHaveLength(1);
+  });
+
+  it("clears tool activity and browser actions when a new turn starts or the turn is cancelled", () => {
+    let estado = reducir(ESTADO_INICIAL, {
+      tipo: "herramienta_inicio",
+      id: "call_1",
+      nombre: "hora_fecha",
+    });
+    estado = reducir(estado, {
+      tipo: "accion_navegador",
+      id: "call_1",
+      url: "https://example.com",
+      abierta: true,
+    });
+
+    const nueva = reducir(estado, { tipo: "pulsar_hablar" });
+    expect(nueva.herramientas).toEqual([]);
+    expect(nueva.accionesNavegador).toEqual([]);
+
+    const cancelada = reducir(
+      { ...estado, fase: "pensando" },
+      { tipo: "cancelar" },
+    );
+    expect(cancelada.herramientas).toEqual([]);
+    expect(cancelada.accionesNavegador).toEqual([]);
+  });
 });

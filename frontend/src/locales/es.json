@@ -71,6 +71,24 @@
     "you": "Tú",
     "vox": "Vox"
   },
+  "tools": {
+    "activityRegion": "Actividad de Herramientas",
+    "names": {
+      "hora_fecha": "Hora y fecha",
+      "clima": "Clima",
+      "abrir_web": "Abrir web"
+    },
+    "status": {
+      "en_curso": "En curso",
+      "ok": "Hecho",
+      "error": "Error"
+    },
+    "browserAction": {
+      "title": "Acción de navegador",
+      "opened": "Se abrió en una pestaña nueva.",
+      "blocked": "El navegador bloqueó la apertura automática. Usa este enlace:"
+    }
+  },
   "conversations": {
     "open": "Conversaciones",
     "title": "Conversaciones",
