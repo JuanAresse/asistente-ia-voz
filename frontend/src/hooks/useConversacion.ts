@@ -12,8 +12,10 @@ import { urlWebSocket } from "../lib/config";
 import { ESTADO_INICIAL, reducir, type EstadoConversacion } from "../lib/conversacion";
 import { abrirEnPestanaNueva, leerFuentesWeb } from "../lib/herramientas";
 import type { ProveedorConfig, ProveedorDefaults } from "../lib/proveedor";
+import { calcularNivel } from "../lib/pcm";
 import { retrasoReconexion } from "../lib/reconexion";
-import { CONFIG_VAD_POR_DEFECTO, crearEstadoVad, evaluarVad } from "../lib/vad";
+import { DetectorVad } from "../lib/vad";
+import { ClienteVadWorker } from "../lib/vadWorker";
 import type { ModoConversacion } from "../store/preferencias";
 
 export type EstadoConexion = "conectando" | "lista" | "reconectando" | "error";
@@ -319,10 +321,12 @@ export function useConversacion({
           });
           break;
         }
-        case "assistant.done":
+        case "assistant.done": {
           setRevision((actual) => actual + 1);
-          despachar({ tipo: "turno_terminado" });
+          const turnoId = typeof mensaje.turno_id === "string" ? mensaje.turno_id : undefined;
+          despachar({ tipo: "turno_terminado", turnoId });
           break;
+        }
         case "turn.failed":
           setRevision((actual) => actual + 1);
           despachar({ tipo: "turno_fallido" });
@@ -460,20 +464,30 @@ export function useConversacion({
       return;
     }
     let cancelado = false;
-    let temporizador: number | null = null;
-    let vad = crearEstadoVad();
-    let inicioGrabacionMs: number | null = null;
+    let clienteVad: ClienteVadWorker | null = null;
     const captura = (capturaRef.current ??= new CapturaMicrofono());
-    const configuracionVad = { ...CONFIG_VAD_POR_DEFECTO, silencioCierreMs };
+    const detector = new DetectorVad({ silencioCierreMs });
+    const framesPendientes: { muestras: Float32Array; indice: number }[] = [];
 
-    const tick = () => {
-      const ahora = Date.now();
-      const nivelActual = captura.nivel();
-      setNivel(nivelActual);
-      const resultado = evaluarVad(vad, nivelActual, ahora, configuracionVad);
-      vad = resultado.estado;
+    const alErrorVad = () => {
+      if (cancelado) {
+        return;
+      }
+      void captura.detenerEscuchaContinua();
+      setNivel(0);
+      setError({ codigo: "vad_no_disponible" });
+      despachar({ tipo: "microfono_error" });
+    };
 
-      if (resultado.evento === "inicio_habla") {
+    const probabilidadRecibida = (probabilidad: number, secuencia: number) => {
+      if (cancelado) {
+        return;
+      }
+      const evento = detector.evaluar(probabilidad, secuencia);
+      if (evento === null) {
+        return;
+      }
+      if (evento.tipo === "inicio_habla") {
         const fase = estadoRef.current.fase;
         if (fase === "pensando" || fase === "hablando") {
           reproductorRef.current?.detener();
@@ -482,41 +496,41 @@ export function useConversacion({
             socket.send(JSON.stringify({ type: "cancel" }));
           }
         }
-        inicioGrabacionMs = ahora;
         despachar({ tipo: "pulsar_hablar" });
-      } else if (resultado.evento === "fin_habla") {
-        const desde = inicioGrabacionMs ?? ahora;
-        inicioGrabacionMs = null;
-        window.setTimeout(() => {
+        return;
+      }
+      void enviarAudio(socketRef.current, evento.grabacion, "manos_libres").then(
+        (resultadoEnvio) => {
           if (cancelado) {
             return;
           }
-          const grabacion = captura.tomarGrabacion(desde, configuracionVad.prerollMs);
-          if (grabacion === null) {
+          if (resultadoEnvio === "ok") {
+            despachar({ tipo: "soltar_hablar" });
+          } else if (resultadoEnvio === "sin_conexion") {
             despachar({ tipo: "turno_fallido" });
-            return;
+            setError({ codigo: "proveedor_no_disponible" });
+          } else {
+            despachar({ tipo: "microfono_error" });
+            setError({ codigo: "microfono_no_disponible" });
           }
-          void enviarAudio(socketRef.current, grabacion, "manos_libres").then((resultadoEnvio) => {
-            if (cancelado) {
-              return;
-            }
-            if (resultadoEnvio === "ok") {
-              despachar({ tipo: "soltar_hablar" });
-            } else if (resultadoEnvio === "sin_conexion") {
-              despachar({ tipo: "turno_fallido" });
-              setError({ codigo: "proveedor_no_disponible" });
-            } else {
-              despachar({ tipo: "microfono_error" });
-              setError({ codigo: "microfono_no_disponible" });
-            }
-          });
-        }, 140);
-      }
+        },
+      );
     };
 
     const arrancar = async () => {
       try {
-        await captura.iniciarEscuchaContinua();
+        await captura.iniciarEscuchaContinua((muestras, indice) => {
+          if (cancelado) {
+            return;
+          }
+          detector.agregarFrame(muestras);
+          setNivel(calcularNivel(muestras));
+          if (clienteVad !== null) {
+            clienteVad.procesar(muestras, indice);
+          } else {
+            framesPendientes.push({ muestras, indice });
+          }
+        });
       } catch (fallo) {
         if (cancelado) {
           return;
@@ -525,21 +539,41 @@ export function useConversacion({
           fallo instanceof ErrorMicrofono ? fallo.codigo : "microfono_no_disponible";
         setError({ codigo });
         despachar({ tipo: "microfono_error" });
+        setNivel(0);
         return;
       }
       if (cancelado) {
-        void captura.detenerEscuchaContinua();
+        await captura.detenerEscuchaContinua();
         return;
       }
-      temporizador = window.setInterval(tick, 50);
+      const cliente = new ClienteVadWorker(probabilidadRecibida, { alError: alErrorVad });
+      clienteVad = cliente;
+      try {
+        const inicio = cliente.iniciar();
+        for (const pendiente of framesPendientes.splice(0)) {
+          cliente.procesar(pendiente.muestras, pendiente.indice);
+        }
+        await inicio;
+      } catch {
+        if (cancelado) {
+          return;
+        }
+        cliente.cerrar();
+        if (clienteVad === cliente) {
+          clienteVad = null;
+        }
+        await captura.detenerEscuchaContinua();
+        setNivel(0);
+        setError({ codigo: "vad_no_disponible" });
+        despachar({ tipo: "microfono_error" });
+      }
     };
     void arrancar();
 
     return () => {
       cancelado = true;
-      if (temporizador !== null) {
-        window.clearInterval(temporizador);
-      }
+      clienteVad?.cerrar();
+      clienteVad = null;
       setNivel(0);
       void captura.detenerEscuchaContinua();
     };

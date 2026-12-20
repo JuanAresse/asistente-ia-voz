@@ -1,3 +1,5 @@
+import { MUESTRAS_POR_FRAME_VAD, TASA_MUESTREO_VAD, codificarWavPcm16, concatenarPcm } from "./pcm";
+
 export type Grabacion = { blob: Blob; mime: string };
 
 export type CodigoErrorMicrofono = "permiso_microfono_denegado" | "microfono_no_disponible";
@@ -34,32 +36,30 @@ function crearContextoAudio(): AudioContext | null {
   return new ctor();
 }
 
-function mimePreferido(): string {
-  const preferido = "audio/webm;codecs=opus";
-  if (typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(preferido)) {
-    return preferido;
-  }
-  return "";
+type AlRecibirFrame = (muestras: Float32Array, indiceFrame: number) => void;
+
+function urlWorkletCaptura(): string {
+  const base = import.meta.env.BASE_URL || "/";
+  const normalizada = base.endsWith("/") ? base : `${base}/`;
+  return new URL(`${normalizada}worklets/captura-pcm.worklet.js`, window.location.origin).href;
 }
-
-type TrozoEnBuffer = { blob: Blob; tiempo: number };
-
-const MAX_TROZOS_BUFFER = 100;
-const INTERVALO_TROZO_MS = 100;
 
 export class CapturaMicrofono {
   private stream: MediaStream | null = null;
-  private grabador: MediaRecorder | null = null;
-  private trozos: Blob[] = [];
-  private analizador: AnalyserNode | null = null;
   private contexto: AudioContext | null = null;
+  private fuente: MediaStreamAudioSourceNode | null = null;
+  private nodoCaptura: AudioWorkletNode | null = null;
+  private silencio: GainNode | null = null;
+  private analizador: AnalyserNode | null = null;
   private datosNivel: Uint8Array<ArrayBuffer> | null = null;
+  private modoPtt = false;
   private modoContinuo = false;
-  private bufferContinuo: TrozoEnBuffer[] = [];
-  private mimeContinuo = "audio/webm";
+  private trozosPtt: Float32Array[] = [];
+  private alRecibirFrame: AlRecibirFrame | null = null;
+  private indiceFrame = 0;
 
   get grabando(): boolean {
-    return this.grabador !== null;
+    return this.modoPtt || this.modoContinuo;
   }
 
   get escuchandoContinuo(): boolean {
@@ -67,107 +67,73 @@ export class CapturaMicrofono {
   }
 
   async iniciarGrabacion(): Promise<void> {
-    if (this.grabador !== null) {
+    if (this.modoPtt) {
       return;
     }
-    const stream = await this.asegurarStream();
-    const grabador = this.crearGrabador(stream);
-    this.trozos = [];
-    grabador.ondataavailable = (evento) => {
-      if (evento.data.size > 0) {
-        this.trozos.push(evento.data);
-      }
-    };
-    this.grabador = grabador;
-    grabador.start();
+    this.modoPtt = true;
+    this.trozosPtt = [];
+    this.indiceFrame = 0;
+    try {
+      await this.asegurarPipeline();
+    } catch (error) {
+      this.modoPtt = false;
+      throw error;
+    }
   }
 
   async detenerGrabacion(): Promise<Grabacion> {
-    const grabador = this.grabador;
-    if (grabador === null) {
+    if (!this.modoPtt) {
       throw new Error("No hay grabación activa");
     }
-    const blob = await new Promise<Blob>((resolve) => {
-      grabador.onstop = () => {
-        resolve(new Blob(this.trozos, { type: grabador.mimeType || "audio/webm" }));
-      };
-      grabador.stop();
-    });
-    this.grabador = null;
-    this.trozos = [];
-    this.liberar();
-    const mime = (blob.type || "audio/webm").split(";")[0] ?? "audio/webm";
-    return { blob, mime };
+    this.modoPtt = false;
+    const muestras = concatenarPcm(this.trozosPtt);
+    this.trozosPtt = [];
+    if (!this.modoContinuo) {
+      this.liberar();
+    }
+    return {
+      blob: new Blob([codificarWavPcm16(muestras)], { type: "audio/wav" }),
+      mime: "audio/wav",
+    };
   }
 
-  /** Manos libres: mantiene el micrófono abierto y acumula trozos con marca de tiempo. */
-  async iniciarEscuchaContinua(): Promise<void> {
+  /** Manos libres: captura PCM 16 kHz continuo y entrega frames de 512 muestras. */
+  async iniciarEscuchaContinua(alRecibirFrame?: AlRecibirFrame): Promise<void> {
     if (this.modoContinuo) {
       return;
     }
-    const stream = await this.asegurarStream();
-    const grabador = this.crearGrabador(stream);
-    this.mimeContinuo = (grabador.mimeType || "audio/webm").split(";")[0] ?? "audio/webm";
-    this.bufferContinuo = [];
-    grabador.ondataavailable = (evento) => {
-      if (evento.data.size > 0) {
-        this.bufferContinuo.push({ blob: evento.data, tiempo: Date.now() });
-        if (this.bufferContinuo.length > MAX_TROZOS_BUFFER) {
-          this.bufferContinuo.splice(0, this.bufferContinuo.length - MAX_TROZOS_BUFFER);
-        }
-      }
-    };
-    this.grabador = grabador;
     this.modoContinuo = true;
-    grabador.start(INTERVALO_TROZO_MS);
-  }
-
-  /** Devuelve el audio acumulado desde `desdeMs` menos el pre-roll configurado. */
-  tomarGrabacion(desdeMs: number, prerollMs: number): Grabacion | null {
-    if (!this.modoContinuo) {
-      return null;
+    this.alRecibirFrame = alRecibirFrame ?? null;
+    this.indiceFrame = 0;
+    try {
+      await this.asegurarPipeline();
+    } catch (error) {
+      this.modoContinuo = false;
+      this.alRecibirFrame = null;
+      throw error;
     }
-    const limite = desdeMs - prerollMs;
-    const trozos = this.bufferContinuo
-      .filter((trozo) => trozo.tiempo >= limite)
-      .map((trozo) => trozo.blob);
-    if (trozos.length === 0) {
-      return null;
-    }
-    return { blob: new Blob(trozos, { type: this.mimeContinuo }), mime: this.mimeContinuo };
   }
 
   async detenerEscuchaContinua(): Promise<void> {
     if (!this.modoContinuo) {
-      this.liberar();
+      if (!this.modoPtt) {
+        this.liberar();
+      }
       return;
     }
     this.modoContinuo = false;
-    const grabador = this.grabador;
-    this.grabador = null;
-    this.bufferContinuo = [];
-    if (grabador !== null && grabador.state !== "inactive") {
-      await new Promise<void>((resolve) => {
-        grabador.onstop = () => resolve();
-        grabador.stop();
-      });
+    this.alRecibirFrame = null;
+    if (!this.modoPtt) {
+      this.liberar();
     }
-    this.liberar();
   }
 
   async cancelarGrabacion(): Promise<void> {
     if (this.modoContinuo) {
       return;
     }
-    const grabador = this.grabador;
-    this.grabador = null;
-    this.trozos = [];
-    if (grabador !== null && grabador.state !== "inactive") {
-      await new Promise<void>((resolve) => {
-        grabador.onstop = () => resolve();
-        grabador.stop();
-      });
-    }
+    this.modoPtt = false;
+    this.trozosPtt = [];
     this.liberar();
   }
 
@@ -195,35 +161,115 @@ export class CapturaMicrofono {
     } catch (error) {
       throw new ErrorMicrofono(codigoErrorMicrofono(error));
     }
-    this.prepararAnalizador(this.stream);
     return this.stream;
   }
 
-  private crearGrabador(stream: MediaStream): MediaRecorder {
-    const mime = mimePreferido();
-    return mime !== "" ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
-  }
-
-  private prepararAnalizador(stream: MediaStream): void {
-    this.contexto = crearContextoAudio();
-    if (this.contexto === null) {
+  private async asegurarPipeline(): Promise<void> {
+    if (this.nodoCaptura !== null) {
       return;
     }
-    const fuente = this.contexto.createMediaStreamSource(stream);
-    const analizador = this.contexto.createAnalyser();
-    analizador.fftSize = 512;
-    fuente.connect(analizador);
-    this.analizador = analizador;
-    this.datosNivel = new Uint8Array(new ArrayBuffer(analizador.fftSize));
+    const stream = await this.asegurarStream();
+    const contexto = crearContextoAudio();
+    if (contexto === null || contexto.audioWorklet === undefined) {
+      this.liberar();
+      throw new ErrorMicrofono("microfono_no_disponible");
+    }
+    this.contexto = contexto;
+    try {
+      if (contexto.state === "suspended") {
+        await contexto.resume().catch(() => undefined);
+      }
+      await contexto.audioWorklet.addModule(urlWorkletCaptura());
+      const fuente = contexto.createMediaStreamSource(stream);
+      this.fuente = fuente;
+      const analizador = contexto.createAnalyser();
+      analizador.fftSize = 512;
+      fuente.connect(analizador);
+      this.analizador = analizador;
+      this.datosNivel = new Uint8Array(new ArrayBuffer(analizador.fftSize));
+      const nodo = new AudioWorkletNode(contexto, "captura-pcm", {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        outputChannelCount: [1],
+        processorOptions: {
+          tasaSalida: TASA_MUESTREO_VAD,
+          muestrasPorBloque: MUESTRAS_POR_FRAME_VAD,
+        },
+      });
+      const silencio = contexto.createGain();
+      silencio.gain.value = 0;
+      analizador.connect(silencio);
+      nodo.connect(silencio);
+      silencio.connect(contexto.destination);
+      nodo.port.onmessage = (evento: MessageEvent<Float32Array>) => {
+        if (!(evento.data instanceof Float32Array)) {
+          return;
+        }
+        this.recibirFrame(evento.data);
+      };
+      fuente.connect(nodo);
+      this.nodoCaptura = nodo;
+      this.silencio = silencio;
+    } catch (error) {
+      this.liberar();
+      if (error instanceof ErrorMicrofono) {
+        throw error;
+      }
+      throw new ErrorMicrofono("microfono_no_disponible");
+    }
+  }
+
+  private recibirFrame(muestras: Float32Array): void {
+    if (this.modoPtt) {
+      this.trozosPtt.push(muestras);
+    }
+    if (this.modoContinuo) {
+      const indice = this.indiceFrame;
+      this.indiceFrame += 1;
+      this.alRecibirFrame?.(muestras, indice);
+    }
   }
 
   private liberar(): void {
+    const nodo = this.nodoCaptura;
+    this.nodoCaptura = null;
+    if (nodo !== null) {
+      nodo.port.onmessage = null;
+      try {
+        nodo.disconnect();
+      } catch {
+        // El nodo ya estaba desconectado.
+      }
+    }
+    if (this.fuente !== null) {
+      try {
+        this.fuente.disconnect();
+      } catch {
+        // La fuente ya estaba desconectada.
+      }
+      this.fuente = null;
+    }
+    if (this.analizador !== null) {
+      try {
+        this.analizador.disconnect();
+      } catch {
+        // El analizador ya estaba desconectado.
+      }
+      this.analizador = null;
+    }
+    if (this.silencio !== null) {
+      try {
+        this.silencio.disconnect();
+      } catch {
+        // La ganancia ya estaba desconectada.
+      }
+      this.silencio = null;
+    }
+    this.datosNivel = null;
     for (const pista of this.stream?.getTracks() ?? []) {
       pista.stop();
     }
     this.stream = null;
-    this.analizador = null;
-    this.datosNivel = null;
     if (this.contexto !== null) {
       void this.contexto.close().catch(() => undefined);
       this.contexto = null;

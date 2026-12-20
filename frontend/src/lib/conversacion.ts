@@ -55,7 +55,7 @@ export type EventoConversacion =
   | { tipo: "herramienta_fin"; id: string; nombre: string; ok: boolean }
   | { tipo: "accion_navegador"; id: string; url: string; abierta: boolean }
   | { tipo: "fuentes_web"; fuentes: FuenteWeb[] }
-  | { tipo: "turno_terminado" }
+  | { tipo: "turno_terminado"; turnoId?: string }
   | { tipo: "turno_fallido" }
   | { tipo: "microfono_error" };
 
@@ -164,6 +164,12 @@ export function reducir(
     }
     case "turno_terminado": {
       if (estado.fase === "en_espera") {
+        return estado;
+      }
+      if (
+        evento.turnoId !== undefined &&
+        (estado.turnoId === null || evento.turnoId !== estado.turnoId)
+      ) {
         return estado;
       }
       const audioPendiente = estado.audioReproducido < estado.audioRecibido;

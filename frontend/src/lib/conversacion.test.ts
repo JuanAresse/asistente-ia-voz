@@ -215,6 +215,36 @@ describe("reducir (máquina de estados de la Conversación)", () => {
     expect(reducir(repetido, { tipo: "pulsar_hablar" }).fuentes).toEqual([]);
   });
 
+  it("ignores a stale turn completion from an interrupted Turn while listening or waiting for the new one", () => {
+    const escuchando = reducir(ESTADO_INICIAL, { tipo: "pulsar_hablar" });
+    const trasViejo = reducir(escuchando, {
+      tipo: "turno_terminado",
+      turnoId: "turno-viejo",
+    });
+    expect(trasViejo.fase).toBe("escuchando");
+
+    const pensando = reducir(escuchando, { tipo: "soltar_hablar" });
+    const conNuevo = reducir(pensando, { tipo: "turno_aceptado", turnoId: "turno-nuevo" });
+    const ignorado = reducir(conNuevo, { tipo: "turno_terminado", turnoId: "turno-viejo" });
+    expect(ignorado.fase).toBe("pensando");
+    expect(ignorado.turnoTerminado).toBe(false);
+
+    const aplicado = reducir(ignorado, { tipo: "turno_terminado", turnoId: "turno-nuevo" });
+    expect(aplicado.fase).toBe("en_espera");
+    expect(aplicado.turnoTerminado).toBe(true);
+  });
+
+  it("ignores a completion without an accepted Turn while thinking after an interruption", () => {
+    const pensando = reducir(
+      reducir(ESTADO_INICIAL, { tipo: "pulsar_hablar" }),
+      { tipo: "soltar_hablar" },
+    );
+
+    const estado = reducir(pensando, { tipo: "turno_terminado", turnoId: "turno-viejo" });
+
+    expect(estado.fase).toBe("pensando");
+  });
+
   it("clears tool activity and browser actions when a new turn starts or the turn is cancelled", () => {
     let estado = reducir(ESTADO_INICIAL, {
       tipo: "herramienta_inicio",

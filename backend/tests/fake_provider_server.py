@@ -12,7 +12,7 @@ import time
 from http.server import BaseHTTPRequestHandler
 from typing import Any
 
-from tests.fake_provider import ChatReply, FakeProvider, ResponsesReply
+from tests.fake_provider import ChatReply, FakeProvider, ResponsesReply, _wav_de_prueba
 
 
 def _chat_reply_desde_guion(datos: dict[str, Any]) -> ChatReply:
@@ -73,6 +73,8 @@ class E2EProvider(FakeProvider):
             )
             self.delay_seconds = float(datos.get("delay_seconds", 0.0))
             self.speech_delay_seconds = float(datos.get("speech_delay_seconds", 0.0))
+            duracion_habla = max(0.05, float(datos.get("speech_seconds", 0.15)))
+            self.speech_wav = _wav_de_prueba(duracion=duracion_habla, tasa=16000)
             self.transcriptions = [str(texto) for texto in datos.get("transcriptions", [])]
             self.chat_replies = [
                 _chat_reply_desde_guion(reply)

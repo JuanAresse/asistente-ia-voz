@@ -12,13 +12,13 @@
 
 ## Estado del proyecto
 
-- **Tickets 01–14 completados:** fundación ejecutable, BYOK, **Turno** de voz en **Pulsar para hablar**, **Manos libres** con VAD e **Interrupción**, conversaciones con resumen rodante, **Herramientas** base, **Memoria** con pgvector, **Panel de memoria**, **Notas** y **Listas**, **Avisos** (Temporizadores y Recordatorios), búsqueda web nativa, acabado bilingüe y accesible, y endurecimiento de errores, reconexión, seguridad y observabilidad.
+- **Tickets 01–15 completados:** fundación ejecutable, BYOK, **Turno** de voz en **Pulsar para hablar**, **Manos libres** con VAD e **Interrupción**, conversaciones con resumen rodante, **Herramientas** base, **Memoria** con pgvector, **Panel de memoria**, **Notas** y **Listas**, **Avisos** (Temporizadores y Recordatorios), búsqueda web nativa, acabado bilingüe y accesible, y endurecimiento de errores, reconexión, seguridad y observabilidad. El cierre del ticket 04 incorpora **Silero VAD real** (modelo ONNX incluido localmente) en un **Web Worker** con **ONNX Runtime Web** sobre PCM 16 kHz de **AudioWorklet**, y E2E de **Manos libres** e **Interrupción** con un WAV de voz real y silencios.
 - **Ticket 15 (portafolio):** documentación, guion y vídeo reproducible, `.env.example` verificado, licencia, descripción para CV/LinkedIn y checklist final completados; la activación pública y la verificación manual en la URL pública siguen **pendientes de credenciales del propietario** (ver [`docs/deploy.md`](docs/deploy.md) y el ticket [`.scratch/asistente-voz/issues/15-video-readme-cierre-portafolio.md`](.scratch/asistente-voz/issues/15-video-readme-cierre-portafolio.md)).
-- **Límites conocidos y transparentes:** el VAD de **Manos libres** es adaptativo por energía en lugar de Silero VAD/ONNX (misma semántica de habla mínima, pre-roll y **Silencio de cierre**, interfaz sustituible; ver ticket 04); los E2E de **Manos libres**/**Interrupción** y de retomar **Conversaciones** quedan cubiertos por pruebas unitarias, de backend y de UI, no por Playwright; el despliegue público no está activo.
+- **Límites conocidos y transparentes:** retomar **Conversaciones** desde el panel sigue cubierto por pruebas de UI y de backend (no por Playwright); el despliegue público no está activo. Todo lo demás, incluidos **Manos libres** con Silero VAD/ONNX Runtime Web y los E2E de **Manos libres** e **Interrupción**, está implementado y probado.
 
 ## Funcionalidades
 
-- **Voz real y bilingüe:** captura de micrófono en el navegador, STT → modelo → TTS por frases en streaming detrás de adaptadores compatibles con la API de OpenAI; **Pulsar para hablar** (botón o barra espaciadora), **Manos libres** con **Silencio de cierre** configurable, **Interrupción**, **Transcripción** en vivo, estados En espera / Escuchando / Pensando / Hablando y reproducción fluida con Web Audio.
+- **Voz real y bilingüe:** captura de micrófono en el navegador con **AudioWorklet** a PCM mono 16 kHz y **Silero VAD** (ONNX Runtime Web) en un **Web Worker**, STT → modelo → TTS por frases en streaming detrás de adaptadores compatibles con la API de OpenAI; **Pulsar para hablar** (botón o barra espaciadora), **Manos libres** con **Silencio de cierre** configurable, **Interrupción**, **Transcripción** en vivo, estados En espera / Escuchando / Pensando / Hablando y reproducción fluida con Web Audio.
 - **Conversaciones:** historial por **Perfil**, retomar o crear una nueva, título automático, contexto reciente y resumen rodante en conversaciones largas, persistencia de **Turnos** (incluidos interrumpidos y fallidos).
 - **Proveedor y Clave (BYOK):** onboarding en español e inglés con OpenAI o cualquier **Proveedor** compatible, validación previa, modelos y voces configurables, persistencia de la **Clave** solo en la pestaña o en el navegador, y alternativa de autoalojamiento con `OPENAI_API_KEY` en el servidor. La **Clave** nunca se persiste en base de datos, ficheros ni logs y se redacta en errores y trazas.
 - **Herramientas:** `hora_fecha`, `clima` (Open-Meteo), `abrir_web` (**Acción de navegador** con validación `http`/`https`), `temporizador`, `recordatorio`, `notas`, `listas`, `recuerdo` y `buscar_web` (búsqueda web nativa del **Proveedor** con fuentes citadas). Bucle de tool calling acotado a 5 iteraciones con argumentos validados con Pydantic y errores estructurados que no rompen el **Turno**.
@@ -36,7 +36,7 @@
 |---|---|
 | Backend | Python 3.13, FastAPI, SQLAlchemy 2 (async), Alembic, PostgreSQL 17 + pgvector |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Zustand, TanStack Query, i18next |
-| Voz y audio | MediaRecorder + Web Audio API, VAD adaptativo por energía, reproducción en cola |
+| Voz y audio | AudioWorklet (PCM 16 kHz) + Silero VAD (ONNX Runtime Web en Web Worker) + Web Audio API, reproducción en cola |
 | Pruebas | pytest + httpx/Starlette (backend), Vitest + Testing Library (frontend), Playwright + axe (E2E) |
 | Operación | Docker multi-stage, Docker Compose, GitHub Actions, Vercel + Render + Neon (blueprint listo) |
 | Calidad | Ruff, mypy (estricto), ESLint, TypeScript estricto, pruebas de documentación |
@@ -46,7 +46,7 @@
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ Navegador (React 19 + TypeScript · Vite)                                     │
-│  Captura de micrófono + VAD de energía + Interrupción                        │
+│  Captura AudioWorklet + Silero VAD (Web Worker) + Interrupción · Web Audio   │
 │  Cola de reproducción Web Audio · Transcripción · i18n es/en · Accesibilidad │
 └───────────────────────────────┬──────────────────────────────────────────────┘
                                 │ HTTPS /api/*   +   WSS /ws/conversation
@@ -139,7 +139,7 @@ La Clave nunca se escribe en la base de datos ni en los logs: viaja por HTTPS en
 ## Voz y conversación
 
 - **Pulsar para hablar**: botón o barra espaciadora (fuera de campos de texto y diálogos); al soltar se envía el **Turno**.
-- **Manos libres**: el VAD adaptativo por energía detecta inicio de habla (habla mínima 250 ms, pre-roll 300 ms) y cierre tras el **Silencio de cierre** configurable (500–2000 ms, por defecto 900 ms); la preferencia se guarda en el navegador.
+- **Manos libres**: un **AudioWorklet** convierte la captura a PCM mono 16 kHz y la entrega en frames de 512 muestras; **Silero VAD** corre en un **Web Worker** con **ONNX Runtime Web** y el modelo oficial incluido localmente (`frontend/public/models/silero_vad.onnx`, licencia MIT; los binarios WASM de ORT se sirven desde `/ort/` en Vite y Nginx/Docker, sin red en runtime). Con probabilidad de habla ≥ 0,5, habla mínima 250 ms y pre-roll 300 ms sobre el buffer PCM, el **Turno** se envía como WAV solo tras el **Silencio de cierre** configurable (500–2000 ms, por defecto 900 ms); la preferencia se guarda en el navegador. El VAD sigue activo mientras Vox piensa o habla para detectar la **Interrupción**.
 - **Interrupción**: hablar mientras Vox está en `pensando` o `hablando` (o pulsar hablar en **Pulsar para hablar**) detiene la reproducción al instante, envía `cancel`, cancela las tareas del backend y persiste lo alcanzado como **Turno** `interrumpido`; el nuevo audio se procesa como **Turno** nuevo.
 - **Estados y Transcripción**: En espera, Escuchando, Pensando y Hablando; tu Transcripción aparece al cerrar el **Turno** y la respuesta de Vox se muestra en streaming. El audio del **Usuario** y de Vox no se almacena.
 - **Conversaciones**: el primer **Turno** crea una **Conversación** con título automático; el panel de **Conversaciones** permite retomar, crear una nueva y borrar con confirmación. Se usan los últimos 12 **Turnos** y un resumen rodante cuando la conversación crece.
@@ -253,7 +253,7 @@ npm run build
 
 ### Pruebas E2E (Playwright)
 
-Las pruebas E2E usan Chromium con micrófono falso, el **Proveedor falso** (`python -m tests.fake_provider_server`, puerto 8787), el backend con `OPENAI_API_KEY=sk-e2e` y `OPENAI_BASE_URL=http://127.0.0.1:8787/v1`, y el frontend compilado con `npx vite preview --host 127.0.0.1 --port 4173`. Incluyen flujos en español e inglés, comprobaciones de teclado y responsive y una auditoría automática de accesibilidad con `@axe-core/playwright`. Con ese stack levantado y la base de datos migrada (y `CORS_ORIGINS=http://127.0.0.1:4173` en el backend):
+Las pruebas E2E usan Chromium con micrófono falso, el **Proveedor falso** (`python -m tests.fake_provider_server`, puerto 8787), el backend con `OPENAI_API_KEY=sk-e2e` y `OPENAI_BASE_URL=http://127.0.0.1:8787/v1`, y el frontend compilado con `npx vite preview --host 127.0.0.1 --port 4173`. Incluyen flujos en español e inglés, comprobaciones de teclado y responsive, una auditoría automática de accesibilidad con `@axe-core/playwright` y los E2E de **Manos libres** e **Interrupción** (`frontend/e2e/manos-libres-vad.spec.ts`): Chromium recibe WAVs reales con voz en español y silencios mediante `--use-file-for-fake-audio-capture=<wav>%noloop`, y el **Proveedor falso** admite `speech_seconds` en `POST /__script` para un TTS largo que permite interrumpir mientras Vox habla. Con ese stack levantado y la base de datos migrada (y `CORS_ORIGINS=http://127.0.0.1:4173` en el backend):
 
 ```bash
 cd frontend
@@ -277,9 +277,10 @@ Para reproducir el vídeo de muestra con el **Proveedor falso** local sin creden
 │   ├── tests/               costura 1 (API/WS + Proveedor falso), costura 4 y documentación
 │   └── Dockerfile
 ├── frontend/                SPA React + Vite + TypeScript
-│   ├── src/                 aplicación, audio, i18n, cliente de API, estado y componentes
-│   ├── e2e/                 pruebas Playwright (bilingües, axe, panel, avisos, red)
-│   ├── scripts/             script reproducible de grabación del vídeo de muestra
+│   ├── src/                 aplicación, audio, VAD, i18n, cliente de API, estado y componentes
+│   ├── public/              modelo Silero VAD local, AudioWorklet y WASM de ORT (/ort generado)
+│   ├── e2e/                 pruebas Playwright (bilingües, axe, panel, avisos, red, WAV reales)
+│   ├── scripts/             copia local de WASM de ORT y grabación del vídeo de muestra
 │   ├── nginx.conf           servidor estático + proxy /api y /ws
 │   └── Dockerfile
 ├── docs/

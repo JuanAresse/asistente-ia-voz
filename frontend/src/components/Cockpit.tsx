@@ -52,6 +52,7 @@ const CLAVE_FASE: Record<Fase, string> = {
 const CLAVES_ERROR_VOZ: Record<string, string> = {
   permiso_microfono_denegado: "voice.errors.permiso_microfono_denegado",
   microfono_no_disponible: "voice.errors.microfono_no_disponible",
+  vad_no_disponible: "voice.errors.vad_no_disponible",
   sin_voz: "voice.errors.sin_voz",
   audio_demasiado_grande: "voice.errors.audio_demasiado_grande",
   clave_requerida: "voice.errors.clave_requerida",

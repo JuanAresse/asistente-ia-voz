@@ -18,6 +18,7 @@ coverage/
 # Builds
 dist/
 build/
+frontend/public/ort/
 .next/
 out/
 

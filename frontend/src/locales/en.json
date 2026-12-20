@@ -59,6 +59,7 @@
     "errors": {
       "permiso_microfono_denegado": "The microphone could not be used: grant permission in your browser and try again.",
       "microfono_no_disponible": "No microphone was found.",
+      "vad_no_disponible": "Voice detection (Silero VAD) could not be loaded in the browser.",
       "sin_voz": "We couldn't understand the audio. Try again, closer to the microphone.",
       "audio_demasiado_grande": "The recording is too long. Try a shorter turn.",
       "clave_requerida": "Set up your provider and key in Settings.",

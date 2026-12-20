@@ -59,6 +59,7 @@
     "errors": {
       "permiso_microfono_denegado": "No se pudo usar el micrófono: concede el permiso en tu navegador e inténtalo de nuevo.",
       "microfono_no_disponible": "No se encontró ningún micrófono disponible.",
+      "vad_no_disponible": "No se pudo cargar la detección de voz (Silero VAD) en el navegador.",
       "sin_voz": "No se ha entendido el audio. Inténtalo de nuevo hablando más cerca del micrófono.",
       "audio_demasiado_grande": "La grabación es demasiado larga. Prueba con un Turno más corto.",
       "clave_requerida": "Configura tu Proveedor y tu Clave en Ajustes.",
