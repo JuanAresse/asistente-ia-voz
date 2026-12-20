@@ -117,7 +117,7 @@ npm run build
 
 ### Pruebas E2E (Playwright)
 
-Las pruebas E2E usan Chromium con micrófono falso, el **Proveedor falso** (`python -m tests.fake_provider_server`, puerto 8787), el backend con `OPENAI_API_KEY=sk-e2e` y `OPENAI_BASE_URL=http://127.0.0.1:8787/v1`, y el frontend compilado con `npx vite preview --port 4173`. Con ese stack levantado y la base de datos migrada (y `CORS_ORIGINS=http://localhost:4173` en el backend):
+Las pruebas E2E usan Chromium con micrófono falso, el **Proveedor falso** (`python -m tests.fake_provider_server`, puerto 8787), el backend con `OPENAI_API_KEY=sk-e2e` y `OPENAI_BASE_URL=http://127.0.0.1:8787/v1`, y el frontend compilado con `npx vite preview --host 127.0.0.1 --port 4173`. Con ese stack levantado y la base de datos migrada (y `CORS_ORIGINS=http://127.0.0.1:4173` en el backend):
 
 ```bash
 cd frontend

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.VOX_E2E_URL ?? "http://localhost:4173";
+const baseURL = process.env.VOX_E2E_URL ?? "http://127.0.0.1:4173";
 
 export default defineConfig({
   testDir: "./e2e",

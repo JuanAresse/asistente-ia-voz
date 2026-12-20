@@ -122,8 +122,8 @@ jobs:
       - name: Start fake provider, backend and frontend
         run: |
           (cd backend && python -m tests.fake_provider_server > /tmp/fake.log 2>&1 &)
-          (cd backend && OPENAI_BASE_URL=http://127.0.0.1:8787/v1 OPENAI_API_KEY=sk-e2e CORS_ORIGINS=http://localhost:4173 uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/backend.log 2>&1 &)
-          (cd frontend && npx vite preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &)
+          (cd backend && OPENAI_BASE_URL=http://127.0.0.1:8787/v1 OPENAI_API_KEY=sk-e2e CORS_ORIGINS=http://127.0.0.1:4173 uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/backend.log 2>&1 &)
+          (cd frontend && npx vite preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/preview.log 2>&1 &)
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:4173/api/ready > /dev/null; then exit 0; fi
             sleep 1
