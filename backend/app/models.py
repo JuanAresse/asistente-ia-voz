@@ -2,7 +2,18 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func, text
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -68,5 +79,38 @@ class Turno(Base):
         JSONB, nullable=False, server_default=text("'[]'::jsonb")
     )
     creado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class Recuerdo(Base):
+    """Hecho o preferencia estable sobre el Usuario, con embedding pgvector por Perfil."""
+
+    __tablename__ = "recuerdos"
+    __table_args__ = (
+        UniqueConstraint(
+            "perfil_id", "contenido_normalizado", name="uq_recuerdos_perfil_contenido"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    perfil_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("perfiles.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    contenido: Mapped[str] = mapped_column(Text, nullable=False)
+    contenido_normalizado: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(), nullable=True)
+    critico: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    origen_turno_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=True,
+    )
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    actualizado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

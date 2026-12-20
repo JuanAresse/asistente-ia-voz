@@ -93,6 +93,14 @@ def recibir_hasta(ws: Any, tipo_final: str) -> list[dict[str, Any]]:
             return eventos
 
 
+def peticiones_chat_stream(fake: FakeProvider) -> list[dict[str, Any]]:
+    return [
+        peticion
+        for peticion in fake.peticiones("/v1/chat/completions")
+        if peticion["json"].get("stream")
+    ]
+
+
 def test_session_without_key_is_rejected(fake: FakeProvider) -> None:
     with cliente_ws(fake) as client, client.websocket_connect("/ws/conversation") as ws:
         respuesta = iniciar_sesion(ws, proveedor=None)
@@ -144,7 +152,7 @@ def test_push_to_talk_turn_streams_text_and_audio_and_persists(fake: FakeProvide
         transcripciones = fake.peticiones("/v1/audio/transcriptions")
         assert len(transcripciones) == 1
         assert transcripciones[0]["headers"]["authorization"] == f"Bearer {CLAVE_WS}"
-        chats = fake.peticiones("/v1/chat/completions")
+        chats = peticiones_chat_stream(fake)
         assert len(chats) == 1
         cuerpo_chat = chats[0]["json"]
         assert cuerpo_chat["stream"] is True
@@ -164,7 +172,7 @@ def test_push_to_talk_turn_streams_text_and_audio_and_persists(fake: FakeProvide
         assert eventos2[0]["conversacion_id"] == conversacion_id
         assert eventos2[0]["turno_id"] != turno_id
         assert eventos2[-1]["status"] == "completado"
-        mensajes2 = fake.peticiones("/v1/chat/completions")[1]["json"]["messages"]
+        mensajes2 = peticiones_chat_stream(fake)[1]["json"]["messages"]
         assert [(m["role"], m["content"]) for m in mensajes2[1:]] == [
             ("user", "hola vox"),
             ("assistant", "Hola, soy Vox. ¿En qué puedo ayudarte?"),
@@ -182,7 +190,7 @@ def test_english_conversation_uses_english_prompt_and_voice(fake: FakeProvider) 
         eventos = recibir_hasta(ws, "assistant.done")
         assert eventos[-1]["status"] == "completado"
 
-    chat = fake.peticiones("/v1/chat/completions")[0]["json"]
+    chat = peticiones_chat_stream(fake)[0]["json"]
     assert "Reply in English" in chat["messages"][0]["content"]
     assert "America/New_York" in chat["messages"][0]["content"]
     speech = fake.peticiones("/v1/audio/speech")[0]["json"]
@@ -206,9 +214,7 @@ def test_server_key_is_used_when_configured(fake: FakeProvider) -> None:
         eventos = recibir_hasta(ws, "assistant.done")
         assert eventos[-1]["status"] == "completado"
 
-    assert fake.peticiones("/v1/chat/completions")[0]["headers"]["authorization"] == (
-        "Bearer sk-servidor-ws"
-    )
+    assert peticiones_chat_stream(fake)[0]["headers"]["authorization"] == ("Bearer sk-servidor-ws")
 
 
 def test_provider_failure_emits_turn_failed_and_next_turn_works(fake: FakeProvider) -> None:
@@ -254,7 +260,7 @@ def test_empty_transcription_fails_with_sin_voz_and_is_not_used_as_context(
         eventos = recibir_hasta(ws, "assistant.done")
         assert eventos[-1]["status"] == "completado"
 
-    mensajes = fake.peticiones("/v1/chat/completions")[0]["json"]["messages"]
+    mensajes = peticiones_chat_stream(fake)[0]["json"]["messages"]
     assert [(m["role"], m["content"]) for m in mensajes[1:]] == [("user", "hola")]
 
 
@@ -286,7 +292,7 @@ def test_cancel_interrupts_the_turn_and_keeps_partial_text(fake: FakeProvider) -
         eventos2 = recibir_hasta(ws, "assistant.done")
         assert eventos2[-1]["status"] == "completado"
 
-    mensajes2 = fake.peticiones("/v1/chat/completions")[1]["json"]["messages"]
+    mensajes2 = peticiones_chat_stream(fake)[1]["json"]["messages"]
     asistente = [m["content"] for m in mensajes2 if m["role"] == "assistant"]
     assert asistente == [evento["text"]]
 

@@ -195,7 +195,11 @@ def test_rolling_summary_is_generated_for_old_turns_and_injected(fake: FakeProvi
 
     peticiones = [peticion["json"] for peticion in fake.peticiones("/v1/chat/completions")]
     chats = [cuerpo for cuerpo in peticiones if cuerpo.get("stream")]
-    resumenes = [cuerpo for cuerpo in peticiones if not cuerpo.get("stream")]
+    resumenes = [
+        cuerpo
+        for cuerpo in peticiones
+        if not cuerpo.get("stream") and cuerpo.get("response_format") is None
+    ]
     assert len(chats) == 14
     assert len(resumenes) == 1
     assert "tema 1" in resumenes[0]["messages"][1]["content"]

@@ -2,7 +2,7 @@
 
 **Vox** es un asistente de voz para navegador: escucha por el micrófono, piensa con un modelo de lenguaje, responde en voz alta y recuerda lo que importa. Es un proyecto de portafolio construido como sistema final, con arquitectura, pruebas, CI y decisiones documentadas.
 
-> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable**, **02 — Proveedor y Clave (BYOK)**, **03 — Turno de voz en Pulsar para hablar**, **04 — Manos libres, VAD e Interrupción** (VAD adaptativo por energía), **06 — Conversaciones: historial, nueva/retomar y resumen rodante** y **07 — Herramientas base y bucle de tool calling** (hora/fecha, clima con Open-Meteo, abrir web y Acción de navegador). **05 — Despliegue público y CD**: artefactos listos (pendiente activar con las credenciales del propietario). Siguiente: 08 — Memoria (Recuerdos).
+> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable**, **02 — Proveedor y Clave (BYOK)**, **03 — Turno de voz en Pulsar para hablar**, **04 — Manos libres, VAD e Interrupción** (VAD adaptativo por energía), **06 — Conversaciones: historial, nueva/retomar y resumen rodante**, **07 — Herramientas base y bucle de tool calling** (hora/fecha, clima con Open-Meteo, abrir web y Acción de navegador) y **08 — Memoria (Recuerdos)** (extracción automática, fusión con embeddings pgvector, recuperación y herramienta `recuerdo`). **05 — Despliegue público y CD**: artefactos listos (pendiente activar con las credenciales del propietario). Siguiente: 09 — Panel lateral y Panel de memoria.
 
 ## Stack
 
@@ -66,6 +66,10 @@ Todas tienen valores por defecto en `docker-compose.yml`; `.env.example` las doc
 | `PROVIDER_TIMEOUT_SECONDS` | `20` | Tiempo máximo de espera de la validación del Proveedor (1–120) |
 | `OPEN_METEO_GEOCODING_URL` | `https://geocoding-api.open-meteo.com/v1/search` | Geocodificación de Open-Meteo para la Herramienta `clima` (configurable para pruebas) |
 | `OPEN_METEO_FORECAST_URL` | `https://api.open-meteo.com/v1/forecast` | Previsión actual de Open-Meteo para la Herramienta `clima` (configurable para pruebas) |
+| `EMBEDDINGS_DIMENSION` | `1536` | Dimensión de los embeddings de Recuerdos (se pasa al Proveedor) |
+| `MEMORY_SIMILARITY_THRESHOLD` | `0.85` | Umbral de similitud coseno (0–1) para deduplicar y fusionar Recuerdos |
+| `MEMORY_TOP_K` | `8` | Número de Recuerdos relevantes recuperados por Turno (además de los críticos) |
+| `MEMORY_CONTEXT_TOKEN_BUDGET` | `600` | Presupuesto de tokens al usar Recuerdos recientes si fallan los embeddings |
 
 ## Proveedor y Clave (BYOK)
 
@@ -85,6 +89,16 @@ Vox ejecuta un bucle de tool calling acotado (hasta 5 iteraciones) en el backend
 - `hora_fecha`: fecha y hora actuales en la zona horaria IANA del **Usuario**.
 - `clima`: geocodificación y tiempo actual con Open-Meteo (temperatura, sensación térmica, estado y viento).
 - `abrir_web`: solo acepta URLs `http`/`https`, rechaza esquemas peligrosos como `javascript:` o `data:` y emite `browser.action`; el frontend intenta abrir una pestaña nueva y, si el navegador la bloquea, muestra una tarjeta con el enlace.
+
+## Memoria (Recuerdos)
+
+Vox recuerda hechos y preferencias estables del **Usuario** sin que tenga que pedirlo y los usa en **Turnos** posteriores, incluso en **Conversaciones** nuevas:
+
+- **Extracción en segundo plano**: después de cada **Turno** completado o interrumpido, el **Proveedor** analiza el intercambio con salida estructurada (`response_format` `json_schema`) y propone altas, actualizaciones o bajas de **Recuerdos**. Un fallo de extracción se registra en los logs y nunca afecta al **Turno**.
+- **Reglas de dominio puras** (`app/domain/recuerdos.py`): normalización de contenido, similitud coseno con umbral configurable, deduplicación y resolución de contradicciones actualizando el **Recuerdo** existente en lugar de duplicarlo. Los nombres y alergias se marcan como críticos.
+- **Embeddings y recuperación**: cada **Recuerdo** se guarda por **Perfil** con su embedding en pgvector. Antes de responder se recuperan los `MEMORY_TOP_K` más relevantes (8 por defecto) más los críticos y se inyectan en el prompt de sistema. Si el **Proveedor** no ofrece embeddings o fallan, se usan los **Recuerdos** más recientes hasta el presupuesto de tokens.
+- **Herramienta `recuerdo`**: «recuerda que…» guarda al momento y «olvida que…» elimina el **Recuerdo** correspondiente; el resultado estructurado incluye la confirmación para que Vox responda al **Usuario**.
+- **API**: `GET /api/memories`, `GET/PATCH/DELETE /api/memories/{id}` (editar re-embebe si recibe la configuración de **Proveedor**) filtran siempre por **Perfil**. Un **Recuerdo** borrado deja de influir en **Turnos** posteriores.
 
 ## Desarrollo sin Docker
 

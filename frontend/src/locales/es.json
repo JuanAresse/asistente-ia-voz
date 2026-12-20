@@ -76,7 +76,8 @@
     "names": {
       "hora_fecha": "Hora y fecha",
       "clima": "Clima",
-      "abrir_web": "Abrir web"
+      "abrir_web": "Abrir web",
+      "recuerdo": "Recuerdo"
     },
     "status": {
       "en_curso": "En curso",

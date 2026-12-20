@@ -61,6 +61,23 @@ class E2EProvider(FakeProvider):
                 if isinstance(reply, dict)
             ]
             self.completion_replies = [str(texto) for texto in datos.get("completion_replies", [])]
+            self.extraction_replies = list(datos.get("extraction_replies", []))
+            self.extraction_mode = datos.get("extraction_mode")
+            self.embedding_replies = [
+                [float(valor) for valor in vector]
+                for vector in datos.get("embedding_replies", [])
+                if isinstance(vector, list)
+            ]
+            self.embedding_map = {
+                str(texto): [float(valor) for valor in vector]
+                for texto, vector in (
+                    datos.get("embedding_map", {}).items()
+                    if isinstance(datos.get("embedding_map"), dict)
+                    else []
+                )
+                if isinstance(vector, list)
+            }
+            self.fail_embeddings = bool(datos.get("fail_embeddings", False))
         self._send_json(handler, 200, {"ok": True})
 
 

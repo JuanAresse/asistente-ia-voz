@@ -288,6 +288,42 @@ describe("cockpit", () => {
     openSpy.mockRestore();
   });
 
+  it("shows the memory tool activity with its localized name", async () => {
+    stubBackend({ defaults: { clave_origen: "servidor" } });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+    const socket = FakeWebSocket.instancias[0];
+
+    act(() => {
+      socket?.emitir({
+        type: "tool.activity",
+        turno_id: "turno-1",
+        call_id: "call_recuerdo",
+        tool: "recuerdo",
+        phase: "start",
+      });
+    });
+    expect(await screen.findByText("Recuerdo")).toBeInTheDocument();
+    expect(screen.getByText("En curso")).toBeInTheDocument();
+
+    act(() => {
+      socket?.emitir({
+        type: "tool.activity",
+        turno_id: "turno-1",
+        call_id: "call_recuerdo",
+        tool: "recuerdo",
+        phase: "end",
+        ok: true,
+      });
+    });
+    expect(await screen.findByText("Hecho")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cambiar a inglés" }));
+    expect(await screen.findByText("Memory")).toBeInTheDocument();
+  });
+
   it("shows the server key notice and capabilities in settings without asking for a key", async () => {
     stubBackend({ defaults: { clave_origen: "servidor" } });
     const user = userEvent.setup();

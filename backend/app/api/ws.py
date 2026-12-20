@@ -11,6 +11,7 @@ from app.config import Settings
 from app.models import Perfil
 from app.providers.config import ProveedorConfig
 from app.providers.runtime import ProveedorResuelto, resolver_desde_cliente, resolver_desde_servidor
+from app.services.memoria import ServicioRecuerdos
 from app.services.turnos import SesionConversacion
 from app.tools import crear_registro
 
@@ -97,6 +98,14 @@ async def conversacion(websocket: WebSocket) -> None:
             )
             await session.commit()
 
+        servicio_recuerdos = ServicioRecuerdos(
+            sessionmaker=sessionmaker,
+            perfil_id=init.perfil_id,
+            proveedor=proveedor,
+            umbral_similitud=settings.memory_similarity_threshold,
+            top_k=settings.memory_top_k,
+            presupuesto_tokens=settings.memory_context_token_budget,
+        )
         sesion = SesionConversacion(
             sessionmaker=sessionmaker,
             perfil_id=init.perfil_id,
@@ -107,6 +116,7 @@ async def conversacion(websocket: WebSocket) -> None:
                 open_meteo_geocoding_url=settings.open_meteo_geocoding_url,
                 open_meteo_forecast_url=settings.open_meteo_forecast_url,
             ),
+            servicio_recuerdos=servicio_recuerdos,
         )
         if init.conversacion_id is not None:
             if await sesion.conversacion_disponible(init.conversacion_id):

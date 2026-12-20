@@ -1,13 +1,18 @@
 """Registro de Herramientas: esquemas JSON, validación estricta y ejecución aislada."""
 
+from __future__ import annotations
+
 import json
 import logging
 import uuid
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, tzinfo
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+if TYPE_CHECKING:
+    from app.services.memoria import ServicioRecuerdos
 
 from pydantic import BaseModel, ValidationError
 
@@ -36,11 +41,11 @@ class ResultadoHerramienta:
     @classmethod
     def exito(
         cls, datos: dict[str, Any], *, accion_navegador: str | None = None
-    ) -> "ResultadoHerramienta":
+    ) -> ResultadoHerramienta:
         return cls(ok=True, datos=datos, accion_navegador=accion_navegador)
 
     @classmethod
-    def fallo(cls, code: str, message: str) -> "ResultadoHerramienta":
+    def fallo(cls, code: str, message: str) -> ResultadoHerramienta:
         return cls(ok=False, error=ErrorHerramienta(code=code, message=message))
 
     def para_modelo(self) -> dict[str, Any]:
@@ -60,6 +65,8 @@ class ContextoHerramientas:
     idioma: str = "es"
     perfil_id: uuid.UUID | None = None
     reloj: Callable[[], datetime] | None = None
+    turno_id: uuid.UUID | None = None
+    servicio_recuerdos: ServicioRecuerdos | None = None
 
     def ahora(self) -> datetime:
         momento = self.reloj() if self.reloj is not None else datetime.now(UTC)

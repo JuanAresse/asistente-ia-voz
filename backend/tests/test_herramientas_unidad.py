@@ -26,7 +26,7 @@ def test_tool_schemas_are_json_schemas_with_strict_objects() -> None:
         definicion["function"]["name"]: definicion for definicion in registro().definiciones()
     }
 
-    assert set(definiciones) == {"hora_fecha", "clima", "abrir_web"}
+    assert set(definiciones) == {"hora_fecha", "clima", "abrir_web", "recuerdo"}
     assert all(definicion["type"] == "function" for definicion in definiciones.values())
     parametros_clima = definiciones["clima"]["function"]["parameters"]
     assert parametros_clima["type"] == "object"
@@ -38,6 +38,11 @@ def test_tool_schemas_are_json_schemas_with_strict_objects() -> None:
     assert parametros_web["additionalProperties"] is False
     assert parametros_web["required"] == ["url"]
     assert parametros_web["properties"]["url"]["type"] == "string"
+
+    parametros_recuerdo = definiciones["recuerdo"]["function"]["parameters"]
+    assert parametros_recuerdo["additionalProperties"] is False
+    assert set(parametros_recuerdo["required"]) == {"accion", "contenido"}
+    assert parametros_recuerdo["properties"]["accion"]["enum"] == ["guardar", "olvidar"]
 
     parametros_hora = definiciones["hora_fecha"]["function"]["parameters"]
     assert parametros_hora["type"] == "object"
@@ -55,6 +60,14 @@ def test_tool_schemas_are_json_schemas_with_strict_objects() -> None:
         ("clima", "[]", "argumentos_invalidos"),
         ("abrir_web", {}, "argumentos_invalidos"),
         ("abrir_web", {"url": 42}, "argumentos_invalidos"),
+        ("recuerdo", {}, "argumentos_invalidos"),
+        ("recuerdo", {"accion": "borrar", "contenido": "algo"}, "argumentos_invalidos"),
+        ("recuerdo", {"accion": "guardar", "contenido": "   "}, "argumentos_invalidos"),
+        (
+            "recuerdo",
+            {"accion": "guardar", "contenido": "algo", "extra": 1},
+            "argumentos_invalidos",
+        ),
         ("hora_fecha", {"zona": "UTC"}, "argumentos_invalidos"),
         ("no_existe", {}, "herramienta_desconocida"),
     ],

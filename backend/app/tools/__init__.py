@@ -3,6 +3,7 @@
 from app.tools.abrir_web import HERRAMIENTA_ABRIR_WEB
 from app.tools.clima import crear_herramienta_clima
 from app.tools.hora_fecha import HERRAMIENTA_HORA_FECHA
+from app.tools.recuerdo import HERRAMIENTA_RECUERDO
 from app.tools.registro import (
     ContextoHerramientas,
     ErrorHerramienta,
@@ -24,7 +25,7 @@ __all__ = [
 def crear_registro(
     *, open_meteo_geocoding_url: str, open_meteo_forecast_url: str
 ) -> RegistroHerramientas:
-    """Registro base de Herramientas del servidor (sin las que dependen de Memoria)."""
+    """Registro base de Herramientas del servidor, incluida `recuerdo`."""
     return RegistroHerramientas(
         [
             HERRAMIENTA_HORA_FECHA,
@@ -33,5 +34,6 @@ def crear_registro(
                 forecast_url=open_meteo_forecast_url,
             ),
             HERRAMIENTA_ABRIR_WEB,
+            HERRAMIENTA_RECUERDO,
         ]
     )

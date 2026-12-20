@@ -59,3 +59,15 @@ class ConversacionResumenOut(BaseModel):
 
 class ConversacionDetalleOut(ConversacionResumenOut):
     turnos: list[TurnoOut]
+
+
+class RecuerdoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    perfil_id: uuid.UUID
+    contenido: str
+    critico: bool
+    origen_turno_id: uuid.UUID | None
+    creado_en: datetime
+    actualizado_en: datetime

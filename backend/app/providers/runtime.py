@@ -33,6 +33,7 @@ class ProveedorResuelto:
     modelos: ModelosProveedor
     voces: VocesProveedor
     capacidades: CapacidadesProveedor
+    dimensiones_embeddings: int = 1536
 
 
 def resolver_desde_cliente(config: ProveedorConfig, settings: Settings) -> ProveedorResuelto:
@@ -42,6 +43,7 @@ def resolver_desde_cliente(config: ProveedorConfig, settings: Settings) -> Prove
         modelos=config.modelos,
         voces=config.voces,
         capacidades=capacidades_de(config),
+        dimensiones_embeddings=settings.embeddings_dimension,
     )
 
 
@@ -62,6 +64,7 @@ def resolver_desde_servidor(settings: Settings) -> ProveedorResuelto:
         capacidades=CapacidadesProveedor(
             chat=True, stt=True, tts=True, embeddings=True, busqueda_web_nativa=True
         ),
+        dimensiones_embeddings=settings.embeddings_dimension,
     )
 
 
@@ -219,6 +222,71 @@ async def completar_chat(
     if not respuesta.choices:
         return ""
     return (respuesta.choices[0].message.content or "").strip()
+
+
+async def completar_chat_estructurado(
+    proveedor: ProveedorResuelto,
+    mensajes: list[dict[str, str]],
+    *,
+    nombre_esquema: str,
+    esquema: dict[str, Any],
+    timeout_seconds: float = 60.0,
+) -> str:
+    """Chat sin streaming con salida JSON estructurada (`response_format` json_schema)."""
+    client = _cliente(proveedor, timeout_seconds)
+    formato: Any = {
+        "type": "json_schema",
+        "json_schema": {
+            "name": nombre_esquema,
+            "strict": True,
+            "schema": esquema,
+        },
+    }
+    try:
+        respuesta = await client.chat.completions.create(
+            model=proveedor.modelos.chat,
+            messages=mensajes,  # type: ignore[arg-type]
+            response_format=formato,
+        )
+    except Exception as exc:
+        error = _como_error_proveedor(exc)
+        if error is None:
+            raise
+        raise error from exc
+    finally:
+        await client.close()
+    if not respuesta.choices:
+        return ""
+    return (respuesta.choices[0].message.content or "").strip()
+
+
+async def crear_embeddings(
+    proveedor: ProveedorResuelto,
+    textos: list[str],
+    *,
+    timeout_seconds: float = 60.0,
+) -> list[list[float]]:
+    """Obtiene embeddings para una lista de textos con el modelo configurado."""
+    if not textos:
+        return []
+    client = _cliente(proveedor, timeout_seconds)
+    try:
+        respuesta = await client.embeddings.create(
+            model=proveedor.modelos.embeddings,
+            input=textos,
+            dimensions=proveedor.dimensiones_embeddings,
+        )
+    except Exception as exc:
+        error = _como_error_proveedor(exc)
+        if error is None:
+            raise
+        raise error from exc
+    finally:
+        await client.close()
+    datos = sorted(respuesta.data, key=lambda item: item.index)
+    if len(datos) != len(textos):
+        raise ProveedorError("peticion_invalida")
+    return [[float(valor) for valor in item.embedding] for item in datos]
 
 
 async def sintetizar(

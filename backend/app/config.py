@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     open_meteo_geocoding_url: str = "https://geocoding-api.open-meteo.com/v1/search"
     open_meteo_forecast_url: str = "https://api.open-meteo.com/v1/forecast"
 
+    # Memoria a largo plazo (Recuerdos): recuperación, deduplicación y embeddings.
+    embeddings_dimension: int = Field(default=1536, gt=0, le=8192)
+    memory_similarity_threshold: float = Field(default=0.85, ge=0.0, le=1.0)
+    memory_top_k: int = Field(default=8, gt=0, le=100)
+    memory_context_token_budget: int = Field(default=600, gt=0, le=100_000)
+
     @field_validator("database_url")
     @classmethod
     def _database_url_must_be_async_postgres(cls, value: str) -> str:

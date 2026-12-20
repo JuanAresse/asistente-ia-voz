@@ -76,7 +76,8 @@
     "names": {
       "hora_fecha": "Time & date",
       "clima": "Weather",
-      "abrir_web": "Open web"
+      "abrir_web": "Open web",
+      "recuerdo": "Memory"
     },
     "status": {
       "en_curso": "Running",

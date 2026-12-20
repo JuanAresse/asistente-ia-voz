@@ -9,6 +9,21 @@ def test_settings_accept_valid_defaults() -> None:
 
     assert settings.app_version == "0.1.0"
     assert settings.log_level == "INFO"
+    assert settings.embeddings_dimension == 1536
+    assert settings.memory_similarity_threshold == 0.85
+    assert settings.memory_top_k == 8
+    assert settings.memory_context_token_budget == 600
+
+
+def test_settings_validate_memory_limits() -> None:
+    with pytest.raises(ValidationError):
+        Settings(memory_similarity_threshold=1.5)
+    with pytest.raises(ValidationError):
+        Settings(memory_top_k=0)
+    with pytest.raises(ValidationError):
+        Settings(memory_context_token_budget=0)
+    with pytest.raises(ValidationError):
+        Settings(embeddings_dimension=0)
 
 
 def test_settings_reject_an_unknown_log_level() -> None:

@@ -1,5 +1,6 @@
 """Proveedor falso: servidor HTTP local compatible con OpenAI para pruebas de la costura 1."""
 
+import hashlib
 import io
 import json
 import math
@@ -116,6 +117,11 @@ class FakeProvider:
         self.transcriptions: list[str] = []
         self.chat_replies: list[ChatReply] = []
         self.completion_replies: list[str] = []
+        self.extraction_replies: list[Any] = []
+        self.extraction_mode: str | None = None
+        self.embedding_replies: list[list[float]] = []
+        self.embedding_map: dict[str, list[float]] = {}
+        self.fail_embeddings = False
         self.speech_wav = _wav_de_prueba()
         self.speech_delay_seconds = 0.0
         self._lock = threading.Lock()
@@ -205,16 +211,53 @@ class FakeProvider:
         if ruta == "/v1/audio/speech":
             self._speech(handler)
             return
+        if ruta == "/v1/embeddings":
+            self._embeddings(handler, cuerpo_json if isinstance(cuerpo_json, dict) else {})
+            return
         self._send_json(
             handler,
             404,
             {"error": {"message": f"ruta desconocida: {ruta}", "type": "invalid_request_error"}},
         )
 
+    def _tomar_extraccion(self) -> str:
+        if self.extraction_replies:
+            elemento = self.extraction_replies.pop(0)
+            if isinstance(elemento, str):
+                return elemento
+            return json.dumps(elemento, ensure_ascii=False)
+        if self.completion_replies:
+            primero = self.completion_replies[0]
+            try:
+                datos = json.loads(primero)
+            except (TypeError, json.JSONDecodeError):
+                datos = None
+            if isinstance(datos, dict) and set(datos).intersection(
+                {
+                    "operaciones",
+                    "recuerdos",
+                    "memorias",
+                    "altas",
+                    "actualizaciones",
+                    "bajas",
+                    "cambios",
+                }
+            ):
+                return self.completion_replies.pop(0)
+        return json.dumps({"operaciones": []})
+
     def _chat(self, handler: BaseHTTPRequestHandler, body: dict[str, Any]) -> None:
         if not body.get("stream"):
+            estructurado = body.get("response_format") is not None
+            if estructurado and self.extraction_mode in ERRORES_POR_MODO:
+                status, payload = ERRORES_POR_MODO[self.extraction_mode]
+                self._send_json(handler, status, payload)
+                return
             with self._lock:
-                texto = self.completion_replies.pop(0) if self.completion_replies else "ok"
+                if estructurado:
+                    texto = self._tomar_extraccion()
+                else:
+                    texto = self.completion_replies.pop(0) if self.completion_replies else "ok"
             self._send_json(
                 handler,
                 200,
@@ -312,3 +355,71 @@ class FakeProvider:
         if self.speech_delay_seconds > 0:
             time.sleep(self.speech_delay_seconds)
         self._send_bytes(handler, 200, self.speech_wav, "audio/wav")
+
+    @staticmethod
+    def _vector_determinista(texto: str, dimensiones: int) -> list[float]:
+        valores: list[float] = []
+        bloque = 0
+        while len(valores) < dimensiones:
+            digest = hashlib.sha256(f"{texto}:{bloque}".encode()).digest()
+            for inicio in range(0, len(digest), 4):
+                if len(valores) >= dimensiones:
+                    break
+                entero = int.from_bytes(digest[inicio : inicio + 4], "big")
+                valores.append((entero / 0xFFFFFFFF) * 2.0 - 1.0)
+            bloque += 1
+        norma = math.sqrt(math.fsum(valor * valor for valor in valores)) or 1.0
+        return [valor / norma for valor in valores]
+
+    @staticmethod
+    def _ajustar_dimension(vector: list[float], dimensiones: int) -> list[float]:
+        ajustado = [float(valor) for valor in vector[:dimensiones]]
+        if len(ajustado) < dimensiones:
+            ajustado.extend([0.0] * (dimensiones - len(ajustado)))
+        return ajustado
+
+    def _embeddings(self, handler: BaseHTTPRequestHandler, body: dict[str, Any]) -> None:
+        if self.fail_embeddings:
+            self._send_json(
+                handler,
+                500,
+                {"error": {"message": "Embeddings failure", "type": "server_error"}},
+            )
+            return
+        entrada = body.get("input", [])
+        if isinstance(entrada, str):
+            textos = [entrada]
+        elif isinstance(entrada, list):
+            textos = [str(texto) for texto in entrada]
+        else:
+            self._send_json(handler, 400, {"error": {"message": "input no válido"}})
+            return
+        dimensiones = body.get("dimensions")
+        if not isinstance(dimensiones, int) or dimensiones <= 0:
+            dimensiones = 1536
+        datos: list[dict[str, Any]] = []
+        with self._lock:
+            for indice, texto in enumerate(textos):
+                if self.embedding_replies:
+                    vector = self.embedding_replies.pop(0)
+                elif texto in self.embedding_map:
+                    vector = self.embedding_map[texto]
+                else:
+                    vector = self._vector_determinista(texto, dimensiones)
+                datos.append(
+                    {
+                        "object": "embedding",
+                        "index": indice,
+                        "embedding": self._ajustar_dimension(vector, dimensiones),
+                    }
+                )
+        self._send_json(
+            handler,
+            200,
+            {
+                "object": "list",
+                "data": datos,
+                "model": str(body.get("model") or "fake-embeddings"),
+                "usage": {"prompt_tokens": len(textos), "total_tokens": len(textos)},
+            },
+        )

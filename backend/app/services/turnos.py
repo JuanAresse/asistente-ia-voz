@@ -26,9 +26,17 @@ from app.providers.runtime import (
     stream_chat_eventos,
     transcribir,
 )
+from app.services.memoria import ServicioRecuerdos
 from app.tools import ContextoHerramientas, RegistroHerramientas
 
 logger = logging.getLogger(LOGGER_NAME)
+
+_TAREAS_EXTRACCION: set[asyncio.Task[None]] = set()
+
+
+def _descartar_tarea(tarea: asyncio.Task[None]) -> None:
+    _TAREAS_EXTRACCION.discard(tarea)
+
 
 Emitir = Callable[[dict[str, object]], Awaitable[None]]
 
@@ -146,6 +154,7 @@ class SesionConversacion:
         proveedor: ProveedorResuelto,
         registro: RegistroHerramientas,
         conversacion_id: uuid.UUID | None = None,
+        servicio_recuerdos: ServicioRecuerdos | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
         self.perfil_id = perfil_id
@@ -154,6 +163,7 @@ class SesionConversacion:
         self.proveedor = proveedor
         self.registro = registro
         self.conversacion_id = conversacion_id
+        self._servicio_recuerdos = servicio_recuerdos
 
     async def conversacion_disponible(self, conversacion_id: uuid.UUID) -> bool:
         async with self._sessionmaker() as session:
@@ -257,6 +267,28 @@ class SesionConversacion:
 
     async def construir_mensajes(self, texto_usuario: str) -> list[dict[str, Any]]:
         system = construir_system_prompt(idioma=self.idioma, zona_horaria=self.zona_horaria)
+        if self._servicio_recuerdos is not None:
+            try:
+                recuerdos = await self._servicio_recuerdos.recuperar(texto_usuario)
+            except Exception as exc:
+                logger.warning(
+                    json.dumps(
+                        {
+                            "event": "memory_retrieval_failed",
+                            "perfil_id": str(self.perfil_id),
+                            "error_type": type(exc).__name__,
+                        }
+                    )
+                )
+                recuerdos = []
+            if recuerdos:
+                etiqueta = (
+                    "Relevant user memories"
+                    if self.idioma == "en"
+                    else "Recuerdos relevantes del Usuario"
+                )
+                listado = "\n".join(f"- {recuerdo.contenido}" for recuerdo in recuerdos)
+                system = f"{system}\n\n{etiqueta}:\n{listado}"
         recientes: list[Turno] = []
         resumen: str | None = None
         if self.conversacion_id is not None:
@@ -444,6 +476,26 @@ class SesionConversacion:
             await emitir(_evento_audio(turno_id, estado.secuencia, audio_frase))
             estado.secuencia += 1
 
+    def _programar_extraccion(
+        self,
+        *,
+        turno_id: uuid.UUID,
+        texto_usuario: str,
+        texto_asistente: str,
+    ) -> None:
+        if self._servicio_recuerdos is None:
+            return
+        tarea = asyncio.create_task(
+            self._servicio_recuerdos.extraer_de_turno(
+                turno_id=turno_id,
+                texto_usuario=texto_usuario,
+                texto_asistente=texto_asistente,
+                idioma=self.idioma,
+            )
+        )
+        _TAREAS_EXTRACCION.add(tarea)
+        tarea.add_done_callback(_descartar_tarea)
+
     async def procesar_audio(
         self,
         *,
@@ -478,6 +530,8 @@ class SesionConversacion:
                 zona_horaria=self.zona_horaria,
                 idioma=self.idioma,
                 perfil_id=self.perfil_id,
+                turno_id=turno_id,
+                servicio_recuerdos=self._servicio_recuerdos,
             )
             try:
                 agotado = True
@@ -577,6 +631,11 @@ class SesionConversacion:
                     "status": "completado",
                 }
             )
+            self._programar_extraccion(
+                turno_id=turno_id,
+                texto_usuario=texto_usuario,
+                texto_asistente=estado.texto_asistente,
+            )
         except asyncio.CancelledError:
             await self._persistir_turno(
                 turno_id=turno_id,
@@ -592,5 +651,10 @@ class SesionConversacion:
                     "text": estado.texto_asistente,
                     "status": "interrumpido",
                 }
+            )
+            self._programar_extraccion(
+                turno_id=turno_id,
+                texto_usuario=texto_usuario,
+                texto_asistente=estado.texto_asistente,
             )
             raise

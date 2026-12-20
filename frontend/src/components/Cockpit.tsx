@@ -36,6 +36,7 @@ const CLAVES_NOMBRE_HERRAMIENTA: Record<string, string> = {
   hora_fecha: "tools.names.hora_fecha",
   clima: "tools.names.clima",
   abrir_web: "tools.names.abrir_web",
+  recuerdo: "tools.names.recuerdo",
 };
 
 const CLAVES_ERROR_VOZ: Record<string, string> = {
