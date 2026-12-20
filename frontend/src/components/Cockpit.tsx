@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { useConversacion } from "../hooks/useConversacion";
 import { obtenerPerfil } from "../lib/api";
+import { obtenerConversacion } from "../lib/conversaciones";
 import type { Fase } from "../lib/conversacion";
 import {
   CODIGOS_ERROR_PROVEEDOR,
@@ -22,6 +23,7 @@ import { ConnectionBadge, type ConnectionState } from "./ConnectionBadge";
 import { FONDO, HALO_FONDO } from "./estilos";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Marca, Orbe } from "./Marca";
+import { PanelConversaciones } from "./PanelConversaciones";
 
 const CLAVE_FASE: Record<Fase, string> = {
   en_espera: "states.idle",
@@ -55,6 +57,7 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
   const iniciarPerfil = usePerfilStore((state) => state.iniciarPerfil);
   const config = useProveedorStore((state) => state.config);
   const [ajustesAbiertos, setAjustesAbiertos] = useState(false);
+  const [panelConversacionesAbierto, setPanelConversacionesAbierto] = useState(false);
   const modo = usePreferenciasStore((state) => state.modo);
   const silencioCierreMs = usePreferenciasStore((state) => state.silencioCierreMs);
   const cargarPreferencias = usePreferenciasStore((state) => state.cargar);
@@ -92,6 +95,26 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
   const escuchando = estado.fase === "escuchando";
   const enMarcha = estado.fase === "pensando" || estado.fase === "hablando";
   const manosLibres = modo === "manos_libres";
+
+  const detalleQuery = useQuery({
+    queryKey: ["conversacion", perfilId, conversacion.conversacionId, conversacion.revision],
+    queryFn: ({ signal }) => {
+      if (perfilId === null || conversacion.conversacionId === null) {
+        return Promise.reject(new Error("No hay Conversación activa"));
+      }
+      return obtenerConversacion(perfilId, conversacion.conversacionId, signal);
+    },
+    enabled: perfilId !== null && conversacion.conversacionId !== null,
+    retry: 1,
+  });
+  const turnosGuardados = detalleQuery.data?.turnos ?? [];
+  const ultimoTurno = turnosGuardados.length > 0 ? turnosGuardados[turnosGuardados.length - 1] : undefined;
+  const textoUsuarioVisible =
+    estado.transcripcionUsuario !== ""
+      ? estado.transcripcionUsuario
+      : (ultimoTurno?.texto_usuario ?? "");
+  const textoAsistenteVisible =
+    estado.textoAsistente !== "" ? estado.textoAsistente : (ultimoTurno?.texto_asistente ?? "");
 
   useEffect(() => {
     const esCampoDeTexto = (objetivo: EventTarget | null): boolean => {
@@ -192,6 +215,14 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
           <LanguageSwitch />
           <button
             type="button"
+            onClick={() => setPanelConversacionesAbierto(true)}
+            aria-haspopup="dialog"
+            className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+          >
+            {t("conversations.open")}
+          </button>
+          <button
+            type="button"
             onClick={() => setAjustesAbiertos(true)}
             aria-haspopup="dialog"
             className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
@@ -220,28 +251,28 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
           {t(CLAVE_FASE[estado.fase])}
         </div>
 
-        {estado.transcripcionUsuario !== "" || estado.textoAsistente !== "" ? (
+        {textoUsuarioVisible !== "" || textoAsistenteVisible !== "" ? (
           <section
             aria-label={t("transcript.region")}
             className="w-full max-w-xl space-y-2.5 text-left"
           >
-            {estado.transcripcionUsuario !== "" && (
+            {textoUsuarioVisible !== "" && (
               <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 backdrop-blur">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
                   {t("transcript.you")}
                 </p>
                 <p className="mt-1 text-sm text-slate-200 sm:text-base">
-                  {estado.transcripcionUsuario}
+                  {textoUsuarioVisible}
                 </p>
               </div>
             )}
-            {estado.textoAsistente !== "" && (
+            {textoAsistenteVisible !== "" && (
               <div className="rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.06] px-4 py-3 backdrop-blur">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-200/70">
                   {t("transcript.vox")}
                 </p>
                 <p aria-live="polite" className="mt-1 text-sm text-cyan-50 sm:text-base">
-                  {estado.textoAsistente}
+                  {textoAsistenteVisible}
                 </p>
               </div>
             )}
@@ -383,6 +414,15 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
 
       {ajustesAbiertos && (
         <AjustesDialog defaults={defaults} onCerrar={() => setAjustesAbiertos(false)} />
+      )}
+      {panelConversacionesAbierto && (
+        <PanelConversaciones
+          perfilId={perfilId}
+          conversacionActivaId={conversacion.conversacionId}
+          revision={conversacion.revision}
+          onSeleccionar={conversacion.seleccionarConversacion}
+          onCerrar={() => setPanelConversacionesAbierto(false)}
+        />
       )}
     </div>
   );

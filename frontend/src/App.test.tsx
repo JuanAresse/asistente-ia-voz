@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
 import i18n, { CLAVE_IDIOMA } from "./i18n";
+import type { ConversacionDetalle, ConversacionResumen } from "./lib/conversaciones";
 import type { ProveedorConfig, ProveedorDefaults } from "./lib/proveedor";
 import { FakeWebSocket } from "./test/fakeWebSocket";
 import {
@@ -32,10 +33,14 @@ type BackendOptions = {
   defaults?: Partial<ProveedorDefaults>;
   validate?: () => Response;
   profile?: () => Response;
+  conversations?: ConversacionResumen[];
+  detalles?: Record<string, ConversacionDetalle>;
 };
 
 function stubBackend(options: BackendOptions = {}) {
   const defaults: ProveedorDefaults = { ...defaultsCliente, ...options.defaults };
+  const conversaciones = options.conversations ?? [];
+  const detalles = options.detalles ?? {};
   const calls: Llamada[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -48,6 +53,27 @@ function stubBackend(options: BackendOptions = {}) {
     }
     if (url === "/api/profile") {
       return options.profile ? options.profile() : jsonResponse(perfil);
+    }
+    if (url === "/api/conversations") {
+      return jsonResponse(conversaciones);
+    }
+    if (url.startsWith("/api/conversations/")) {
+      const id = url.slice("/api/conversations/".length);
+      if (init?.method === "DELETE") {
+        const indice = conversaciones.findIndex((conversacion) => conversacion.id === id);
+        if (indice >= 0) {
+          conversaciones.splice(indice, 1);
+        }
+        return new Response(null, { status: 204 });
+      }
+      const detalle = detalles[id];
+      if (detalle !== undefined) {
+        return jsonResponse(detalle);
+      }
+      return jsonResponse(
+        { error: { code: "conversacion_no_encontrada", message: "No existe" } },
+        404,
+      );
     }
     throw new Error(`URL inesperada en la prueba: ${url}`);
   });
@@ -363,6 +389,128 @@ describe("onboarding BYOK", () => {
     expect(
       screen.queryByRole("heading", { name: "Conecta tu Proveedor" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("conversations", () => {
+  const momento = "2026-12-20T10:00:00Z";
+  const conversacionGatos: ConversacionResumen = {
+    id: "11111111-1111-4111-8111-111111111111",
+    titulo: "Charla de gatos",
+    idioma: "es",
+    creada_en: momento,
+    actualizada_en: momento,
+  };
+  const conversacionPaella: ConversacionResumen = {
+    id: "22222222-2222-4222-8222-222222222222",
+    titulo: "Receta de paella",
+    idioma: "es",
+    creada_en: momento,
+    actualizada_en: "2026-12-20T11:00:00Z",
+  };
+  const detalleGatos: ConversacionDetalle = {
+    ...conversacionGatos,
+    turnos: [
+      {
+        id: "t1",
+        orden: 1,
+        texto_usuario: "háblame de gatos",
+        texto_asistente: "Los gatos son felinos.",
+        estado: "completado",
+        herramientas: [],
+        creado_en: momento,
+      },
+    ],
+  };
+
+  it("opens the conversations panel, resumes an old conversation and shows its last Turno", async () => {
+    const { calls } = stubBackend({
+      defaults: { clave_origen: "servidor" },
+      conversations: [conversacionPaella, conversacionGatos],
+      detalles: { [conversacionGatos.id]: detalleGatos },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+
+    await user.click(screen.getByRole("button", { name: "Conversaciones" }));
+    const panel = await screen.findByRole("dialog", { name: "Conversaciones" });
+    expect(await within(panel).findByText("Charla de gatos")).toBeInTheDocument();
+    expect(within(panel).getByText("Receta de paella")).toBeInTheDocument();
+
+    await user.click(within(panel).getByRole("button", { name: /^Charla de gatos/ }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Conversaciones" })).not.toBeInTheDocument(),
+    );
+    expect(await screen.findByText("háblame de gatos")).toBeInTheDocument();
+    expect(screen.getByText("Los gatos son felinos.")).toBeInTheDocument();
+    const ultimoSocket = FakeWebSocket.instancias[FakeWebSocket.instancias.length - 1];
+    const init = JSON.parse(String(ultimoSocket?.enviados[0])) as Record<string, unknown>;
+    expect(init.conversacion_id).toBe(conversacionGatos.id);
+    expect(
+      calls.some((call) => call.url === `/api/conversations/${conversacionGatos.id}`),
+    ).toBe(true);
+  });
+
+  it("starts a new conversation from the panel and clears the transcript", async () => {
+    stubBackend({
+      defaults: { clave_origen: "servidor" },
+      conversations: [conversacionGatos],
+      detalles: { [conversacionGatos.id]: detalleGatos },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+
+    await user.click(screen.getByRole("button", { name: "Conversaciones" }));
+    const panel = await screen.findByRole("dialog", { name: "Conversaciones" });
+    await user.click(await within(panel).findByRole("button", { name: /^Charla de gatos/ }));
+    expect(await screen.findByText("háblame de gatos")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Conversaciones" }));
+    const panel2 = await screen.findByRole("dialog", { name: "Conversaciones" });
+    await user.click(within(panel2).getByRole("button", { name: "Nueva conversación" }));
+
+    expect(await screen.findByText("Vox está listo para escucharte.")).toBeInTheDocument();
+    expect(screen.queryByText("háblame de gatos")).not.toBeInTheDocument();
+    const ultimoSocket = FakeWebSocket.instancias[FakeWebSocket.instancias.length - 1];
+    const init = JSON.parse(String(ultimoSocket?.enviados[0])) as Record<string, unknown>;
+    expect(init.conversacion_id).toBeNull();
+  });
+
+  it("deletes a conversation only after confirmation", async () => {
+    const { calls } = stubBackend({
+      defaults: { clave_origen: "servidor" },
+      conversations: [conversacionPaella, conversacionGatos],
+      detalles: { [conversacionGatos.id]: detalleGatos },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+
+    await user.click(screen.getByRole("button", { name: "Conversaciones" }));
+    const panel = await screen.findByRole("dialog", { name: "Conversaciones" });
+    await within(panel).findByText("Receta de paella");
+    await user.click(
+      within(panel).getByRole("button", { name: "Borrar conversación «Receta de paella»" }),
+    );
+
+    expect(within(panel).getByText("¿Borrar esta conversación?")).toBeInTheDocument();
+    expect(calls.some((call) => call.init?.method === "DELETE")).toBe(false);
+
+    await user.click(within(panel).getByRole("button", { name: "Sí, borrar" }));
+
+    await waitFor(() =>
+      expect(within(panel).queryByText("Receta de paella")).not.toBeInTheDocument(),
+    );
+    expect(within(panel).getByText("Charla de gatos")).toBeInTheDocument();
+    const borrado = calls.find((call) => call.init?.method === "DELETE");
+    expect(borrado?.url).toBe(`/api/conversations/${conversacionPaella.id}`);
+    expect(new Headers(borrado?.init?.headers).get("X-Vox-Profile")).toMatch(/^[0-9a-f-]{36}$/);
   });
 });
 

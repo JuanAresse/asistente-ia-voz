@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, tzinfo
@@ -10,9 +11,18 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.logging import LOGGER_NAME
 from app.models import Conversacion, Turno
 from app.providers.openai_provider import ProveedorError
-from app.providers.runtime import ProveedorResuelto, sintetizar, stream_chat, transcribir
+from app.providers.runtime import (
+    ProveedorResuelto,
+    completar_chat,
+    sintetizar,
+    stream_chat,
+    transcribir,
+)
+
+logger = logging.getLogger(LOGGER_NAME)
 
 Emitir = Callable[[dict[str, object]], Awaitable[None]]
 
@@ -138,29 +148,119 @@ class SesionConversacion:
             self.conversacion_id = conversacion.id
             return conversacion.id
 
+    async def _resumir(self, anterior: str | None, turnos: list[Turno]) -> str:
+        lineas: list[str] = []
+        for turno in turnos:
+            if turno.texto_usuario:
+                lineas.append(f"Usuario: {turno.texto_usuario}")
+            if turno.texto_asistente:
+                lineas.append(f"Vox: {turno.texto_asistente}")
+        if self.idioma == "en":
+            instruccion = (
+                "Summarise the following conversation between the User and Vox in the third "
+                "person, briefly (max 120 words), keeping relevant facts, names, decisions and "
+                "open questions. If there is a previous summary, merge it with the new turns. "
+                "Reply only with the summary."
+            )
+            etiqueta_previa, etiqueta_nueva = "Previous summary", "New turns"
+        else:
+            instruccion = (
+                "Resume en tercera persona y de forma breve (máximo 120 palabras) la siguiente "
+                "conversación entre el Usuario y Vox, conservando hechos, nombres, decisiones y "
+                "preguntas abiertas relevantes. Si ya había un resumen, intégralo con los turnos "
+                "nuevos. Responde solo con el resumen."
+            )
+            etiqueta_previa, etiqueta_nueva = "Resumen previo", "Turnos nuevos"
+        partes: list[str] = []
+        if anterior:
+            partes.append(f"{etiqueta_previa}:\n{anterior}")
+        partes.append(f"{etiqueta_nueva}:\n" + "\n".join(lineas))
+        return await completar_chat(
+            self.proveedor,
+            [
+                {"role": "system", "content": instruccion},
+                {"role": "user", "content": "\n\n".join(partes)},
+            ],
+        )
+
+    async def _resumen_actualizado(self, recientes: list[Turno]) -> str | None:
+        """Genera o actualiza el resumen rodante de los Turnos fuera de la ventana reciente."""
+        if self.conversacion_id is None or not recientes:
+            return None
+        corte = recientes[0].orden - 1
+        if corte <= 0:
+            return None
+        async with self._sessionmaker() as session:
+            conversacion = await session.get(Conversacion, self.conversacion_id)
+        if conversacion is None:
+            return None
+        if (
+            conversacion.resumen_hasta_orden is not None
+            and conversacion.resumen_hasta_orden >= corte
+        ):
+            return conversacion.resumen
+        desde = (conversacion.resumen_hasta_orden or 0) + 1
+        async with self._sessionmaker() as session:
+            resultado = await session.execute(
+                select(Turno)
+                .where(
+                    Turno.conversacion_id == self.conversacion_id,
+                    Turno.orden >= desde,
+                    Turno.orden <= corte,
+                )
+                .order_by(Turno.orden.asc())
+            )
+            pendientes = list(resultado.scalars().all())
+        if not pendientes:
+            return conversacion.resumen
+        try:
+            resumen = await self._resumir(conversacion.resumen, pendientes)
+        except ProveedorError:
+            logger.warning("No se pudo actualizar el resumen rodante", exc_info=True)
+            return conversacion.resumen
+        if not resumen:
+            return conversacion.resumen
+        async with self._sessionmaker() as session:
+            actual = await session.get(Conversacion, self.conversacion_id)
+            if actual is not None:
+                actual.resumen = resumen
+                actual.resumen_hasta_orden = corte
+                await session.commit()
+        return resumen
+
     async def construir_mensajes(self, texto_usuario: str) -> list[dict[str, str]]:
-        mensajes: list[dict[str, str]] = [
-            {
-                "role": "system",
-                "content": construir_system_prompt(
-                    idioma=self.idioma, zona_horaria=self.zona_horaria
-                ),
-            }
-        ]
+        system = construir_system_prompt(idioma=self.idioma, zona_horaria=self.zona_horaria)
+        recientes: list[Turno] = []
+        resumen: str | None = None
         if self.conversacion_id is not None:
             async with self._sessionmaker() as session:
+                total = await session.scalar(
+                    select(func.count())
+                    .select_from(Turno)
+                    .where(Turno.conversacion_id == self.conversacion_id)
+                )
                 resultado = await session.execute(
                     select(Turno)
                     .where(Turno.conversacion_id == self.conversacion_id)
                     .order_by(Turno.orden.desc())
                     .limit(VENTANA_TURNOS)
                 )
-                anteriores = list(reversed(resultado.scalars().all()))
-            for turno in anteriores:
-                if turno.texto_usuario:
-                    mensajes.append({"role": "user", "content": turno.texto_usuario})
-                if turno.texto_asistente:
-                    mensajes.append({"role": "assistant", "content": turno.texto_asistente})
+                recientes = list(reversed(resultado.scalars().all()))
+            if (total or 0) > VENTANA_TURNOS:
+                resumen = await self._resumen_actualizado(recientes)
+        if resumen:
+            etiqueta = (
+                "Conversation summary so far"
+                if self.idioma == "en"
+                else "Resumen de la conversación hasta ahora"
+            )
+            system = f"{system}\n\n{etiqueta}:\n{resumen}"
+        mensajes: list[dict[str, str]] = [{"role": "system", "content": system}]
+        for turno in recientes:
+            if turno.texto_usuario:
+                mensajes.append({"role": "user", "content": turno.texto_usuario})
+            if turno.texto_asistente:
+                mensajes.append({"role": "assistant", "content": turno.texto_asistente})
         mensajes.append({"role": "user", "content": texto_usuario})
         return mensajes
 

@@ -36,6 +36,7 @@ class Conversacion(Base):
     titulo: Mapped[str] = mapped_column(String(120), nullable=False)
     idioma: Mapped[str] = mapped_column(String(8), nullable=False, server_default="es")
     resumen: Mapped[str | None] = mapped_column(Text, nullable=True)
+    resumen_hasta_orden: Mapped[int | None] = mapped_column(Integer, nullable=True)
     creada_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

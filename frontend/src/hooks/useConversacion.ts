@@ -98,18 +98,28 @@ export function useConversacion({
   error: ErrorConversacion | null;
   nivel: number;
   micSilenciado: boolean;
+  conversacionId: string | null;
+  revision: number;
   iniciarHabla: () => Promise<void>;
   soltarHabla: () => void;
   cancelarTurno: () => void;
   alternarMicrofono: () => void;
+  seleccionarConversacion: (id: string | null) => void;
   limpiarError: () => void;
 } {
   const [estado, despachar] = useReducer(reducir, ESTADO_INICIAL);
   const [error, setError] = useState<ErrorConversacion | null>(null);
   const [nivel, setNivel] = useState(0);
   const [micSilenciado, setMicSilenciado] = useState(false);
+  const [conversacionId, setConversacionId] = useState<string | null>(conversacionIdInicial);
+  const [conversacionSolicitada, setConversacionSolicitada] = useState<string | null>(
+    conversacionIdInicial,
+  );
+  const [conexionNonce, setConexionNonce] = useState(0);
+  const [revision, setRevision] = useState(0);
 
-  const claveConexion = activo && perfilId !== null ? `${perfilId}|${idioma}` : null;
+  const claveConexion =
+    activo && perfilId !== null ? `${perfilId}|${idioma}|${conexionNonce}` : null;
   const [conexionRegistrada, setConexionRegistrada] = useState<{
     clave: string;
     estado: EstadoConexion;
@@ -178,6 +188,7 @@ export function useConversacion({
           const turnoId = typeof mensaje.turno_id === "string" ? mensaje.turno_id : "";
           if (typeof mensaje.conversacion_id === "string") {
             conversacionIdRef.current = mensaje.conversacion_id;
+            setConversacionId(mensaje.conversacion_id);
           }
           setError(null);
           despachar({ tipo: "turno_aceptado", turnoId });
@@ -210,9 +221,11 @@ export function useConversacion({
           break;
         }
         case "assistant.done":
+          setRevision((actual) => actual + 1);
           despachar({ tipo: "turno_terminado" });
           break;
         case "turn.failed":
+          setRevision((actual) => actual + 1);
           despachar({ tipo: "turno_fallido" });
           setError({
             codigo: typeof mensaje.code === "string" ? mensaje.code : "error_desconocido",
@@ -242,7 +255,7 @@ export function useConversacion({
         perfil_id: perfilId,
         idioma,
         zona_horaria: zonaHorariaLocal(),
-        conversacion_id: conversacionIdRef.current,
+        conversacion_id: conversacionSolicitada,
         proveedor: proveedorParaInit(defaults, config),
       });
     };
@@ -276,7 +289,7 @@ export function useConversacion({
       }
       socketRef.current = null;
     };
-  }, [claveConexion, perfilId, idioma, defaults, config]);
+  }, [claveConexion, perfilId, idioma, defaults, config, conversacionSolicitada]);
 
   useEffect(() => {
     return () => {
@@ -483,6 +496,28 @@ export function useConversacion({
     despachar({ tipo: "cancelar" });
   };
 
+  const seleccionarConversacion = (id: string | null) => {
+    if (id === conversacionIdRef.current) {
+      return;
+    }
+    reproductorRef.current?.detener();
+    const socket = socketRef.current;
+    if (socket !== null && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: "cancel" }));
+    }
+    queriendoHablarRef.current = false;
+    detenerMedidor();
+    if (capturaRef.current?.grabando === true && !capturaRef.current.escuchandoContinuo) {
+      void capturaRef.current.cancelarGrabacion();
+    }
+    conversacionIdRef.current = id;
+    setConversacionId(id);
+    setConversacionSolicitada(id);
+    setConexionNonce((actual) => actual + 1);
+    despachar({ tipo: "cancelar" });
+    setError(null);
+  };
+
   const alternarMicrofono = () => {
     const nuevo = !micSilenciado;
     setMicSilenciado(nuevo);
@@ -504,10 +539,13 @@ export function useConversacion({
     error,
     nivel,
     micSilenciado,
+    conversacionId,
+    revision,
     iniciarHabla,
     soltarHabla,
     cancelarTurno,
     alternarMicrofono,
+    seleccionarConversacion,
     limpiarError: () => setError(null),
   };
 }

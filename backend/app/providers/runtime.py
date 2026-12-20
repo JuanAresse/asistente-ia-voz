@@ -142,6 +142,31 @@ async def stream_chat(
         await client.close()
 
 
+async def completar_chat(
+    proveedor: ProveedorResuelto,
+    mensajes: list[dict[str, str]],
+    *,
+    timeout_seconds: float = 60.0,
+) -> str:
+    """Llamada de chat sin streaming (p. ej. para el resumen rodante)."""
+    client = _cliente(proveedor, timeout_seconds)
+    try:
+        respuesta = await client.chat.completions.create(
+            model=proveedor.modelos.chat,
+            messages=mensajes,  # type: ignore[arg-type]
+        )
+    except Exception as exc:
+        error = _como_error_proveedor(exc)
+        if error is None:
+            raise
+        raise error from exc
+    finally:
+        await client.close()
+    if not respuesta.choices:
+        return ""
+    return (respuesta.choices[0].message.content or "").strip()
+
+
 async def sintetizar(
     proveedor: ProveedorResuelto,
     *,

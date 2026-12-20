@@ -71,6 +71,20 @@
     "you": "You",
     "vox": "Vox"
   },
+  "conversations": {
+    "open": "Conversations",
+    "title": "Conversations",
+    "new": "New conversation",
+    "loading": "Loading conversations…",
+    "error": "Conversations could not be loaded.",
+    "empty": "No conversations yet. Talk to Vox to start your first one.",
+    "active": "Current",
+    "delete": "Delete",
+    "deleteLabel": "Delete conversation “{{titulo}}”",
+    "confirmDelete": "Delete this conversation?",
+    "confirm": "Yes, delete",
+    "cancel": "Cancel"
+  },
   "provider": {
     "onboardingTitle": "Connect your provider",
     "onboardingIntro": "Vox uses your own key to listen, think and speak. It is stored only in your browser and never on our server.",

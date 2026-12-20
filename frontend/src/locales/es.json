@@ -71,6 +71,20 @@
     "you": "Tú",
     "vox": "Vox"
   },
+  "conversations": {
+    "open": "Conversaciones",
+    "title": "Conversaciones",
+    "new": "Nueva conversación",
+    "loading": "Cargando conversaciones…",
+    "error": "No se pudieron cargar las conversaciones.",
+    "empty": "Aún no hay conversaciones. Habla con Vox para empezar la primera.",
+    "active": "Actual",
+    "delete": "Borrar",
+    "deleteLabel": "Borrar conversación «{{titulo}}»",
+    "confirmDelete": "¿Borrar esta conversación?",
+    "confirm": "Sí, borrar",
+    "cancel": "Cancelar"
+  },
   "provider": {
     "onboardingTitle": "Conecta tu Proveedor",
     "onboardingIntro": "Vox usa tu propia Clave para escuchar, pensar y hablar. Se guarda solo en tu navegador y nunca en nuestro servidor.",

@@ -111,6 +111,7 @@ class FakeProvider:
         self.requests: list[dict[str, Any]] = []
         self.transcriptions: list[str] = []
         self.chat_replies: list[ChatReply] = []
+        self.completion_replies: list[str] = []
         self.speech_wav = _wav_de_prueba()
         self.speech_delay_seconds = 0.0
         self._lock = threading.Lock()
@@ -208,6 +209,8 @@ class FakeProvider:
 
     def _chat(self, handler: BaseHTTPRequestHandler, body: dict[str, Any]) -> None:
         if not body.get("stream"):
+            with self._lock:
+                texto = self.completion_replies.pop(0) if self.completion_replies else "ok"
             self._send_json(
                 handler,
                 200,
@@ -219,7 +222,7 @@ class FakeProvider:
                     "choices": [
                         {
                             "index": 0,
-                            "message": {"role": "assistant", "content": "ok"},
+                            "message": {"role": "assistant", "content": texto},
                             "finish_reason": "stop",
                         }
                     ],
