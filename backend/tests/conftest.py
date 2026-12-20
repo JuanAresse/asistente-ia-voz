@@ -14,7 +14,9 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql+asyncpg://vox:vox@loca
 
 @pytest.fixture
 def settings() -> Settings:
-    return Settings(database_url=DATABASE_URL, cors_origins="http://localhost:5173")
+    return Settings(
+        database_url=DATABASE_URL, cors_origins="http://localhost:5173", openai_api_key=None
+    )
 
 
 @pytest_asyncio.fixture

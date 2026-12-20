@@ -1,0 +1,216 @@
+import json
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+
+from tests.fake_provider import FakeProvider
+from tests.helpers import UNREACHABLE_DATABASE_URL, app_client
+
+CLAVE_SECRETA = "sk-test-secreta-123"
+OPENAI_BASE_URL = "https://api.openai.com/v1"
+
+
+@pytest.fixture
+def fake_provider() -> Iterator[FakeProvider]:
+    provider = FakeProvider()
+    yield provider
+    provider.close()
+
+
+def config_payload(**overrides: Any) -> dict[str, Any]:
+    data: dict[str, Any] = {
+        "preset": "openai",
+        "base_url": None,
+        "api_key": CLAVE_SECRETA,
+        "modelos": {
+            "chat": "gpt-4o-mini",
+            "stt": "gpt-4o-mini-transcribe",
+            "tts": "gpt-4o-mini-tts",
+            "embeddings": "text-embedding-3-small",
+        },
+        "voces": {"es": "nova", "en": "alloy"},
+        "usar_busqueda_web_nativa": True,
+    }
+    data.update(overrides)
+    return data
+
+
+def provider_app(fake: FakeProvider, **overrides: Any) -> Any:
+    opciones: dict[str, Any] = {
+        "openai_base_url": fake.base_url,
+        "provider_timeout_seconds": 0.3,
+    }
+    opciones.update(overrides)
+    return app_client(UNREACHABLE_DATABASE_URL, **opciones)
+
+
+async def test_validate_openai_key_returns_capabilities_and_calls_the_provider(
+    fake_provider: FakeProvider,
+) -> None:
+    async with provider_app(fake_provider) as client:
+        response = await client.post("/api/provider/validate", json=config_payload())
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "valida": True,
+        "capacidades": {
+            "chat": True,
+            "stt": True,
+            "tts": True,
+            "embeddings": True,
+            "busqueda_web_nativa": True,
+        },
+    }
+    assert len(fake_provider.requests) == 1
+    request = fake_provider.requests[0]
+    assert request["path"] == "/v1/chat/completions"
+    assert request["headers"]["authorization"] == f"Bearer {CLAVE_SECRETA}"
+    body = json.loads(request["body"])
+    assert body["model"] == "gpt-4o-mini"
+
+
+async def test_validate_openai_with_search_disabled_reports_it(fake_provider: FakeProvider) -> None:
+    async with provider_app(fake_provider) as client:
+        response = await client.post(
+            "/api/provider/validate", json=config_payload(usar_busqueda_web_nativa=False)
+        )
+
+    assert response.status_code == 200
+    assert response.json()["capacidades"]["busqueda_web_nativa"] is False
+
+
+async def test_validate_custom_provider_never_reports_native_web_search(
+    fake_provider: FakeProvider,
+) -> None:
+    async with provider_app(fake_provider) as client:
+        response = await client.post(
+            "/api/provider/validate",
+            json=config_payload(preset="custom", base_url=fake_provider.base_url),
+        )
+
+    assert response.status_code == 200
+    capacidades = response.json()["capacidades"]
+    assert capacidades["chat"] is True
+    assert capacidades["busqueda_web_nativa"] is False
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected_code"),
+    [
+        ("401", "clave_invalida"),
+        ("402", "sin_saldo"),
+        ("429", "limite_velocidad"),
+        ("500", "proveedor_no_disponible"),
+        ("timeout", "tiempo_agotado"),
+    ],
+)
+async def test_validate_maps_provider_failures_to_stable_codes(
+    fake_provider: FakeProvider, mode: str, expected_code: str
+) -> None:
+    fake_provider.mode = mode
+    fake_provider.delay_seconds = 1.0 if mode == "timeout" else 0.0
+
+    async with provider_app(fake_provider) as client:
+        response = await client.post("/api/provider/validate", json=config_payload())
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == expected_code
+    assert CLAVE_SECRETA not in response.text
+
+
+async def test_validate_requires_a_non_empty_key(fake_provider: FakeProvider) -> None:
+    async with provider_app(fake_provider) as client:
+        response = await client.post("/api/provider/validate", json=config_payload(api_key="   "))
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "peticion_invalida"
+    assert fake_provider.requests == []
+
+
+async def test_validate_requires_base_url_for_custom_providers(fake_provider: FakeProvider) -> None:
+    async with provider_app(fake_provider) as client:
+        response = await client.post(
+            "/api/provider/validate", json=config_payload(preset="custom", base_url=None)
+        )
+
+    assert response.status_code == 422
+    assert fake_provider.requests == []
+
+
+async def test_validate_never_writes_the_key_to_logs_or_responses(
+    fake_provider: FakeProvider, capfd: pytest.CaptureFixture[str]
+) -> None:
+    fake_provider.mode = "ok"
+    async with provider_app(fake_provider) as client:
+        ok_response = await client.post("/api/provider/validate", json=config_payload())
+    fake_provider.mode = "401"
+    async with provider_app(fake_provider) as client:
+        failed_response = await client.post("/api/provider/validate", json=config_payload())
+
+    captured = capfd.readouterr()
+    assert ok_response.status_code == 200
+    assert failed_response.status_code == 400
+    assert CLAVE_SECRETA not in captured.out
+    assert CLAVE_SECRETA not in captured.err
+    assert CLAVE_SECRETA not in ok_response.text
+    assert CLAVE_SECRETA not in failed_response.text
+
+
+async def test_provider_defaults_use_client_key_when_the_server_has_none(
+    fake_provider: FakeProvider,
+) -> None:
+    async with provider_app(fake_provider) as client:
+        response = await client.get("/api/provider/defaults")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "clave_origen": "cliente",
+        "preset": "openai",
+        "base_url": fake_provider.base_url,
+        "modelos": {
+            "chat": "gpt-4o-mini",
+            "stt": "gpt-4o-mini-transcribe",
+            "tts": "gpt-4o-mini-tts",
+            "embeddings": "text-embedding-3-small",
+        },
+        "voces": {"es": "nova", "en": "alloy"},
+        "usar_busqueda_web_nativa": True,
+    }
+
+
+async def test_provider_defaults_report_server_key_without_exposing_it(
+    fake_provider: FakeProvider,
+) -> None:
+    server_key = "sk-servidor-secreta-999"
+    async with app_client(
+        UNREACHABLE_DATABASE_URL, openai_base_url=fake_provider.base_url, openai_api_key=server_key
+    ) as client:
+        response = await client.get("/api/provider/defaults")
+
+    assert response.status_code == 200
+    assert response.json()["clave_origen"] == "servidor"
+    assert server_key not in response.text
+
+
+async def test_default_openai_base_url_is_used_when_the_server_does_not_override_it(
+    fake_provider: FakeProvider,
+) -> None:
+    async with app_client(UNREACHABLE_DATABASE_URL, openai_api_key=None) as client:
+        response = await client.get("/api/provider/defaults")
+
+    assert response.status_code == 200
+    assert response.json()["base_url"] == OPENAI_BASE_URL
+
+
+async def test_validate_can_use_a_custom_base_url_against_the_fake_provider(
+    fake_provider: FakeProvider,
+) -> None:
+    async with provider_app(fake_provider) as client:
+        response = await client.post(
+            "/api/provider/validate",
+            json=config_payload(preset="custom", base_url=f"{fake_provider.base_url}/"),
+        )
+
+    assert response.status_code == 200
+    assert fake_provider.requests[0]["path"] == "/v1/chat/completions"

@@ -2,7 +2,7 @@
 
 **Vox** es un asistente de voz para navegador: escucha por el micrófono, piensa con un modelo de lenguaje, responde en voz alta y recuerda lo que importa. Es un proyecto de portafolio construido como sistema final, con arquitectura, pruebas, CI y decisiones documentadas.
 
-> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable** (stack local con Docker, CI, Perfil anónimo). Siguiente: 02 — Proveedor y Clave (BYOK).
+> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable** (stack local con Docker, CI, Perfil anónimo) y **02 — Proveedor y Clave (BYOK)**. Siguiente: 03 — Turno de voz en Pulsar para hablar.
 
 ## Stack
 
@@ -59,6 +59,19 @@ Todas tienen valores por defecto en `docker-compose.yml`; `.env.example` las doc
 | `FRONTEND_PORT` | `8080` | Puerto del host para la app |
 | `CORS_ORIGINS` | `http://localhost:8080` | Orígenes permitidos, separados por comas y con esquema `http(s)://` |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` o `CRITICAL`; se valida al arrancar |
+| `OPENAI_API_KEY` | vacío | Opcional, solo autoalojamiento: si se define, la app usa la Clave del servidor y no la pide en la interfaz |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | URL base del Proveedor por defecto |
+
+## Proveedor y Clave (BYOK)
+
+Vox no incluye ninguna Clave. Al abrir la app por primera vez, un asistente de configuración pide:
+
+- **Proveedor**: OpenAI (por defecto) o uno compatible con OpenAI (URL base propia).
+- **Clave**: se valida contra el Proveedor con una llamada mínima antes de continuar y se muestra un error traducido si falla (clave inválida, sin saldo, límite de velocidad, tiempo agotado, Proveedor no disponible).
+- **Modelos y voces** por idioma, con valores por defecto razonables.
+- **Persistencia**: guardar la Clave solo en esta pestaña (`sessionStorage`) o en este navegador (`localStorage`).
+
+La Clave nunca se escribe en la base de datos ni en los logs: viaja por HTTPS en cada petición y el backend la usa solo en memoria. Desde **Ajustes** se puede cambiar el Proveedor, los modelos o la Clave, o eliminarla del dispositivo. Si el servidor define `OPENAI_API_KEY`, la interfaz no pide Clave y usa la del servidor.
 
 ## Desarrollo sin Docker
 
@@ -110,7 +123,7 @@ En cada push y en cada pull request, [`.github/workflows/ci.yml`](.github/workfl
 │   ├── tests/               pruebas de la API pública (costura 1)
 │   └── Dockerfile
 ├── frontend/                SPA React + Vite + TypeScript
-│   ├── src/                 aplicación, i18n, cliente de API, estado
+│   ├── src/                 aplicación, i18n, cliente de API, estado (Perfil, Proveedor)
 │   ├── nginx.conf           servidor estático + proxy /api y /ws
 │   └── Dockerfile
 ├── docs/

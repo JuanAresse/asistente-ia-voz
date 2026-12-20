@@ -16,7 +16,7 @@ export class ApiError extends Error {
 
 type ErrorBody = { error?: { code?: string; message?: string } };
 
-async function readErrorCode(response: Response): Promise<string> {
+export async function leerCodigoError(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as ErrorBody;
     return body.error?.code ?? "error_desconocido";
@@ -31,7 +31,7 @@ export async function obtenerPerfil(perfilId: string, signal?: AbortSignal): Pro
     signal,
   });
   if (!response.ok) {
-    throw new ApiError(await readErrorCode(response), "No se pudo cargar el Perfil");
+    throw new ApiError(await leerCodigoError(response), "No se pudo cargar el Perfil");
   }
   return (await response.json()) as Perfil;
 }

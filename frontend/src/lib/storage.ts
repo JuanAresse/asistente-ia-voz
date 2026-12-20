@@ -17,3 +17,11 @@ export function writeStorage(
     // Sin almacenamiento disponible: el valor vive solo en esta pestaña.
   }
 }
+
+export function removeStorage(key: string, storage: Storage = window.localStorage): void {
+  try {
+    storage.removeItem(key);
+  } catch {
+    // Sin almacenamiento disponible: no hay nada que borrar.
+  }
+}

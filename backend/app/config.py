@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
@@ -17,6 +17,18 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://vox:vox@localhost:5432/vox"
     cors_origins: str = "http://localhost:8080,http://localhost:5173"
     log_level: LogLevel = "INFO"
+
+    # Proveedor por defecto. La Clave en el entorno es opcional y solo para autoalojamiento:
+    # la instancia pública funciona con BYOK (cada visitante aporta su Clave desde la app).
+    openai_api_key: SecretStr | None = None
+    openai_base_url: str = "https://api.openai.com/v1"
+    default_chat_model: str = "gpt-4o-mini"
+    default_stt_model: str = "gpt-4o-mini-transcribe"
+    default_tts_model: str = "gpt-4o-mini-tts"
+    default_embeddings_model: str = "text-embedding-3-small"
+    default_tts_voice_es: str = "nova"
+    default_tts_voice_en: str = "alloy"
+    provider_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
 
     @field_validator("database_url")
     @classmethod
@@ -36,9 +48,25 @@ class Settings(BaseSettings):
                 raise ValueError(f"Origen CORS no válido: {origin}")
         return value
 
+    @field_validator("openai_base_url")
+    @classmethod
+    def _openai_base_url_must_be_http_url(cls, value: str) -> str:
+        limpio = value.strip().rstrip("/")
+        if not limpio.startswith(("http://", "https://")):
+            raise ValueError("OPENAI_BASE_URL debe empezar por http:// o https://")
+        return limpio
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def server_api_key(self) -> str | None:
+        """Clave del servidor para autoalojamiento; None si no hay o está en blanco."""
+        if self.openai_api_key is None:
+            return None
+        value = self.openai_api_key.get_secret_value().strip()
+        return value or None
 
 
 @lru_cache

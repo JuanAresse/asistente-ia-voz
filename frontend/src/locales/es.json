@@ -25,5 +25,63 @@
   },
   "profile": {
     "label": "Perfil anónimo"
+  },
+  "common": {
+    "loading": "Cargando…",
+    "close": "Cerrar"
+  },
+  "startup": {
+    "error": "No se pudo cargar la configuración de Vox.",
+    "retry": "Reintentar"
+  },
+  "settings": {
+    "open": "Ajustes",
+    "title": "Proveedor y Clave"
+  },
+  "provider": {
+    "onboardingTitle": "Conecta tu Proveedor",
+    "onboardingIntro": "Vox usa tu propia Clave para escuchar, pensar y hablar. Se guarda solo en tu navegador y nunca en nuestro servidor.",
+    "providerLabel": "Proveedor",
+    "presetOpenai": "OpenAI",
+    "presetCustom": "Compatible con OpenAI",
+    "baseUrlOpenai": "URL base de OpenAI",
+    "baseUrlCustom": "URL base",
+    "baseUrlPlaceholder": "https://mi-proveedor.example/v1",
+    "apiKey": "Clave",
+    "apiKeyPlaceholder": "sk-…",
+    "apiKeyHint": "Solo se envía a este backend para hablar con tu Proveedor; no se guarda en la base de datos ni en logs.",
+    "models": "Modelos",
+    "modelChat": "Chat",
+    "modelStt": "Transcripción (STT)",
+    "modelTts": "Síntesis de voz (TTS)",
+    "modelEmbeddings": "Embeddings",
+    "voices": "Voces",
+    "voiceEs": "Voz en español",
+    "voiceEn": "Voz en inglés",
+    "nativeSearch": "Usar la búsqueda web nativa del Proveedor",
+    "persistence": "Guardar la Clave",
+    "persistenceTab": "Solo esta pestaña",
+    "persistenceBrowser": "Este navegador",
+    "submit": "Validar y continuar",
+    "submitting": "Validando…",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "removeKey": "Eliminar mi Clave de este dispositivo",
+    "serverKeyNotice": "Este servidor usa su propia Clave configurada en el entorno; no necesitas introducir ninguna.",
+    "serverKeyBaseUrl": "URL base",
+    "serverKeyChatModel": "Modelo de chat",
+    "summaryLabel": "Proveedor",
+    "summaryClientKey": "Tu Clave",
+    "summaryServerKey": "Clave del servidor",
+    "errors": {
+      "clave_invalida": "La Clave no es válida o ha sido revocada.",
+      "sin_saldo": "Tu cuenta del Proveedor no tiene saldo.",
+      "limite_velocidad": "El Proveedor está limitando las peticiones. Espera unos segundos e inténtalo de nuevo.",
+      "proveedor_no_disponible": "No se pudo conectar con el Proveedor. Revisa la URL base y tu conexión.",
+      "tiempo_agotado": "El Proveedor tardó demasiado en responder. Inténtalo de nuevo.",
+      "peticion_invalida": "El Proveedor rechazó la petición. Revisa el modelo y la URL base.",
+      "error_desconocido": "No se pudo validar la configuración. Inténtalo de nuevo."
+    }
   }
 }

@@ -25,5 +25,63 @@
   },
   "profile": {
     "label": "Anonymous profile"
+  },
+  "common": {
+    "loading": "Loading…",
+    "close": "Close"
+  },
+  "startup": {
+    "error": "Vox configuration could not be loaded.",
+    "retry": "Retry"
+  },
+  "settings": {
+    "open": "Settings",
+    "title": "Provider & key"
+  },
+  "provider": {
+    "onboardingTitle": "Connect your provider",
+    "onboardingIntro": "Vox uses your own key to listen, think and speak. It is stored only in your browser and never on our server.",
+    "providerLabel": "Provider",
+    "presetOpenai": "OpenAI",
+    "presetCustom": "OpenAI-compatible",
+    "baseUrlOpenai": "OpenAI base URL",
+    "baseUrlCustom": "Base URL",
+    "baseUrlPlaceholder": "https://my-provider.example/v1",
+    "apiKey": "API key",
+    "apiKeyPlaceholder": "sk-…",
+    "apiKeyHint": "It is only sent to this backend to talk to your provider; it is never stored in the database or logs.",
+    "models": "Models",
+    "modelChat": "Chat",
+    "modelStt": "Speech to text (STT)",
+    "modelTts": "Text to speech (TTS)",
+    "modelEmbeddings": "Embeddings",
+    "voices": "Voices",
+    "voiceEs": "Spanish voice",
+    "voiceEn": "English voice",
+    "nativeSearch": "Use the provider's native web search",
+    "persistence": "Remember the key",
+    "persistenceTab": "Only this tab",
+    "persistenceBrowser": "This browser",
+    "submit": "Validate and continue",
+    "submitting": "Validating…",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "removeKey": "Remove my key from this device",
+    "serverKeyNotice": "This server uses its own key from its environment; you don't need to enter one.",
+    "serverKeyBaseUrl": "Base URL",
+    "serverKeyChatModel": "Chat model",
+    "summaryLabel": "Provider",
+    "summaryClientKey": "Your key",
+    "summaryServerKey": "Server key",
+    "errors": {
+      "clave_invalida": "The key is not valid or has been revoked.",
+      "sin_saldo": "Your provider account has no balance.",
+      "limite_velocidad": "The provider is rate limiting requests. Wait a few seconds and try again.",
+      "proveedor_no_disponible": "Could not reach the provider. Check the base URL and your connection.",
+      "tiempo_agotado": "The provider took too long to respond. Try again.",
+      "peticion_invalida": "The provider rejected the request. Check the model and base URL.",
+      "error_desconocido": "The configuration could not be validated. Please try again."
+    }
   }
 }
