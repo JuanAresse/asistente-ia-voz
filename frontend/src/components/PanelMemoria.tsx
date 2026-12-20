@@ -22,10 +22,11 @@ import {
 import { normalizarPerfilId } from "../lib/profile";
 import type { ProveedorConfig } from "../lib/proveedor";
 import { CAMPO, ETIQUETA } from "./estilos";
+import { PanelAvisos } from "./PanelAvisos";
 import { PanelListas } from "./PanelListas";
 import { PanelNotas } from "./PanelNotas";
 
-export type PestanaMemoria = "recuerdos" | "conversaciones" | "notas" | "listas";
+export type PestanaMemoria = "recuerdos" | "conversaciones" | "notas" | "listas" | "avisos";
 
 type Props = {
   perfilId: string | null;
@@ -260,6 +261,7 @@ export function PanelMemoria({
       void queryClient.invalidateQueries({ queryKey: ["conversacion", perfilId] });
       void queryClient.invalidateQueries({ queryKey: ["notas", perfilId] });
       void queryClient.invalidateQueries({ queryKey: ["listas", perfilId] });
+      void queryClient.invalidateQueries({ queryKey: ["avisos", perfilId] });
       onMemoriaBorrada();
     },
   });
@@ -303,6 +305,7 @@ export function PanelMemoria({
     void queryClient.invalidateQueries({ queryKey: ["conversacion", perfilId] });
     void queryClient.invalidateQueries({ queryKey: ["notas", perfilId] });
     void queryClient.invalidateQueries({ queryKey: ["listas", perfilId] });
+    void queryClient.invalidateQueries({ queryKey: ["avisos", perfilId] });
   };
 
   const copiarPerfil = async () => {
@@ -439,7 +442,7 @@ export function PanelMemoria({
         <div
           role="tablist"
           aria-label={t("memory.tabsLabel")}
-          className="flex gap-1 border-b border-white/10 px-5 pt-3"
+          className="flex flex-wrap gap-1 border-b border-white/10 px-5 pt-3"
         >
           <button
             type="button"
@@ -501,9 +504,34 @@ export function PanelMemoria({
           >
             {t("memory.tabs.lists")}
           </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-avisos"
+            aria-selected={pestana === "avisos"}
+            aria-controls="panel-avisos"
+            onClick={() => onCambiarPestana("avisos")}
+            className={`rounded-t-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
+              pestana === "avisos"
+                ? "border-b-2 border-cyan-300 text-cyan-100"
+                : "text-slate-400 hover:text-slate-100"
+            }`}
+          >
+            {t("memory.tabs.notices")}
+          </button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
+          {pestana === "avisos" && (
+            <div
+              role="tabpanel"
+              id="panel-avisos"
+              aria-labelledby="tab-avisos"
+              className="space-y-4"
+            >
+              <PanelAvisos perfilId={perfilId} revision={revision} />
+            </div>
+          )}
           {pestana === "notas" && (
             <div
               role="tabpanel"

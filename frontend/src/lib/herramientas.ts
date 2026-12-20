@@ -5,6 +5,8 @@ export const CLAVES_NOMBRE_HERRAMIENTA: Record<string, string> = {
   recuerdo: "tools.names.recuerdo",
   notas: "tools.names.notas",
   listas: "tools.names.listas",
+  temporizador: "tools.names.temporizador",
+  recordatorio: "tools.names.recordatorio",
 };
 
 export function esUrlWebSegura(url: string): boolean {

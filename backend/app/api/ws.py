@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import uuid
 from typing import Literal
 
@@ -8,14 +9,17 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.dialects.postgresql import insert
 
 from app.config import Settings
+from app.logging import LOGGER_NAME
 from app.models import Perfil
 from app.providers.config import ProveedorConfig
 from app.providers.runtime import ProveedorResuelto, resolver_desde_cliente, resolver_desde_servidor
+from app.services.avisos import ConexionAvisos, HubAvisos, entregar_avisos_vencidos
 from app.services.memoria import ServicioRecuerdos
 from app.services.turnos import SesionConversacion
 from app.tools import crear_registro
 
 router = APIRouter()
+logger = logging.getLogger(LOGGER_NAME)
 
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
 
@@ -67,6 +71,8 @@ async def conversacion(websocket: WebSocket) -> None:
             await websocket.send_json(evento)
 
     tarea_activa: asyncio.Task[None] | None = None
+    hub_avisos: HubAvisos = websocket.app.state.hub_avisos
+    conexion_aviso: ConexionAvisos | None = None
 
     async def cancelar_tarea_activa() -> None:
         nonlocal tarea_activa
@@ -133,6 +139,31 @@ async def conversacion(websocket: WebSocket) -> None:
                 "clave_origen": clave_origen,
             }
         )
+
+        conexion_aviso = ConexionAvisos(
+            perfil_id=init.perfil_id,
+            idioma=init.idioma,
+            proveedor=proveedor,
+            emitir=emitir,
+        )
+        hub_avisos.registrar(conexion_aviso)
+        try:
+            await entregar_avisos_vencidos(
+                sessionmaker=sessionmaker,
+                hub=hub_avisos,
+                perfil_ids=[init.perfil_id],
+                timeout_seconds=settings.provider_timeout_seconds,
+            )
+        except Exception as exc:
+            logger.warning(
+                json.dumps(
+                    {
+                        "event": "avisos_delivery_on_connect_failed",
+                        "perfil_id": str(init.perfil_id),
+                        "error_type": type(exc).__name__,
+                    }
+                )
+            )
 
         metadatos_pendientes: UtteranceMeta | None = None
 
@@ -201,4 +232,6 @@ async def conversacion(websocket: WebSocket) -> None:
     except WebSocketDisconnect:
         pass
     finally:
+        if conexion_aviso is not None:
+            hub_avisos.desregistrar(conexion_aviso)
         await cancelar_tarea_activa()

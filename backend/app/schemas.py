@@ -103,6 +103,19 @@ class ListaOut(BaseModel):
     elementos: list[ElementoListaOut]
 
 
+class AvisoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    perfil_id: uuid.UUID
+    tipo: str
+    texto: str
+    due_at: datetime
+    estado: str
+    entregado_en: datetime | None
+    creado_en: datetime
+
+
 class ExportacionPerfilOut(BaseModel):
     """Exportación JSON completa de la Memoria de un Perfil."""
 
@@ -112,4 +125,4 @@ class ExportacionPerfilOut(BaseModel):
     recuerdos: list[RecuerdoOut]
     notas: list[NotaOut] = Field(default_factory=list)
     listas: list[ListaOut] = Field(default_factory=list)
-    avisos: list[dict[str, Any]] = Field(default_factory=list)
+    avisos: list[AvisoOut] = Field(default_factory=list)

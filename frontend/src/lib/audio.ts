@@ -302,3 +302,107 @@ export class ReproductorAudio {
     fuente.start();
   }
 }
+
+export type ResultadoAudioAviso = "audio" | "tono" | "sin_audio";
+
+/** Reproduce el audio de un Aviso o, si no hay audio o falla, un tono de aviso. */
+export class ReproductorAvisos {
+  private contexto: AudioContext | null = null;
+  private fuente: AudioBufferSourceNode | null = null;
+  private osciladores: OscillatorNode[] = [];
+
+  private obtenerContexto(): AudioContext | null {
+    if (this.contexto !== null) {
+      return this.contexto;
+    }
+    try {
+      this.contexto = crearContextoAudio();
+    } catch {
+      this.contexto = null;
+    }
+    return this.contexto;
+  }
+
+  async reproducir(datos: ArrayBuffer | null): Promise<ResultadoAudioAviso> {
+    const contexto = this.obtenerContexto();
+    if (contexto === null) {
+      return "sin_audio";
+    }
+    if (contexto.state === "suspended" && typeof contexto.resume === "function") {
+      try {
+        await contexto.resume();
+      } catch {
+        // Se intenta reproducir igualmente.
+      }
+    }
+    if (datos !== null && datos.byteLength > 0) {
+      try {
+        const buffer = await contexto.decodeAudioData(datos.slice(0));
+        this.detener();
+        const fuente = contexto.createBufferSource();
+        fuente.buffer = buffer;
+        fuente.connect(contexto.destination);
+        fuente.start();
+        this.fuente = fuente;
+        return "audio";
+      } catch {
+        // Si el audio no se puede decodificar, se usa el tono de respaldo.
+      }
+    }
+    try {
+      this.detener();
+      this.reproducirTono(contexto);
+      return "tono";
+    } catch {
+      return "sin_audio";
+    }
+  }
+
+  private reproducirTono(contexto: AudioContext): void {
+    const ahora = contexto.currentTime;
+    const tonos = [880, 1174.66];
+    tonos.forEach((frecuencia, indice) => {
+      const oscilador = contexto.createOscillator();
+      const ganancia = contexto.createGain();
+      oscilador.type = "sine";
+      oscilador.frequency.value = frecuencia;
+      const inicio = ahora + indice * 0.22;
+      const fin = inicio + 0.16;
+      ganancia.gain.setValueAtTime(0.0001, inicio);
+      ganancia.gain.exponentialRampToValueAtTime(0.2, inicio + 0.02);
+      ganancia.gain.exponentialRampToValueAtTime(0.0001, fin);
+      oscilador.connect(ganancia);
+      ganancia.connect(contexto.destination);
+      oscilador.start(inicio);
+      oscilador.stop(fin + 0.02);
+      this.osciladores.push(oscilador);
+    });
+  }
+
+  detener(): void {
+    if (this.fuente !== null) {
+      try {
+        this.fuente.stop();
+      } catch {
+        // La fuente ya había terminado.
+      }
+      this.fuente = null;
+    }
+    for (const oscilador of this.osciladores) {
+      try {
+        oscilador.stop();
+      } catch {
+        // El oscilador ya había terminado.
+      }
+    }
+    this.osciladores = [];
+  }
+
+  cerrar(): void {
+    this.detener();
+    if (this.contexto !== null) {
+      void this.contexto.close().catch(() => undefined);
+      this.contexto = null;
+    }
+  }
+}

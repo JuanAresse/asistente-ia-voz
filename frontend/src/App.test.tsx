@@ -41,6 +41,7 @@ type BackendOptions = {
   memories?: Recuerdo[];
   notes?: Nota[];
   lists?: Lista[];
+  avisos?: unknown[];
 };
 
 function stubBackend(options: BackendOptions = {}) {
@@ -50,6 +51,7 @@ function stubBackend(options: BackendOptions = {}) {
   const memories = options.memories ?? [];
   const notes = options.notes ?? [];
   const lists = options.lists ?? [];
+  const avisos = options.avisos ?? [];
   const calls: Llamada[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -77,7 +79,7 @@ function stubBackend(options: BackendOptions = {}) {
         recuerdos: memories,
         notas: notes,
         listas: lists,
-        avisos: [],
+        avisos,
       });
     }
     if (url === "/api/profile/memory" && init?.method === "DELETE") {
@@ -95,6 +97,9 @@ function stubBackend(options: BackendOptions = {}) {
     }
     if (url === "/api/lists") {
       return jsonResponse(lists);
+    }
+    if (url === "/api/avisos") {
+      return jsonResponse(avisos);
     }
     if (url.startsWith("/api/memories/")) {
       const id = url.slice("/api/memories/".length);
@@ -396,6 +401,40 @@ describe("cockpit", () => {
 
     await user.click(screen.getByRole("button", { name: "Cambiar a inglés" }));
     expect(await screen.findByText("Memory")).toBeInTheDocument();
+  });
+
+  it("shows a toast for an aviso.due event, deduplicates it and lets the user dismiss it", async () => {
+    stubBackend({ defaults: { clave_origen: "servidor" } });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+    const socket = FakeWebSocket.instancias[0];
+    const aviso = {
+      type: "aviso.due",
+      aviso_id: "aviso-toast-1",
+      tipo: "recordatorio",
+      texto: "Llamar al dentista",
+      due_at: "2026-12-20T12:00:00Z",
+      estado: "entregado",
+      entregado_en: "2026-12-20T12:00:00Z",
+    };
+
+    act(() => {
+      socket?.emitir(aviso);
+      socket?.emitir(aviso);
+    });
+
+    const toast = await screen.findByTestId("aviso-toast-aviso-toast-1");
+    expect(screen.getAllByTestId("aviso-toast-aviso-toast-1")).toHaveLength(1);
+    expect(toast).toHaveTextContent("Recordatorio");
+    expect(toast).toHaveTextContent("Llamar al dentista");
+    expect(screen.getByRole("region", { name: "Avisos vencidos" })).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Descartar aviso «Llamar al dentista»" }),
+    );
+    expect(screen.queryByTestId("aviso-toast-aviso-toast-1")).not.toBeInTheDocument();
   });
 
   it("shows the server key notice and capabilities in settings without asking for a key", async () => {

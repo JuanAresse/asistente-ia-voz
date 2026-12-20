@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import (
+    avisos,
     conversations,
     health,
     lists,
@@ -25,6 +26,7 @@ from app.config import Settings, get_settings
 from app.db import create_engine, create_sessionmaker
 from app.errors import ApiError
 from app.logging import LOGGER_NAME, configure_logging
+from app.services.avisos import HubAvisos, PlanificadorAvisos
 
 logger = logging.getLogger(LOGGER_NAME)
 
@@ -48,16 +50,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(resolved.log_level)
     engine = create_engine(resolved.database_url)
     sessionmaker = create_sessionmaker(engine)
+    hub_avisos = HubAvisos()
+    planificador_avisos = PlanificadorAvisos(
+        sessionmaker=sessionmaker,
+        hub=hub_avisos,
+        intervalo=resolved.avisos_scheduler_interval_seconds,
+        timeout_seconds=resolved.provider_timeout_seconds,
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        yield
-        await engine.dispose()
+        await planificador_avisos.iniciar()
+        try:
+            yield
+        finally:
+            await planificador_avisos.detener()
+            await engine.dispose()
 
     app = FastAPI(title=resolved.app_name, version=resolved.app_version, lifespan=lifespan)
     app.state.settings = resolved
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker
+    app.state.hub_avisos = hub_avisos
+    app.state.planificador_avisos = planificador_avisos
 
     app.add_middleware(
         CORSMiddleware,
@@ -123,6 +138,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(memories.router, prefix="/api")
     app.include_router(notes.router, prefix="/api")
     app.include_router(lists.router, prefix="/api")
+    app.include_router(avisos.router, prefix="/api")
     app.include_router(ws.router)
 
     return app

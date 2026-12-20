@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     memory_top_k: int = Field(default=8, gt=0, le=100)
     memory_context_token_budget: int = Field(default=600, gt=0, le=100_000)
 
+    # Planificador de Avisos (un solo proceso): cada cuánto revisa los vencidos.
+    avisos_scheduler_interval_seconds: float = Field(default=0.25, gt=0, le=60)
+
     @field_validator("database_url")
     @classmethod
     def _database_url_must_be_async_postgres(cls, value: str) -> str:

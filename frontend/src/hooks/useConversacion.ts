@@ -7,6 +7,7 @@ import {
   type CodigoErrorMicrofono,
   type Grabacion,
 } from "../lib/audio";
+import type { AvisoEntrante, TipoAviso } from "../lib/avisos";
 import { urlWebSocket } from "../lib/config";
 import { ESTADO_INICIAL, reducir, type EstadoConversacion } from "../lib/conversacion";
 import { abrirEnPestanaNueva } from "../lib/herramientas";
@@ -27,6 +28,7 @@ type Parametros = {
   modo: ModoConversacion;
   silencioCierreMs: number;
   conversacionIdInicial?: string | null;
+  alRecibirAviso?: (aviso: AvisoEntrante) => void;
 };
 
 type MensajeServidor = Record<string, unknown> & { type?: string };
@@ -93,6 +95,7 @@ export function useConversacion({
   modo,
   silencioCierreMs,
   conversacionIdInicial = null,
+  alRecibirAviso,
 }: Parametros): {
   estado: EstadoConversacion;
   conexion: EstadoConexion;
@@ -137,10 +140,16 @@ export function useConversacion({
   const queriendoHablarRef = useRef(false);
   const conversacionIdRef = useRef<string | null>(conversacionIdInicial);
   const estadoRef = useRef(estado);
+  const alRecibirAvisoRef = useRef(alRecibirAviso);
+  const avisosVistosRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     estadoRef.current = estado;
   }, [estado]);
+
+  useEffect(() => {
+    alRecibirAvisoRef.current = alRecibirAviso;
+  }, [alRecibirAviso]);
 
   useEffect(() => {
     const reproductor = (reproductorRef.current ??= new ReproductorAudio());
@@ -245,6 +254,33 @@ export function useConversacion({
             typeof mensaje.call_id === "string" ? mensaje.call_id : `navegador-${url}`;
           const abierta = abrirEnPestanaNueva(url);
           despachar({ tipo: "accion_navegador", id, url, abierta });
+          break;
+        }
+        case "aviso.due": {
+          const avisoId = typeof mensaje.aviso_id === "string" ? mensaje.aviso_id : "";
+          if (avisoId === "" || avisosVistosRef.current.has(avisoId)) {
+            break;
+          }
+          avisosVistosRef.current.add(avisoId);
+          setRevision((actual) => actual + 1);
+          const tipo: TipoAviso =
+            mensaje.tipo === "recordatorio" ? "recordatorio" : "temporizador";
+          const texto = typeof mensaje.texto === "string" ? mensaje.texto : "";
+          let audio: ArrayBuffer | null = null;
+          if (typeof mensaje.audio_b64 === "string" && mensaje.audio_b64 !== "") {
+            try {
+              audio = base64ABuffer(mensaje.audio_b64);
+            } catch {
+              audio = null;
+            }
+          }
+          alRecibirAvisoRef.current?.({
+            id: avisoId,
+            tipo,
+            texto,
+            audio,
+            mime: typeof mensaje.mime === "string" ? mensaje.mime : null,
+          });
           break;
         }
         case "assistant.done":

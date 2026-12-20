@@ -7,8 +7,18 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import PerfilIdDep, SessionDep
-from app.models import Conversacion, ElementoLista, Lista, Nota, Perfil, Recuerdo, Turno
+from app.models import (
+    Aviso,
+    Conversacion,
+    ElementoLista,
+    Lista,
+    Nota,
+    Perfil,
+    Recuerdo,
+    Turno,
+)
 from app.schemas import (
+    AvisoOut,
     ConversacionDetalleOut,
     ElementoListaOut,
     ExportacionPerfilOut,
@@ -18,6 +28,7 @@ from app.schemas import (
     RecuerdoOut,
     TurnoOut,
 )
+from app.services.avisos import listar_avisos
 from app.services.notas_listas import listar_listas, listar_notas
 
 router = APIRouter(tags=["perfil"])
@@ -74,6 +85,7 @@ async def export_profile(perfil_id: PerfilIdDep, session: SessionDep) -> Exporta
 
     notas = await listar_notas(session, perfil_id)
     listas = await listar_listas(session, perfil_id)
+    avisos = await listar_avisos(session, perfil_id)
 
     return ExportacionPerfilOut(
         perfil=PerfilOut.model_validate(perfil),
@@ -101,12 +113,13 @@ async def export_profile(perfil_id: PerfilIdDep, session: SessionDep) -> Exporta
             )
             for lista, elementos in listas
         ],
+        avisos=[AvisoOut.model_validate(aviso) for aviso in avisos],
     )
 
 
 @router.delete("/profile/memory", status_code=204)
 async def delete_profile_memory(perfil_id: PerfilIdDep, session: SessionDep) -> Response:
-    """Borra la Memoria del Perfil (Conversaciones, Recuerdos, Notas y Listas)."""
+    """Borra la Memoria del Perfil (Conversaciones, Recuerdos, Notas, Listas y Avisos)."""
     await session.execute(
         delete(ElementoLista).where(
             ElementoLista.lista_id.in_(select(Lista.id).where(Lista.perfil_id == perfil_id))
@@ -114,6 +127,7 @@ async def delete_profile_memory(perfil_id: PerfilIdDep, session: SessionDep) -> 
     )
     await session.execute(delete(Lista).where(Lista.perfil_id == perfil_id))
     await session.execute(delete(Nota).where(Nota.perfil_id == perfil_id))
+    await session.execute(delete(Aviso).where(Aviso.perfil_id == perfil_id))
     await session.execute(delete(Recuerdo).where(Recuerdo.perfil_id == perfil_id))
     await session.execute(delete(Conversacion).where(Conversacion.perfil_id == perfil_id))
     await session.commit()

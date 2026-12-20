@@ -162,23 +162,31 @@ class FakeProvider:
         self, handler: BaseHTTPRequestHandler, status: int, payload: dict[str, Any]
     ) -> None:
         data = json.dumps(payload).encode("utf-8")
-        handler.send_response(status)
-        handler.send_header("Content-Type", "application/json")
-        handler.send_header("Content-Length", str(len(data)))
-        handler.end_headers()
-        handler.wfile.write(data)
+        try:
+            handler.send_response(status)
+            handler.send_header("Content-Type", "application/json")
+            handler.send_header("Content-Length", str(len(data)))
+            handler.end_headers()
+            handler.wfile.write(data)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            return
 
     def _send_bytes(
         self, handler: BaseHTTPRequestHandler, status: int, data: bytes, content_type: str
     ) -> None:
-        handler.send_response(status)
-        handler.send_header("Content-Type", content_type)
-        handler.send_header("Content-Length", str(len(data)))
-        handler.end_headers()
-        handler.wfile.write(data)
+        try:
+            handler.send_response(status)
+            handler.send_header("Content-Type", content_type)
+            handler.send_header("Content-Length", str(len(data)))
+            handler.end_headers()
+            handler.wfile.write(data)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            return
 
     def _handle(self, handler: BaseHTTPRequestHandler, raw: bytes) -> None:
         ruta = handler.path.split("?", 1)[0]
+        if raw == b"" and ruta.startswith("/v1/"):
+            return
         content_type = handler.headers.get("Content-Type") or ""
         cuerpo_json: Any = None
         if raw and "json" in content_type:
@@ -343,8 +351,11 @@ class FakeProvider:
             "model": "fake-model",
             "choices": [{"index": 0, "delta": delta, "finish_reason": finish_reason}],
         }
-        handler.wfile.write(f"data: {json.dumps(data)}\n\n".encode())
-        handler.wfile.flush()
+        try:
+            handler.wfile.write(f"data: {json.dumps(data)}\n\n".encode())
+            handler.wfile.flush()
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            return
 
     def _transcripcion(self, handler: BaseHTTPRequestHandler) -> None:
         with self._lock:

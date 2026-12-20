@@ -7,6 +7,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -174,3 +175,28 @@ class ElementoLista(Base):
     texto: Mapped[str] = mapped_column(Text, nullable=False)
     hecho: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     posicion: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class Aviso(Base):
+    """Temporizador o Recordatorio del Perfil, pendiente hasta que se entrega o se cancela."""
+
+    __tablename__ = "avisos"
+    __table_args__ = (Index("ix_avisos_estado_due_at", "estado", "due_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    perfil_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("perfiles.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    tipo: Mapped[str] = mapped_column(String(16), nullable=False)
+    texto: Mapped[str] = mapped_column(Text, nullable=False)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    estado: Mapped[str] = mapped_column(
+        String(16), nullable=False, server_default=text("'pendiente'")
+    )
+    entregado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

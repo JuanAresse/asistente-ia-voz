@@ -1,6 +1,7 @@
 """Catálogo de Herramientas que Vox puede invocar durante un Turno."""
 
 from app.tools.abrir_web import HERRAMIENTA_ABRIR_WEB
+from app.tools.avisos import HERRAMIENTA_RECORDATORIO, HERRAMIENTA_TEMPORIZADOR
 from app.tools.clima import crear_herramienta_clima
 from app.tools.hora_fecha import HERRAMIENTA_HORA_FECHA
 from app.tools.listas import HERRAMIENTA_LISTAS
@@ -39,5 +40,7 @@ def crear_registro(
             HERRAMIENTA_RECUERDO,
             HERRAMIENTA_NOTAS,
             HERRAMIENTA_LISTAS,
+            HERRAMIENTA_TEMPORIZADOR,
+            HERRAMIENTA_RECORDATORIO,
         ]
     )

@@ -1,4 +1,5 @@
 import { pedirConPerfil, type Perfil } from "./api";
+import type { Aviso } from "./avisos";
 import type { ConversacionDetalle } from "./conversaciones";
 import type { Lista, Nota } from "./notasListas";
 import type { ProveedorConfig } from "./proveedor";
@@ -20,7 +21,7 @@ export type ExportacionMemoria = {
   recuerdos: Recuerdo[];
   notas: Nota[];
   listas: Lista[];
-  avisos: Record<string, unknown>[];
+  avisos: Aviso[];
 };
 
 export async function listarRecuerdos(

@@ -1,9 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import { useConversacion } from "../hooks/useConversacion";
 import { obtenerPerfil } from "../lib/api";
+import { ReproductorAvisos } from "../lib/audio";
+import type { AvisoEntrante } from "../lib/avisos";
 import { obtenerConversacion } from "../lib/conversaciones";
 import type { Fase } from "../lib/conversacion";
 import { CLAVES_NOMBRE_HERRAMIENTA } from "../lib/herramientas";
@@ -61,6 +69,20 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
   const [ajustesAbiertos, setAjustesAbiertos] = useState(false);
   const [panelAbierto, setPanelAbierto] = useState(false);
   const [pestanaPanel, setPestanaPanel] = useState<PestanaMemoria>("recuerdos");
+  const [avisosVisibles, setAvisosVisibles] = useState<AvisoEntrante[]>([]);
+  const reproductorAvisosRef = useRef<ReproductorAvisos | null>(null);
+  const recibirAviso = useCallback((aviso: AvisoEntrante) => {
+    setAvisosVisibles((actuales) =>
+      actuales.some((existente) => existente.id === aviso.id)
+        ? actuales
+        : [...actuales, aviso],
+    );
+    const reproductor = (reproductorAvisosRef.current ??= new ReproductorAvisos());
+    void reproductor.reproducir(aviso.audio);
+  }, []);
+  const cerrarAviso = (avisoId: string) => {
+    setAvisosVisibles((actuales) => actuales.filter((aviso) => aviso.id !== avisoId));
+  };
   const abrirPanel = (pestana: PestanaMemoria) => {
     setPestanaPanel(pestana);
     setPanelAbierto(true);
@@ -75,6 +97,12 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
     iniciarPerfil();
     cargarPreferencias();
   }, [iniciarPerfil, cargarPreferencias]);
+
+  useEffect(() => {
+    return () => {
+      reproductorAvisosRef.current?.cerrar();
+    };
+  }, []);
 
   const perfilQuery = useQuery({
     queryKey: ["perfil", perfilId],
@@ -97,6 +125,7 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
     activo: true,
     modo,
     silencioCierreMs,
+    alRecibirAviso: recibirAviso,
   });
   const { estado, conexion, error, nivel, micSilenciado } = conversacion;
   const escuchando = estado.fase === "escuchando";
@@ -510,6 +539,42 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
           </span>
         </div>
       </footer>
+
+      {avisosVisibles.length > 0 && (
+        <section
+          aria-label={t("notices.regionLabel")}
+          aria-live="assertive"
+          className="pointer-events-none fixed inset-x-0 top-4 z-50 flex flex-col items-center gap-2 px-4 sm:items-end sm:pr-6"
+        >
+          {avisosVisibles.map((aviso) => (
+            <div
+              key={aviso.id}
+              role="alert"
+              data-testid={`aviso-toast-${aviso.id}`}
+              className="pointer-events-auto w-full max-w-sm rounded-2xl border border-amber-300/40 bg-slate-900/95 px-4 py-3 text-left shadow-xl backdrop-blur"
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-200">
+                {t(
+                  aviso.tipo === "recordatorio"
+                    ? "notices.types.recordatorio"
+                    : "notices.types.temporizador",
+                )}
+              </p>
+              <p className="mt-1 text-sm text-slate-100">{aviso.texto}</p>
+              <div className="mt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => cerrarAviso(aviso.id)}
+                  aria-label={t("notices.dismissLabel", { texto: aviso.texto })}
+                  className="rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+                >
+                  {t("notices.dismiss")}
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
 
       {ajustesAbiertos && (
         <AjustesDialog defaults={defaults} onCerrar={() => setAjustesAbiertos(false)} />

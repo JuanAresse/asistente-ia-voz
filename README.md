@@ -2,7 +2,7 @@
 
 **Vox** es un asistente de voz para navegador: escucha por el micrófono, piensa con un modelo de lenguaje, responde en voz alta y recuerda lo que importa. Es un proyecto de portafolio construido como sistema final, con arquitectura, pruebas, CI y decisiones documentadas.
 
-> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable**, **02 — Proveedor y Clave (BYOK)**, **03 — Turno de voz en Pulsar para hablar**, **04 — Manos libres, VAD e Interrupción** (VAD adaptativo por energía), **06 — Conversaciones: historial, nueva/retomar y resumen rodante**, **07 — Herramientas base y bucle de tool calling** (hora/fecha, clima con Open-Meteo, abrir web y Acción de navegador), **08 — Memoria (Recuerdos)** (extracción automática, fusión con embeddings pgvector, recuperación y herramienta `recuerdo`), **09 — Panel lateral y Panel de memoria** (Recuerdos y Conversaciones con Turnos, edición/borrado, exportación JSON, borrado total y restauración de Perfil) y **10 — Notas y Listas** (herramientas `notas` y `listas`, CRUD REST por Perfil, pestañas de Notas y Listas en el panel, exportación y borrado total). **05 — Despliegue público y CD**: artefactos listos (pendiente activar con las credenciales del propietario). Siguiente: 11 — Avisos: Temporizadores y Recordatorios.
+> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable**, **02 — Proveedor y Clave (BYOK)**, **03 — Turno de voz en Pulsar para hablar**, **04 — Manos libres, VAD e Interrupción** (VAD adaptativo por energía), **06 — Conversaciones: historial, nueva/retomar y resumen rodante**, **07 — Herramientas base y bucle de tool calling** (hora/fecha, clima con Open-Meteo, abrir web y Acción de navegador), **08 — Memoria (Recuerdos)** (extracción automática, fusión con embeddings pgvector, recuperación y herramienta `recuerdo`), **09 — Panel lateral y Panel de memoria** (Recuerdos y Conversaciones con Turnos, edición/borrado, exportación JSON, borrado total y restauración de Perfil), **10 — Notas y Listas** (herramientas `notas` y `listas`, CRUD REST por Perfil, pestañas de Notas y Listas en el panel, exportación y borrado total) y **11 — Avisos: Temporizadores y Recordatorios** (herramientas `temporizador` y `recordatorio`, planificador con reclamación atómica, `aviso.due` con TTS o tono, pestaña Avisos en el panel, exportación y borrado total). **05 — Despliegue público y CD**: artefactos listos (pendiente activar con las credenciales del propietario). Siguiente: 12 — Búsqueda web nativa.
 
 ## Stack
 
@@ -70,6 +70,7 @@ Todas tienen valores por defecto en `docker-compose.yml`; `.env.example` las doc
 | `MEMORY_SIMILARITY_THRESHOLD` | `0.85` | Umbral de similitud coseno (0–1) para deduplicar y fusionar Recuerdos |
 | `MEMORY_TOP_K` | `8` | Número de Recuerdos relevantes recuperados por Turno (además de los críticos) |
 | `MEMORY_CONTEXT_TOKEN_BUDGET` | `600` | Presupuesto de tokens al usar Recuerdos recientes si fallan los embeddings |
+| `AVISOS_SCHEDULER_INTERVAL_SECONDS` | `0.25` | Cada cuánto revisa el planificador los Avisos vencidos (0–60 s) |
 
 ## Proveedor y Clave (BYOK)
 
@@ -91,6 +92,8 @@ Vox ejecuta un bucle de tool calling acotado (hasta 5 iteraciones) en el backend
 - `abrir_web`: solo acepta URLs `http`/`https`, rechaza esquemas peligrosos como `javascript:` o `data:` y emite `browser.action`; el frontend intenta abrir una pestaña nueva y, si el navegador la bloquea, muestra una tarjeta con el enlace.
 - `notas`: crear, listar, buscar y borrar **Notas** del **Perfil**.
 - `listas`: crear, borrar y listar **Listas** (nombre único por **Perfil** sin distinguir mayúsculas) y añadir, quitar, marcar/desmarcar y listar elementos.
+- `temporizador`: crear (duración en segundos y etiqueta opcional), listar y cancelar **Temporizadores**.
+- `recordatorio`: crear (texto y fecha/hora absoluta ISO 8601 en la zona del **Usuario** o duración relativa), listar y cancelar **Recordatorios**; rechaza fechas pasadas con un error explicable.
 
 ## Memoria (Recuerdos)
 
@@ -100,8 +103,8 @@ Vox recuerda hechos y preferencias estables del **Usuario** sin que tenga que pe
 - **Reglas de dominio puras** (`app/domain/recuerdos.py`): normalización de contenido, similitud coseno con umbral configurable, deduplicación y resolución de contradicciones actualizando el **Recuerdo** existente en lugar de duplicarlo. Los nombres y alergias se marcan como críticos.
 - **Embeddings y recuperación**: cada **Recuerdo** se guarda por **Perfil** con su embedding en pgvector. Antes de responder se recuperan los `MEMORY_TOP_K` más relevantes (8 por defecto) más los críticos y se inyectan en el prompt de sistema. Si el **Proveedor** no ofrece embeddings o fallan, se usan los **Recuerdos** más recientes hasta el presupuesto de tokens.
 - **Herramienta `recuerdo`**: «recuerda que…» guarda al momento y «olvida que…» elimina el **Recuerdo** correspondiente; el resultado estructurado incluye la confirmación para que Vox responda al **Usuario**.
-- **API**: `GET /api/memories`, `GET/PATCH/DELETE /api/memories/{id}` (editar re-embebe con la configuración de **Proveedor** del cliente o la **Clave** del servidor), `GET /api/profile/export` (exportación JSON completa de la **Memoria**, incluidas **Notas** y **Listas** con sus elementos) y `DELETE /api/profile/memory` (borra **Conversaciones**, **Recuerdos**, **Notas** y **Listas** conservando el **Perfil**). Todo filtra siempre por **Perfil**; un **Recuerdo** borrado deja de influir en **Turnos** posteriores.
-- **Panel de memoria**: accesible desde la cabecera, con pestañas de **Recuerdos**, **Conversaciones**, **Notas** y **Listas**. Permite editar y borrar **Recuerdos**, ver los **Turnos** de cada **Conversación** con su estado y **Herramientas**, borrar **Conversaciones**, gestionar **Notas** y **Listas** (crear, editar, marcar y borrar), exportar toda la **Memoria** en JSON descargable, borrarla por completo con confirmación explícita, copiar el identificador de **Perfil** y restaurar otro. Los cambios hechos por voz se reflejan al abrir o refrescar el panel.
+- **API**: `GET /api/memories`, `GET/PATCH/DELETE /api/memories/{id}` (editar re-embebe con la configuración de **Proveedor** del cliente o la **Clave** del servidor), `GET /api/profile/export` (exportación JSON completa de la **Memoria**, incluidas **Notas**, **Listas** con sus elementos y **Avisos**) y `DELETE /api/profile/memory` (borra **Conversaciones**, **Recuerdos**, **Notas**, **Listas** y **Avisos** conservando el **Perfil**). Todo filtra siempre por **Perfil**; un **Recuerdo** borrado deja de influir en **Turnos** posteriores.
+- **Panel de memoria**: accesible desde la cabecera, con pestañas de **Recuerdos**, **Conversaciones**, **Notas**, **Listas** y **Avisos**. Permite editar y borrar **Recuerdos**, ver los **Turnos** de cada **Conversación** con su estado y **Herramientas**, borrar **Conversaciones**, gestionar **Notas** y **Listas** (crear, editar, marcar y borrar), crear y cancelar **Avisos** y consultar pendientes y entregados, exportar toda la **Memoria** en JSON descargable, borrarla por completo con confirmación explícita, copiar el identificador de **Perfil** y restaurar otro. Los cambios hechos por voz se reflejan al abrir o refrescar el panel.
 
 ## Notas y Listas
 
@@ -109,6 +112,15 @@ Vox recuerda hechos y preferencias estables del **Usuario** sin que tenga que pe
 - **API REST por Perfil**: `GET/POST /api/notes`, `GET/PATCH/DELETE /api/notes/{id}`, `GET/POST /api/lists`, `GET/PATCH/DELETE /api/lists/{id}`, `POST /api/lists/{id}/items` y `GET/PATCH/DELETE /api/lists/{id}/items/{itemId}`. El nombre de **Lista** es único por **Perfil** sin distinguir mayúsculas y todas las rutas aíslan estrictamente por **Perfil** con códigos de error estables.
 - **Panel de memoria**: pestañas de **Notas** y **Listas** con creación, edición, marcado/desmarcado y borrado sin usar la voz, traducidas en español e inglés; los datos se refrescan al abrir o actualizar el panel y tras cada **Turno** de voz.
 - **Exportación y borrado total**: `GET /api/profile/export` incluye **Notas** y **Listas** con sus elementos y `DELETE /api/profile/memory` las elimina junto al resto de la **Memoria** del **Perfil** sin afectar a otros **Perfiles**.
+
+## Avisos: Temporizadores y Recordatorios
+
+- **Herramientas** `temporizador` y `recordatorio` (crear, listar y cancelar) con validación Pydantic estricta; el cálculo de `due_at` usa la zona horaria IANA y la fecha/hora actual inyectadas, admite fechas relativas (`en_segundos`, `en_minutos`, `en_horas`, `en_dias`) y absolutas ISO 8601 locales, y rechaza fechas pasadas con el error estructurado `fecha_pasada` sin romper el **Turno**.
+- **Persistencia por Perfil**: tabla `avisos` (migración Alembic `0006_avisos`) con tipo (`temporizador|recordatorio`), texto, `due_at`, estado (`pendiente|entregado|cancelado`), `entregado_en` y `creado_en`, con índice por (`estado`, `due_at`).
+- **Planificador de un solo proceso**: cada `AVISOS_SCHEDULER_INTERVAL_SECONDS` reclama de forma atómica (`UPDATE … WHERE estado = 'pendiente' … FOR UPDATE SKIP LOCKED RETURNING`) los Avisos vencidos de **Perfiles** con conexión activa, de modo que cada Aviso se entrega una sola vez aunque coincidan el planificador y una reconexión. Sin conexión permanece `pendiente` y se entrega inmediatamente al reconectar.
+- **Entrega en tiempo real**: emite `aviso.due` con los datos del Aviso y audio TTS sintetizado con la **Clave** de la conexión activa (el anuncio se localiza como «Recordatorio: …» / «Reminder: …» o «Temporizador: …» / «Timer: …»); si la síntesis falla o el **Proveedor** no declara TTS, el evento se emite igualmente sin audio. El cliente reproduce el audio o un tono de respaldo, muestra un toast accesible, deduplica por identificador de Aviso y refresca el panel.
+- **API REST**: `GET /api/avisos` (con filtros opcionales `tipo` y `estado`), `POST /api/avisos` (crear desde el panel) y `DELETE /api/avisos/{id}` (cancelar); todas las rutas filtran por **Perfil** y usan códigos estables (`aviso_no_encontrado`, `aviso_no_pendiente`, `fecha_pasada`, `peticion_invalida`). `GET /api/profile/export` incluye los **Avisos** y `DELETE /api/profile/memory` los elimina junto al resto de la **Memoria**.
+- **Panel de memoria**: pestaña **Avisos** con formulario de creación, listas de pendientes y entregados, y cancelación de pendientes; traducida en español e inglés.
 
 ## Desarrollo sin Docker
 

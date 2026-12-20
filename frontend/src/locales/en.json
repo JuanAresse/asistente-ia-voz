@@ -79,7 +79,9 @@
       "abrir_web": "Open web",
       "recuerdo": "Memory",
       "notas": "Notes",
-      "listas": "Lists"
+      "listas": "Lists",
+      "temporizador": "Timer",
+      "recordatorio": "Reminder"
     },
     "status": {
       "en_curso": "Running",
@@ -91,6 +93,15 @@
       "opened": "Opened in a new tab.",
       "blocked": "The browser blocked the automatic opening. Use this link:"
     }
+  },
+  "notices": {
+    "regionLabel": "Due alerts",
+    "types": {
+      "temporizador": "Timer",
+      "recordatorio": "Reminder"
+    },
+    "dismiss": "Dismiss",
+    "dismissLabel": "Dismiss alert “{{texto}}”"
   },
   "turns": {
     "listLabel": "Turns of “{{titulo}}”",
@@ -132,13 +143,14 @@
       "memories": "Memories",
       "conversations": "Conversations",
       "notes": "Notes",
-      "lists": "Lists"
+      "lists": "Lists",
+      "notices": "Alerts"
     },
     "export": "Export JSON",
     "exportError": "Memory could not be exported.",
     "deleteAll": "Delete all memory",
     "deleteAllConfirm": "Delete all memory for this profile?",
-    "deleteAllDetail": "All memories, conversations, notes and lists will be deleted. The profile will be kept and this cannot be undone.",
+    "deleteAllDetail": "All memories, conversations, notes, lists and alerts will be deleted. The profile will be kept and this cannot be undone.",
     "deleteAllConfirmButton": "Yes, delete all",
     "deleteAllError": "Memory could not be deleted.",
     "memoriesListLabel": "Profile memories",
@@ -231,6 +243,32 @@
       "itemInputLabel": "Item text",
       "updateItemError": "The item could not be updated.",
       "deleteItemError": "The item could not be deleted."
+    },
+    "avises": {
+      "formTitle": "New Alert",
+      "tipoLabel": "Alert type",
+      "textoLabel": "Alert text",
+      "textoPlaceholder": "For example, take the food out of the oven",
+      "dueLabel": "Date and time",
+      "create": "Create Alert",
+      "creating": "Creating…",
+      "createError": "The alert could not be created.",
+      "pastError": "That date is already in the past. Choose a future time.",
+      "pendingTitle": "Pending",
+      "pendingListLabel": "Pending alerts",
+      "deliveredTitle": "Delivered",
+      "deliveredListLabel": "Delivered alerts",
+      "emptyPending": "There are no pending alerts.",
+      "emptyDelivered": "No alerts have been delivered yet.",
+      "loading": "Loading alerts…",
+      "loadError": "Alerts could not be loaded.",
+      "dueLabelItem": "Due: {{fecha}}",
+      "deliveredLabel": "Delivered: {{fecha}}",
+      "statusPending": "Pending",
+      "statusDelivered": "Delivered",
+      "cancel": "Cancel Alert",
+      "cancelLabel": "Cancel {{tipo}} “{{texto}}”",
+      "cancelError": "The alert could not be cancelled."
     }
   },
   "provider": {

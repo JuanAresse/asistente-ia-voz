@@ -26,6 +26,7 @@ from app.providers.runtime import (
     stream_chat_eventos,
     transcribir,
 )
+from app.services.avisos import ServicioAvisos
 from app.services.memoria import ServicioRecuerdos
 from app.services.notas_listas import ServicioNotasListas
 from app.tools import ContextoHerramientas, RegistroHerramientas
@@ -157,6 +158,7 @@ class SesionConversacion:
         conversacion_id: uuid.UUID | None = None,
         servicio_recuerdos: ServicioRecuerdos | None = None,
         servicio_notas_listas: ServicioNotasListas | None = None,
+        servicio_avisos: ServicioAvisos | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
         self.perfil_id = perfil_id
@@ -167,6 +169,10 @@ class SesionConversacion:
         self.conversacion_id = conversacion_id
         self._servicio_recuerdos = servicio_recuerdos
         self._servicio_notas_listas = servicio_notas_listas or ServicioNotasListas(
+            sessionmaker=sessionmaker,
+            perfil_id=perfil_id,
+        )
+        self._servicio_avisos = servicio_avisos or ServicioAvisos(
             sessionmaker=sessionmaker,
             perfil_id=perfil_id,
         )
@@ -539,6 +545,7 @@ class SesionConversacion:
                 turno_id=turno_id,
                 servicio_recuerdos=self._servicio_recuerdos,
                 servicio_notas_listas=self._servicio_notas_listas,
+                servicio_avisos=self._servicio_avisos,
             )
             try:
                 agotado = True

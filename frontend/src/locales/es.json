@@ -79,7 +79,9 @@
       "abrir_web": "Abrir web",
       "recuerdo": "Recuerdo",
       "notas": "Notas",
-      "listas": "Listas"
+      "listas": "Listas",
+      "temporizador": "Temporizador",
+      "recordatorio": "Recordatorio"
     },
     "status": {
       "en_curso": "En curso",
@@ -91,6 +93,15 @@
       "opened": "Se abrió en una pestaña nueva.",
       "blocked": "El navegador bloqueó la apertura automática. Usa este enlace:"
     }
+  },
+  "notices": {
+    "regionLabel": "Avisos vencidos",
+    "types": {
+      "temporizador": "Temporizador",
+      "recordatorio": "Recordatorio"
+    },
+    "dismiss": "Descartar",
+    "dismissLabel": "Descartar aviso «{{texto}}»"
   },
   "turns": {
     "listLabel": "Turnos de «{{titulo}}»",
@@ -132,13 +143,14 @@
       "memories": "Recuerdos",
       "conversations": "Conversaciones",
       "notes": "Notas",
-      "lists": "Listas"
+      "lists": "Listas",
+      "notices": "Avisos"
     },
     "export": "Exportar JSON",
     "exportError": "No se pudo exportar la Memoria.",
     "deleteAll": "Borrar toda la memoria",
     "deleteAllConfirm": "¿Borrar toda la Memoria de este Perfil?",
-    "deleteAllDetail": "Se borrarán todos los Recuerdos, Conversaciones, Notas y Listas. El Perfil se conservará y no se puede deshacer.",
+    "deleteAllDetail": "Se borrarán todos los Recuerdos, Conversaciones, Notas, Listas y Avisos. El Perfil se conservará y no se puede deshacer.",
     "deleteAllConfirmButton": "Sí, borrar todo",
     "deleteAllError": "No se pudo borrar la Memoria.",
     "memoriesListLabel": "Recuerdos del Perfil",
@@ -231,6 +243,32 @@
       "itemInputLabel": "Texto del elemento",
       "updateItemError": "No se pudo actualizar el elemento.",
       "deleteItemError": "No se pudo borrar el elemento."
+    },
+    "avises": {
+      "formTitle": "Nuevo Aviso",
+      "tipoLabel": "Tipo de Aviso",
+      "textoLabel": "Texto del Aviso",
+      "textoPlaceholder": "Por ejemplo, sacar la comida del horno",
+      "dueLabel": "Fecha y hora",
+      "create": "Crear Aviso",
+      "creating": "Creando…",
+      "createError": "No se pudo crear el Aviso.",
+      "pastError": "La fecha indicada ya ha pasado. Elige un momento futuro.",
+      "pendingTitle": "Pendientes",
+      "pendingListLabel": "Avisos pendientes",
+      "deliveredTitle": "Entregados",
+      "deliveredListLabel": "Avisos entregados",
+      "emptyPending": "No hay Avisos pendientes.",
+      "emptyDelivered": "Aún no hay Avisos entregados.",
+      "loading": "Cargando Avisos…",
+      "loadError": "No se pudieron cargar los Avisos.",
+      "dueLabelItem": "Vence: {{fecha}}",
+      "deliveredLabel": "Entregado: {{fecha}}",
+      "statusPending": "Pendiente",
+      "statusDelivered": "Entregado",
+      "cancel": "Cancelar Aviso",
+      "cancelLabel": "Cancelar {{tipo}} «{{texto}}»",
+      "cancelError": "No se pudo cancelar el Aviso."
     }
   },
   "provider": {

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 if TYPE_CHECKING:
+    from app.services.avisos import ServicioAvisos
     from app.services.memoria import ServicioRecuerdos
     from app.services.notas_listas import ServicioNotasListas
 
@@ -69,6 +70,7 @@ class ContextoHerramientas:
     turno_id: uuid.UUID | None = None
     servicio_recuerdos: ServicioRecuerdos | None = None
     servicio_notas_listas: ServicioNotasListas | None = None
+    servicio_avisos: ServicioAvisos | None = None
 
     def ahora(self) -> datetime:
         momento = self.reloj() if self.reloj is not None else datetime.now(UTC)
