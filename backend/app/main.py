@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import health, profile, provider
+from app.api import health, profile, provider, ws
 from app.config import Settings, get_settings
 from app.db import create_engine, create_sessionmaker
 from app.errors import ApiError
@@ -110,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router, prefix="/api")
     app.include_router(profile.router, prefix="/api")
     app.include_router(provider.router, prefix="/api")
+    app.include_router(ws.router)
 
     return app
 

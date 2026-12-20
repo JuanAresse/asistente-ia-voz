@@ -1,10 +1,11 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
 import i18n, { CLAVE_IDIOMA } from "./i18n";
 import type { ProveedorConfig, ProveedorDefaults } from "./lib/proveedor";
+import { FakeWebSocket } from "./test/fakeWebSocket";
 import {
   configGuardada,
   defaultsCliente,
@@ -73,6 +74,8 @@ beforeEach(async () => {
     persistencia: "pestana",
   });
   usePerfilStore.setState({ perfilId: null });
+  FakeWebSocket.instancias = [];
+  vi.stubGlobal("WebSocket", FakeWebSocket);
   await i18n.changeLanguage("es");
 });
 
@@ -131,6 +134,28 @@ describe("cockpit", () => {
     expect(screen.getByText("Idle")).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("en");
     expect(window.localStorage.getItem(CLAVE_IDIOMA)).toBe("en");
+  });
+
+  it("connects the voice session and shows a translated error when there is no microphone", async () => {
+    const { calls } = stubBackend({ defaults: { clave_origen: "servidor" } });
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    const botonHablar = screen.getByRole("button", { name: "Hablar" });
+    await waitFor(() => expect(botonHablar).toBeEnabled());
+
+    const socket = FakeWebSocket.instancias[0];
+    const init = JSON.parse(String(socket?.enviados[0])) as Record<string, unknown>;
+    expect(init.type).toBe("session.init");
+    expect(init.idioma).toBe("es");
+    expect(init.proveedor).toBeNull();
+
+    fireEvent.pointerDown(botonHablar);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se encontró ningún micrófono disponible.",
+    );
+    expect(screen.getByText("En espera")).toBeInTheDocument();
+    expect(calls.some((call) => call.url === "/api/profile")).toBe(true);
   });
 
   it("shows the server key notice and capabilities in settings without asking for a key", async () => {

@@ -38,6 +38,29 @@
     "open": "Settings",
     "title": "Provider & key"
   },
+  "voice": {
+    "connecting": "Connecting voice…",
+    "disconnected": "No voice connection to the server",
+    "errors": {
+      "permiso_microfono_denegado": "The microphone could not be used: grant permission in your browser and try again.",
+      "microfono_no_disponible": "No microphone was found.",
+      "sin_voz": "We couldn't understand the audio. Try again, closer to the microphone.",
+      "audio_demasiado_grande": "The recording is too long. Try a shorter turn.",
+      "clave_requerida": "Set up your provider and key in Settings.",
+      "error_desconocido": "Something went wrong during the turn. Please try again."
+    }
+  },
+  "talk": {
+    "button": "Talk",
+    "hint": "Hold the button or the space bar to talk.",
+    "holding": "Release to send…",
+    "cancel": "Stop"
+  },
+  "transcript": {
+    "region": "Conversation transcript",
+    "you": "You",
+    "vox": "Vox"
+  },
   "provider": {
     "onboardingTitle": "Connect your provider",
     "onboardingIntro": "Vox uses your own key to listen, think and speak. It is stored only in your browser and never on our server.",

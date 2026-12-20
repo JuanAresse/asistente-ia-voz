@@ -42,7 +42,22 @@ def _es_sin_saldo(exc: openai.RateLimitError) -> bool:
     return False
 
 
-def _capacidades(config: ProveedorConfig) -> CapacidadesProveedor:
+def codigo_error_proveedor(exc: Exception) -> CodigoErrorProveedor | None:
+    """Traduce una excepción del SDK de OpenAI a un código estable; None si no es suya."""
+    if isinstance(exc, openai.AuthenticationError):
+        return "clave_invalida"
+    if isinstance(exc, openai.RateLimitError):
+        return "sin_saldo" if _es_sin_saldo(exc) else "limite_velocidad"
+    if isinstance(exc, openai.APITimeoutError):
+        return "tiempo_agotado"
+    if isinstance(exc, openai.APIConnectionError):
+        return "proveedor_no_disponible"
+    if isinstance(exc, openai.APIStatusError):
+        return _codigo_desde_estado(exc.status_code)
+    return None
+
+
+def capacidades_de(config: ProveedorConfig) -> CapacidadesProveedor:
     if config.preset == "openai":
         return CapacidadesProveedor(
             chat=True,
@@ -77,16 +92,11 @@ async def validar_proveedor(
             messages=[{"role": "user", "content": "ping"}],
             max_tokens=1,
         )
-    except openai.AuthenticationError as exc:
-        raise ProveedorError("clave_invalida") from exc
-    except openai.RateLimitError as exc:
-        raise ProveedorError("sin_saldo" if _es_sin_saldo(exc) else "limite_velocidad") from exc
-    except openai.APITimeoutError as exc:
-        raise ProveedorError("tiempo_agotado") from exc
-    except openai.APIConnectionError as exc:
-        raise ProveedorError("proveedor_no_disponible") from exc
-    except openai.APIStatusError as exc:
-        raise ProveedorError(_codigo_desde_estado(exc.status_code)) from exc
+    except Exception as exc:
+        codigo = codigo_error_proveedor(exc)
+        if codigo is None:
+            raise
+        raise ProveedorError(codigo) from exc
     finally:
         await client.close()
-    return _capacidades(config)
+    return capacidades_de(config)

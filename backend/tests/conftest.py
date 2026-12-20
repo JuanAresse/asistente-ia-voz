@@ -1,4 +1,3 @@
-import os
 from collections.abc import AsyncIterator
 
 import pytest
@@ -8,8 +7,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.config import Settings
 from app.main import create_app
-
-DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql+asyncpg://vox:vox@localhost:5433/vox")
+from tests.helpers import DATABASE_URL
 
 
 @pytest.fixture

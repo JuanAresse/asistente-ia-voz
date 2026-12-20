@@ -38,6 +38,29 @@
     "open": "Ajustes",
     "title": "Proveedor y Clave"
   },
+  "voice": {
+    "connecting": "Conectando la voz…",
+    "disconnected": "Sin conexión de voz con el servidor",
+    "errors": {
+      "permiso_microfono_denegado": "No se pudo usar el micrófono: concede el permiso en tu navegador e inténtalo de nuevo.",
+      "microfono_no_disponible": "No se encontró ningún micrófono disponible.",
+      "sin_voz": "No se ha entendido el audio. Inténtalo de nuevo hablando más cerca del micrófono.",
+      "audio_demasiado_grande": "La grabación es demasiado larga. Prueba con un Turno más corto.",
+      "clave_requerida": "Configura tu Proveedor y tu Clave en Ajustes.",
+      "error_desconocido": "Algo salió mal durante el Turno. Inténtalo de nuevo."
+    }
+  },
+  "talk": {
+    "button": "Hablar",
+    "hint": "Mantén pulsado el botón o la barra espaciadora para hablar.",
+    "holding": "Suelta para enviar…",
+    "cancel": "Detener"
+  },
+  "transcript": {
+    "region": "Transcripción de la Conversación",
+    "you": "Tú",
+    "vox": "Vox"
+  },
   "provider": {
     "onboardingTitle": "Conecta tu Proveedor",
     "onboardingIntro": "Vox usa tu propia Clave para escuchar, pensar y hablar. Se guarda solo en tu navegador y nunca en nuestro servidor.",

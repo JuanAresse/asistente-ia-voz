@@ -21,6 +21,11 @@ build/
 .next/
 out/
 
+# Playwright
+frontend/playwright-report/
+frontend/test-results/
+frontend/blob-report/
+
 # Editor / SO
 .vscode/
 .idea/

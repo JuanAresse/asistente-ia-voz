@@ -24,7 +24,16 @@ export function Marca({ conEncabezado = false }: { conEncabezado?: boolean }) {
   );
 }
 
-export function Orbe({ etiqueta, className }: { etiqueta: string; className: string }) {
+export function Orbe({
+  etiqueta,
+  className,
+  nivel = 0,
+}: {
+  etiqueta: string;
+  className: string;
+  nivel?: number;
+}) {
+  const escala = nivel > 0 ? 1 + nivel * 0.16 : undefined;
   return (
     <div className={`relative ${className}`}>
       <div
@@ -32,10 +41,15 @@ export function Orbe({ etiqueta, className }: { etiqueta: string; className: str
         className="vox-halo absolute inset-0 rounded-full bg-cyan-400/25 blur-3xl"
       />
       <div
-        role="img"
-        aria-label={etiqueta}
-        className={`vox-orb relative h-full w-full rounded-full ${ORBE_GRADIENTE}`}
-      />
+        className="relative h-full w-full transition-transform duration-75 ease-out"
+        style={escala !== undefined ? { transform: `scale(${escala})` } : undefined}
+      >
+        <div
+          role="img"
+          aria-label={etiqueta}
+          className={`vox-orb h-full w-full rounded-full ${ORBE_GRADIENTE}`}
+        />
+      </div>
     </div>
   );
 }

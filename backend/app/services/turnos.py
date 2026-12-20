@@ -1,0 +1,293 @@
+"""Orquestación de Turnos: STT → LLM en streaming → TTS por frases, con persistencia."""
+
+import asyncio
+import base64
+import uuid
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, tzinfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.models import Conversacion, Turno
+from app.providers.openai_provider import ProveedorError
+from app.providers.runtime import ProveedorResuelto, sintetizar, stream_chat, transcribir
+
+Emitir = Callable[[dict[str, object]], Awaitable[None]]
+
+MAX_LONGITUD_FRASE = 140
+FIN_DE_FRASE = frozenset(".!?…\n")
+VENTANA_TURNOS = 12
+TITULO_POR_DEFECTO = {"es": "Nueva conversación", "en": "New conversation"}
+
+
+class TroceadorFrases:
+    """Acumula texto en streaming y lo corta en frases para sintetizar voz cuanto antes."""
+
+    def __init__(self, max_longitud: int = MAX_LONGITUD_FRASE) -> None:
+        self._buffer = ""
+        self._max_longitud = max_longitud
+
+    def _extraer(self) -> str | None:
+        if not self._buffer:
+            return None
+        for indice, caracter in enumerate(self._buffer):
+            if caracter in FIN_DE_FRASE and (
+                indice + 1 == len(self._buffer) or self._buffer[indice + 1].isspace()
+            ):
+                return self._buffer[: indice + 1]
+        if len(self._buffer) >= self._max_longitud:
+            corte = self._buffer.rfind(" ", 0, self._max_longitud)
+            if corte <= 0:
+                corte = self._max_longitud
+            return self._buffer[:corte]
+        return None
+
+    def agregar(self, texto: str) -> list[str]:
+        self._buffer += texto
+        frases: list[str] = []
+        while True:
+            frase = self._extraer()
+            if frase is None:
+                break
+            self._buffer = self._buffer[len(frase) :].lstrip()
+            limpia = frase.strip()
+            if limpia:
+                frases.append(limpia)
+        return frases
+
+    def vaciar(self) -> str | None:
+        resto = self._buffer.strip()
+        self._buffer = ""
+        return resto or None
+
+
+def _zona(zona_horaria: str) -> tzinfo:
+    try:
+        return ZoneInfo(zona_horaria)
+    except (ZoneInfoNotFoundError, ValueError):
+        return UTC
+
+
+def construir_system_prompt(
+    *, idioma: str, zona_horaria: str, ahora: datetime | None = None
+) -> str:
+    momento = (ahora or datetime.now(UTC)).astimezone(_zona(zona_horaria))
+    fecha = momento.strftime("%Y-%m-%d %H:%M")
+    if idioma == "en":
+        return (
+            "You are Vox, a friendly voice assistant. Reply in English, briefly and naturally, "
+            "as in a spoken conversation, without markdown or long lists. "
+            f"The user's current local date and time is {fecha} ({zona_horaria})."
+        )
+    return (
+        "Eres Vox, un asistente de voz cercano y claro. Responde en español, de forma breve y "
+        "natural, como en una conversación hablada, sin markdown ni listas largas. "
+        f"La fecha y hora local actual del Usuario es {fecha} ({zona_horaria})."
+    )
+
+
+def _evento_audio(turno_id: uuid.UUID, secuencia: int, audio: bytes) -> dict[str, object]:
+    return {
+        "type": "assistant.audio",
+        "turno_id": str(turno_id),
+        "seq": secuencia,
+        "mime": "audio/wav",
+        "audio_b64": base64.b64encode(audio).decode("ascii"),
+    }
+
+
+class SesionConversacion:
+    """Estado en memoria de una conexión de conversación y procesamiento de sus Turnos."""
+
+    def __init__(
+        self,
+        *,
+        sessionmaker: async_sessionmaker[AsyncSession],
+        perfil_id: uuid.UUID,
+        idioma: str,
+        zona_horaria: str,
+        proveedor: ProveedorResuelto,
+        conversacion_id: uuid.UUID | None = None,
+    ) -> None:
+        self._sessionmaker = sessionmaker
+        self.perfil_id = perfil_id
+        self.idioma = idioma
+        self.zona_horaria = zona_horaria
+        self.proveedor = proveedor
+        self.conversacion_id = conversacion_id
+
+    async def conversacion_disponible(self, conversacion_id: uuid.UUID) -> bool:
+        async with self._sessionmaker() as session:
+            conversacion = await session.get(Conversacion, conversacion_id)
+            return conversacion is not None and conversacion.perfil_id == self.perfil_id
+
+    async def asegurar_conversacion(self) -> uuid.UUID:
+        if self.conversacion_id is not None:
+            return self.conversacion_id
+        async with self._sessionmaker() as session:
+            conversacion = Conversacion(
+                id=uuid.uuid4(),
+                perfil_id=self.perfil_id,
+                titulo=TITULO_POR_DEFECTO.get(self.idioma, TITULO_POR_DEFECTO["es"]),
+                idioma=self.idioma,
+            )
+            session.add(conversacion)
+            await session.commit()
+            self.conversacion_id = conversacion.id
+            return conversacion.id
+
+    async def construir_mensajes(self, texto_usuario: str) -> list[dict[str, str]]:
+        mensajes: list[dict[str, str]] = [
+            {
+                "role": "system",
+                "content": construir_system_prompt(
+                    idioma=self.idioma, zona_horaria=self.zona_horaria
+                ),
+            }
+        ]
+        if self.conversacion_id is not None:
+            async with self._sessionmaker() as session:
+                resultado = await session.execute(
+                    select(Turno)
+                    .where(Turno.conversacion_id == self.conversacion_id)
+                    .order_by(Turno.orden.desc())
+                    .limit(VENTANA_TURNOS)
+                )
+                anteriores = list(reversed(resultado.scalars().all()))
+            for turno in anteriores:
+                if turno.texto_usuario:
+                    mensajes.append({"role": "user", "content": turno.texto_usuario})
+                if turno.texto_asistente:
+                    mensajes.append({"role": "assistant", "content": turno.texto_asistente})
+        mensajes.append({"role": "user", "content": texto_usuario})
+        return mensajes
+
+    async def _persistir_turno(
+        self,
+        *,
+        turno_id: uuid.UUID,
+        texto_usuario: str,
+        texto_asistente: str,
+        estado: str,
+    ) -> None:
+        if self.conversacion_id is None:
+            raise RuntimeError("No hay Conversación activa para persistir el Turno")
+        async with self._sessionmaker() as session:
+            conversacion = await session.get(Conversacion, self.conversacion_id)
+            if conversacion is None:
+                raise RuntimeError("La Conversación activa no existe")
+            maximo = await session.scalar(
+                select(func.coalesce(func.max(Turno.orden), 0)).where(
+                    Turno.conversacion_id == self.conversacion_id
+                )
+            )
+            orden = int(maximo or 0)
+            turno = Turno(
+                id=turno_id,
+                conversacion_id=self.conversacion_id,
+                orden=orden + 1,
+                texto_usuario=texto_usuario,
+                texto_asistente=texto_asistente,
+                estado=estado,
+                herramientas=[],
+            )
+            session.add(turno)
+            if orden == 0 and texto_usuario.strip():
+                conversacion.titulo = texto_usuario.strip()[:60]
+            conversacion.actualizada_en = datetime.now(UTC)
+            await session.commit()
+
+    async def _persistir_fallido(
+        self, turno_id: uuid.UUID, texto_usuario: str, texto_asistente: str
+    ) -> None:
+        await self._persistir_turno(
+            turno_id=turno_id,
+            texto_usuario=texto_usuario,
+            texto_asistente=texto_asistente,
+            estado="fallido",
+        )
+
+    async def procesar_audio(
+        self,
+        *,
+        turno_id: uuid.UUID,
+        audio: bytes,
+        mime: str,
+        emitir: Emitir,
+    ) -> None:
+        texto_usuario = ""
+        texto_asistente = ""
+        secuencia = 0
+        try:
+            try:
+                texto_usuario = await transcribir(
+                    self.proveedor, audio=audio, mime=mime, idioma=self.idioma
+                )
+            except ProveedorError as exc:
+                await self._persistir_fallido(turno_id, "", "")
+                await emitir({"type": "turn.failed", "turno_id": str(turno_id), "code": exc.code})
+                return
+            if not texto_usuario:
+                await self._persistir_fallido(turno_id, "", "")
+                await emitir({"type": "turn.failed", "turno_id": str(turno_id), "code": "sin_voz"})
+                return
+
+            await emitir(
+                {"type": "transcript.user", "turno_id": str(turno_id), "text": texto_usuario}
+            )
+            mensajes = await self.construir_mensajes(texto_usuario)
+            troceador = TroceadorFrases()
+            try:
+                async for delta in stream_chat(self.proveedor, mensajes):
+                    texto_asistente += delta
+                    await emitir(
+                        {"type": "assistant.delta", "turno_id": str(turno_id), "delta": delta}
+                    )
+                    for frase in troceador.agregar(delta):
+                        audio_frase = await sintetizar(
+                            self.proveedor, texto=frase, idioma=self.idioma
+                        )
+                        await emitir(_evento_audio(turno_id, secuencia, audio_frase))
+                        secuencia += 1
+                resto = troceador.vaciar()
+                if resto is not None:
+                    audio_resto = await sintetizar(self.proveedor, texto=resto, idioma=self.idioma)
+                    await emitir(_evento_audio(turno_id, secuencia, audio_resto))
+                    secuencia += 1
+            except ProveedorError as exc:
+                await self._persistir_fallido(turno_id, texto_usuario, texto_asistente)
+                await emitir({"type": "turn.failed", "turno_id": str(turno_id), "code": exc.code})
+                return
+
+            await self._persistir_turno(
+                turno_id=turno_id,
+                texto_usuario=texto_usuario,
+                texto_asistente=texto_asistente,
+                estado="completado",
+            )
+            await emitir(
+                {
+                    "type": "assistant.done",
+                    "turno_id": str(turno_id),
+                    "text": texto_asistente,
+                    "status": "completado",
+                }
+            )
+        except asyncio.CancelledError:
+            await self._persistir_turno(
+                turno_id=turno_id,
+                texto_usuario=texto_usuario,
+                texto_asistente=texto_asistente,
+                estado="interrumpido",
+            )
+            await emitir(
+                {
+                    "type": "assistant.done",
+                    "turno_id": str(turno_id),
+                    "text": texto_asistente,
+                    "status": "interrumpido",
+                }
+            )
+            raise

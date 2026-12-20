@@ -1,19 +1,117 @@
 """Proveedor falso: servidor HTTP local compatible con OpenAI para pruebas de la costura 1."""
 
+import io
 import json
+import math
+import re
+import struct
 import threading
 import time
+import wave
+from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+
+
+def _wav_de_prueba(frecuencia: float = 440.0, duracion: float = 0.15, tasa: int = 16000) -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as salida:
+        salida.setnchannels(1)
+        salida.setsampwidth(2)
+        salida.setframerate(tasa)
+        cuadros = b"".join(
+            struct.pack("<h", int(6000 * math.sin(2 * math.pi * frecuencia * i / tasa)))
+            for i in range(int(tasa * duracion))
+        )
+        salida.writeframes(cuadros)
+    return buffer.getvalue()
+
+
+@dataclass
+class ChatReply:
+    """Respuesta guionizada del chat: texto, retraso entre fragmentos y llamadas a herramientas."""
+
+    texto: str = "Hola, soy Vox."
+    retraso: float = 0.0
+    piezas: list[str] | None = None
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def fragmentos(self) -> list[str]:
+        if self.piezas is not None:
+            return self.piezas
+        if self.retraso <= 0:
+            return [self.texto] if self.texto else []
+        return re.findall(r"\S+\s*", self.texto)
+
+
+ERRORES_POR_MODO: dict[str, tuple[int, dict[str, Any]]] = {
+    "401": (
+        401,
+        {
+            "error": {
+                "message": "Incorrect API key provided",
+                "type": "invalid_request_error",
+                "code": "invalid_api_key",
+            }
+        },
+    ),
+    "402": (
+        402,
+        {
+            "error": {
+                "message": "Insufficient balance",
+                "type": "invalid_request_error",
+                "code": "insufficient_balance",
+            }
+        },
+    ),
+    "403": (
+        403,
+        {
+            "error": {
+                "message": "Forbidden",
+                "type": "invalid_request_error",
+                "code": "forbidden",
+            }
+        },
+    ),
+    "429": (
+        429,
+        {
+            "error": {
+                "message": "Rate limit reached",
+                "type": "rate_limit_error",
+                "code": "rate_limit_exceeded",
+            }
+        },
+    ),
+    "insufficient_quota": (
+        429,
+        {
+            "error": {
+                "message": "You exceeded your current quota",
+                "type": "insufficient_quota",
+                "code": "insufficient_quota",
+            }
+        },
+    ),
+    "500": (
+        500,
+        {"error": {"message": "Internal error", "type": "server_error", "code": "server_error"}},
+    ),
+}
 
 
 class FakeProvider:
     """Imita los endpoints de OpenAI que usa Vox y registra cada petición recibida."""
 
-    def __init__(self) -> None:
+    def __init__(self, port: int = 0) -> None:
         self.mode = "ok"
         self.delay_seconds = 0.0
         self.requests: list[dict[str, Any]] = []
+        self.transcriptions: list[str] = []
+        self.chat_replies: list[ChatReply] = []
+        self.speech_wav = _wav_de_prueba()
         self._lock = threading.Lock()
         fake = self
 
@@ -24,18 +122,9 @@ class FakeProvider:
             def do_POST(self) -> None:
                 length = int(self.headers.get("Content-Length", "0"))
                 raw = self.rfile.read(length) if length else b""
-                with fake._lock:
-                    fake.requests.append(
-                        {
-                            "method": "POST",
-                            "path": self.path,
-                            "headers": {key.lower(): value for key, value in self.headers.items()},
-                            "body": raw.decode("utf-8"),
-                        }
-                    )
-                fake._handle(self)
+                fake._handle(self, raw)
 
-        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
         self._thread.start()
 
@@ -53,7 +142,13 @@ class FakeProvider:
         self._server.server_close()
         self._thread.join(timeout=2)
 
-    def _send(self, handler: BaseHTTPRequestHandler, status: int, payload: dict[str, Any]) -> None:
+    def peticiones(self, ruta: str) -> list[dict[str, Any]]:
+        with self._lock:
+            return [peticion for peticion in self.requests if peticion["path"] == ruta]
+
+    def _send_json(
+        self, handler: BaseHTTPRequestHandler, status: int, payload: dict[str, Any]
+    ) -> None:
         data = json.dumps(payload).encode("utf-8")
         handler.send_response(status)
         handler.send_header("Content-Type", "application/json")
@@ -61,12 +156,58 @@ class FakeProvider:
         handler.end_headers()
         handler.wfile.write(data)
 
-    def _handle(self, handler: BaseHTTPRequestHandler) -> None:
+    def _send_bytes(
+        self, handler: BaseHTTPRequestHandler, status: int, data: bytes, content_type: str
+    ) -> None:
+        handler.send_response(status)
+        handler.send_header("Content-Type", content_type)
+        handler.send_header("Content-Length", str(len(data)))
+        handler.end_headers()
+        handler.wfile.write(data)
+
+    def _handle(self, handler: BaseHTTPRequestHandler, raw: bytes) -> None:
+        ruta = handler.path.split("?", 1)[0]
+        content_type = handler.headers.get("Content-Type") or ""
+        cuerpo_json: Any = None
+        if raw and "json" in content_type:
+            try:
+                cuerpo_json = json.loads(raw)
+            except json.JSONDecodeError:
+                cuerpo_json = None
+        with self._lock:
+            self.requests.append(
+                {
+                    "method": "POST",
+                    "path": ruta,
+                    "headers": {key.lower(): value for key, value in handler.headers.items()},
+                    "body": raw.decode("utf-8", errors="replace"),
+                    "json": cuerpo_json,
+                }
+            )
         if self.delay_seconds > 0:
             time.sleep(self.delay_seconds)
-        mode = self.mode
-        if mode == "ok":
-            self._send(
+        if self.mode in ERRORES_POR_MODO:
+            status, payload = ERRORES_POR_MODO[self.mode]
+            self._send_json(handler, status, payload)
+            return
+        if ruta == "/v1/chat/completions":
+            self._chat(handler, cuerpo_json if isinstance(cuerpo_json, dict) else {})
+            return
+        if ruta == "/v1/audio/transcriptions":
+            self._transcripcion(handler)
+            return
+        if ruta == "/v1/audio/speech":
+            self._speech(handler)
+            return
+        self._send_json(
+            handler,
+            404,
+            {"error": {"message": f"ruta desconocida: {ruta}", "type": "invalid_request_error"}},
+        )
+
+    def _chat(self, handler: BaseHTTPRequestHandler, body: dict[str, Any]) -> None:
+        if not body.get("stream"):
+            self._send_json(
                 handler,
                 200,
                 {
@@ -85,24 +226,42 @@ class FakeProvider:
                 },
             )
             return
-        if mode == "insufficient_quota":
-            self._send(
-                handler,
-                429,
-                {
-                    "error": {
-                        "message": "You exceeded your current quota",
-                        "type": "insufficient_quota",
-                        "code": "insufficient_quota",
-                    }
-                },
-            )
-            return
-        status_by_mode = {"401": 401, "402": 402, "403": 403, "429": 429, "500": 500}
-        status = status_by_mode.get(mode, 500)
-        error_type = "invalid_request_error" if status < 500 else "server_error"
-        self._send(
-            handler,
-            status,
-            {"error": {"message": f"fallo simulado ({mode})", "type": error_type, "code": mode}},
-        )
+        with self._lock:
+            reply = self.chat_replies.pop(0) if self.chat_replies else ChatReply()
+        handler.send_response(200)
+        handler.send_header("Content-Type", "text/event-stream")
+        handler.end_headers()
+        primero = True
+        for fragmento in reply.fragmentos():
+            if reply.retraso > 0:
+                time.sleep(reply.retraso)
+            delta: dict[str, Any] = {"content": fragmento}
+            if primero:
+                delta["role"] = "assistant"
+                primero = False
+            self._chunk(handler, delta, None)
+        finish_reason = "tool_calls" if reply.tool_calls else "stop"
+        self._chunk(handler, {}, finish_reason)
+        handler.wfile.write(b"data: [DONE]\n\n")
+        handler.wfile.flush()
+
+    def _chunk(
+        self, handler: BaseHTTPRequestHandler, delta: dict[str, Any], finish_reason: str | None
+    ) -> None:
+        data = {
+            "id": "chatcmpl-fake",
+            "object": "chat.completion.chunk",
+            "created": 0,
+            "model": "fake-model",
+            "choices": [{"index": 0, "delta": delta, "finish_reason": finish_reason}],
+        }
+        handler.wfile.write(f"data: {json.dumps(data)}\n\n".encode())
+        handler.wfile.flush()
+
+    def _transcripcion(self, handler: BaseHTTPRequestHandler) -> None:
+        with self._lock:
+            texto = self.transcriptions.pop(0) if self.transcriptions else ""
+        self._send_json(handler, 200, {"text": texto})
+
+    def _speech(self, handler: BaseHTTPRequestHandler) -> None:
+        self._send_bytes(handler, 200, self.speech_wav, "audio/wav")

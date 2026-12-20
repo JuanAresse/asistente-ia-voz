@@ -2,7 +2,7 @@
 
 **Vox** es un asistente de voz para navegador: escucha por el micrófono, piensa con un modelo de lenguaje, responde en voz alta y recuerda lo que importa. Es un proyecto de portafolio construido como sistema final, con arquitectura, pruebas, CI y decisiones documentadas.
 
-> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable** (stack local con Docker, CI, Perfil anónimo) y **02 — Proveedor y Clave (BYOK)**. Siguiente: 03 — Turno de voz en Pulsar para hablar.
+> Estado: en construcción por tickets. Completado: **01 — Fundación ejecutable**, **02 — Proveedor y Clave (BYOK)** y **03 — Turno de voz en Pulsar para hablar**. Siguiente: 04 — Manos libres, VAD e Interrupción.
 
 ## Stack
 
@@ -115,7 +115,17 @@ npm test
 npm run build
 ```
 
-En cada push y en cada pull request, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) ejecuta lint, tipos, pruebas, build del frontend y build de las imágenes Docker.
+### Pruebas E2E (Playwright)
+
+Las pruebas E2E usan Chromium con micrófono falso, el **Proveedor falso** (`python -m tests.fake_provider_server`, puerto 8787), el backend con `OPENAI_API_KEY=sk-e2e` y `OPENAI_BASE_URL=http://127.0.0.1:8787/v1`, y el frontend compilado con `npx vite preview --port 4173`. Con ese stack levantado y la base de datos migrada (y `CORS_ORIGINS=http://localhost:4173` en el backend):
+
+```bash
+cd frontend
+npx playwright install chromium   # solo la primera vez
+npm run test:e2e
+```
+
+En cada push y en cada pull request, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) ejecuta lint, tipos, pruebas unitarias y de integración, E2E, build del frontend y build de las imágenes Docker.
 
 ## Estructura del repositorio
 
