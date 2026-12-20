@@ -46,6 +46,7 @@ export type EventoConversacion =
   | { tipo: "pulsar_hablar" }
   | { tipo: "soltar_hablar" }
   | { tipo: "cancelar" }
+  | { tipo: "reiniciar_conversacion" }
   | { tipo: "turno_aceptado"; turnoId: string }
   | { tipo: "transcripcion_usuario"; texto: string }
   | { tipo: "delta_asistente"; delta: string }
@@ -77,6 +78,8 @@ export function reducir(
       return estado.fase === "escuchando" ? { ...estado, fase: "pensando" } : estado;
     case "cancelar":
       return estado.fase === "en_espera" ? estado : { ...ESTADO_INICIAL };
+    case "reiniciar_conversacion":
+      return ESTADO_INICIAL;
     case "turno_aceptado":
       return { ...estado, turnoId: evento.turnoId };
     case "transcripcion_usuario":

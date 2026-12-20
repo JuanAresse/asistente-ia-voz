@@ -695,7 +695,7 @@ export function useConversacion({
     conversacionIdRef.current = id;
     setConversacionId(id);
     setConexionNonce((actual) => actual + 1);
-    despachar({ tipo: "cancelar" });
+    despachar({ tipo: "reiniciar_conversacion" });
     setError(null);
   };
 

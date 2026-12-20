@@ -110,6 +110,18 @@ describe("reducir (máquina de estados de la Conversación)", () => {
     expect(reducir(pensando, { tipo: "cancelar" })).toEqual(ESTADO_INICIAL);
   });
 
+  it("switching conversations clears the displayed transcript and activity while idle", () => {
+    const anterior = {
+      ...ESTADO_INICIAL,
+      fase: "en_espera" as const,
+      transcripcionUsuario: "charla anterior",
+      textoAsistente: "respuesta anterior",
+      herramientas: [{ id: "call_1", nombre: "notas", estado: "ok" as const }],
+    };
+
+    expect(reducir(anterior, { tipo: "reiniciar_conversacion" })).toEqual(ESTADO_INICIAL);
+  });
+
   it("a failed turn returns to idle keeping what was shown", () => {
     const pensando = {
       ...ESTADO_INICIAL,
