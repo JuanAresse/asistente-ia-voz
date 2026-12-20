@@ -20,6 +20,7 @@
   "connection": {
     "connecting": "Connecting…",
     "connected": "Connected",
+    "reconnecting": "Reconnecting…",
     "error": "No connection to the server"
   },
   "language": {
@@ -53,12 +54,15 @@
   "voice": {
     "connecting": "Connecting voice…",
     "disconnected": "No voice connection to the server",
+    "reconnecting": "Connection lost. Reconnecting…",
+    "openSettings": "Open Settings",
     "errors": {
       "permiso_microfono_denegado": "The microphone could not be used: grant permission in your browser and try again.",
       "microfono_no_disponible": "No microphone was found.",
       "sin_voz": "We couldn't understand the audio. Try again, closer to the microphone.",
       "audio_demasiado_grande": "The recording is too long. Try a shorter turn.",
       "clave_requerida": "Set up your provider and key in Settings.",
+      "conexion_perdida": "The connection was lost during the turn. The turn was marked as failed.",
       "error_desconocido": "Something went wrong during the turn. Please try again."
     }
   },
@@ -344,7 +348,7 @@
     "errors": {
       "clave_invalida": "The key is not valid or has been revoked.",
       "sin_saldo": "The provider has no available balance.",
-      "limite_velocidad": "The provider is rate limiting requests. Wait a few seconds and try again.",
+      "limite_velocidad": "The rate limit was reached. Wait {{segundos}} seconds and try again.",
       "proveedor_no_disponible": "Could not reach the provider. Check the base URL and your connection.",
       "tiempo_agotado": "The provider took too long to respond. Try again.",
       "peticion_invalida": "The provider rejected the request. Check the model and base URL.",

@@ -1,30 +1,35 @@
 import asyncio
 import json
-import logging
+import time
 import uuid
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy.dialects.postgresql import insert
 
 from app.config import Settings
-from app.logging import LOGGER_NAME
+from app.logging import log_event
 from app.models import Perfil
 from app.providers.config import ProveedorConfig
 from app.providers.runtime import ProveedorResuelto, resolver_desde_cliente, resolver_desde_servidor
+from app.rate_limit import ip_desde_websocket
 from app.services.avisos import ConexionAvisos, HubAvisos, entregar_avisos_vencidos
 from app.services.memoria import ServicioRecuerdos
 from app.services.turnos import SesionConversacion
 from app.tools import crear_registro
 
 router = APIRouter()
-logger = logging.getLogger(LOGGER_NAME)
 
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
+MAX_TEXTO_BYTES = 16 * 1024
+_TAREAS_LIMPIEZA_WS: set[asyncio.Task[None]] = set()
 
 
 class SessionInit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     type: Literal["session.init"]
     perfil_id: uuid.UUID
     idioma: Literal["es", "en"] = "es"
@@ -32,15 +37,52 @@ class SessionInit(BaseModel):
     conversacion_id: uuid.UUID | None = None
     proveedor: ProveedorConfig | None = None
 
+    @field_validator("zona_horaria")
+    @classmethod
+    def _zona_iana_valida(cls, value: str) -> str:
+        limpia = value.strip()
+        if not limpia:
+            raise ValueError("La zona horaria no puede estar vacía")
+        try:
+            ZoneInfo(limpia)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError("La zona horaria debe ser una zona IANA válida") from exc
+        return limpia
+
 
 class UtteranceMeta(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     type: Literal["utterance"]
     mime: str = Field(default="audio/webm", max_length=64, pattern=r"^audio/[a-z0-9.+-]+$")
     modo: Literal["pulsar_para_hablar", "manos_libres"] = "pulsar_para_hablar"
+    duracion_ms: int | None = Field(default=None, ge=0, le=600_000)
+    id_local: str | None = Field(default=None, max_length=64)
 
 
-def _error(code: str, message: str = "") -> dict[str, object]:
-    return {"type": "error", "error": {"code": code, "message": message}}
+class CancelMeta(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["cancel"]
+    turno_id: uuid.UUID | None = None
+
+
+class PingMeta(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["ping"]
+
+
+def _error(
+    code: str,
+    message: str = "",
+    *,
+    retry_after: int | None = None,
+) -> dict[str, object]:
+    error: dict[str, object] = {"code": code, "message": message}
+    if retry_after is not None:
+        error["retry_after"] = retry_after
+    return {"type": "error", "error": error}
 
 
 def _resolver_proveedor(
@@ -57,12 +99,16 @@ def _resolver_proveedor(
 async def conversacion(websocket: WebSocket) -> None:
     settings: Settings = websocket.app.state.settings
     sessionmaker = websocket.app.state.sessionmaker
+    limiter = websocket.app.state.rate_limiter
+    conexion_id = uuid.uuid4().hex
+    inicio_conexion = time.perf_counter()
 
     origin = websocket.headers.get("origin")
-    if origin is not None and origin not in settings.cors_origins_list:
-        await websocket.close(code=1008)
-        return
-    await websocket.accept()
+    if origin is not None:
+        permitidos = {permitido.rstrip("/") for permitido in settings.cors_origins_list}
+        if origin.strip().rstrip("/") not in permitidos:
+            await websocket.close(code=1008)
+            return
 
     bloqueo_envio = asyncio.Lock()
 
@@ -70,25 +116,61 @@ async def conversacion(websocket: WebSocket) -> None:
         async with bloqueo_envio:
             await websocket.send_json(evento)
 
+    ip = ip_desde_websocket(websocket)
+    permitido, retry_after = limiter.permitir("ws", ip)
+    await websocket.accept()
+    if not permitido:
+        await emitir(
+            _error(
+                "limite_velocidad",
+                "Demasiadas conexiones desde tu IP; inténtalo más tarde",
+                retry_after=retry_after,
+            )
+        )
+        log_event(
+            "ws_rate_limited",
+            level="warning",
+            connection_id=conexion_id,
+            retry_after=retry_after,
+        )
+        await websocket.close(code=1008)
+        return
+
     tarea_activa: asyncio.Task[None] | None = None
     hub_avisos: HubAvisos = websocket.app.state.hub_avisos
     conexion_aviso: ConexionAvisos | None = None
+    sesion: SesionConversacion | None = None
+    perfil_id: uuid.UUID | None = None
 
-    async def cancelar_tarea_activa() -> None:
+    async def cancelar_tarea_activa(*, por_desconexion: bool = False) -> None:
         nonlocal tarea_activa
         if tarea_activa is not None and not tarea_activa.done():
+            if sesion is not None:
+                sesion.cancelacion_por_desconexion = por_desconexion
             tarea_activa.cancel()
             await asyncio.gather(tarea_activa, return_exceptions=True)
         tarea_activa = None
 
     try:
         try:
-            init = SessionInit.model_validate_json(await websocket.receive_text())
-        except (WebSocketDisconnect, ValidationError, ValueError):
+            primer_mensaje = await websocket.receive()
+        except WebSocketDisconnect:
+            return
+        if primer_mensaje["type"] == "websocket.disconnect":
+            return
+        texto_inicial = primer_mensaje.get("text")
+        if texto_inicial is None or len(texto_inicial.encode("utf-8")) > MAX_TEXTO_BYTES:
+            await emitir(_error("peticion_invalida", "Se esperaba session.init"))
+            await websocket.close(code=1008)
+            return
+        try:
+            init = SessionInit.model_validate_json(texto_inicial)
+        except (ValidationError, ValueError):
             await emitir(_error("peticion_invalida", "Se esperaba session.init"))
             await websocket.close(code=1008)
             return
 
+        perfil_id = init.perfil_id
         resuelto = _resolver_proveedor(init, settings)
         if resuelto is None:
             await emitir(_error("clave_requerida", "Configura tu Proveedor y Clave en la app"))
@@ -113,6 +195,7 @@ async def conversacion(websocket: WebSocket) -> None:
             umbral_similitud=settings.memory_similarity_threshold,
             top_k=settings.memory_top_k,
             presupuesto_tokens=settings.memory_context_token_budget,
+            timeout_seconds=settings.provider_timeout_seconds,
         )
         sesion = SesionConversacion(
             sessionmaker=sessionmaker,
@@ -126,6 +209,8 @@ async def conversacion(websocket: WebSocket) -> None:
                 busqueda_web_nativa=proveedor.capacidades.busqueda_web_nativa,
             ),
             servicio_recuerdos=servicio_recuerdos,
+            conexion_id=conexion_id,
+            timeout_seconds=settings.provider_timeout_seconds,
         )
         if init.conversacion_id is not None:
             if await sesion.conversacion_disponible(init.conversacion_id):
@@ -141,6 +226,14 @@ async def conversacion(websocket: WebSocket) -> None:
                 "capacidades": proveedor.capacidades.model_dump(),
                 "clave_origen": clave_origen,
             }
+        )
+        log_event(
+            "ws_session",
+            connection_id=conexion_id,
+            perfil_id=str(init.perfil_id),
+            idioma=init.idioma,
+            clave_origen=clave_origen,
+            busqueda_web_nativa=proveedor.capacidades.busqueda_web_nativa,
         )
 
         conexion_aviso = ConexionAvisos(
@@ -158,14 +251,12 @@ async def conversacion(websocket: WebSocket) -> None:
                 timeout_seconds=settings.provider_timeout_seconds,
             )
         except Exception as exc:
-            logger.warning(
-                json.dumps(
-                    {
-                        "event": "avisos_delivery_on_connect_failed",
-                        "perfil_id": str(init.perfil_id),
-                        "error_type": type(exc).__name__,
-                    }
-                )
+            log_event(
+                "avisos_delivery_on_connect_failed",
+                level="warning",
+                connection_id=conexion_id,
+                perfil_id=str(init.perfil_id),
+                error_type=type(exc).__name__,
             )
 
         metadatos_pendientes: UtteranceMeta | None = None
@@ -192,6 +283,24 @@ async def conversacion(websocket: WebSocket) -> None:
                         }
                     )
                     continue
+                turno_permitido, espera_turno = limiter.permitir("turn", ip)
+                if not turno_permitido:
+                    log_event(
+                        "turn_rate_limited",
+                        level="warning",
+                        connection_id=conexion_id,
+                        turno_id=str(turno_id),
+                        retry_after=espera_turno,
+                    )
+                    await emitir(
+                        {
+                            "type": "turn.failed",
+                            "turno_id": str(turno_id),
+                            "code": "limite_velocidad",
+                            "retry_after": espera_turno,
+                        }
+                    )
+                    continue
                 conversacion_id = await sesion.asegurar_conversacion()
                 await emitir(
                     {
@@ -210,12 +319,18 @@ async def conversacion(websocket: WebSocket) -> None:
             texto = mensaje.get("text")
             if texto is None:
                 continue
+            if len(texto.encode("utf-8")) > MAX_TEXTO_BYTES:
+                await emitir(_error("peticion_invalida", "Mensaje demasiado grande"))
+                continue
             try:
                 datos = json.loads(texto)
             except json.JSONDecodeError:
                 await emitir(_error("peticion_invalida", "JSON no válido"))
                 continue
-            tipo = datos.get("type") if isinstance(datos, dict) else None
+            if not isinstance(datos, dict):
+                await emitir(_error("peticion_invalida", "El mensaje debe ser un objeto JSON"))
+                continue
+            tipo = datos.get("type")
 
             if tipo == "utterance":
                 try:
@@ -226,15 +341,41 @@ async def conversacion(websocket: WebSocket) -> None:
                 await cancelar_tarea_activa()
                 metadatos_pendientes = meta
             elif tipo == "cancel":
+                try:
+                    CancelMeta.model_validate(datos)
+                except ValidationError:
+                    await emitir(_error("peticion_invalida", "Mensaje cancel no válido"))
+                    continue
                 await cancelar_tarea_activa()
                 metadatos_pendientes = None
             elif tipo == "ping":
+                try:
+                    PingMeta.model_validate(datos)
+                except ValidationError:
+                    await emitir(_error("peticion_invalida", "Mensaje ping no válido"))
+                    continue
                 await emitir({"type": "pong"})
             else:
                 await emitir(_error("peticion_invalida", "Tipo de mensaje desconocido"))
     except WebSocketDisconnect:
         pass
     finally:
-        if conexion_aviso is not None:
-            hub_avisos.desregistrar(conexion_aviso)
-        await cancelar_tarea_activa()
+
+        async def limpiar_conexion() -> None:
+            if conexion_aviso is not None:
+                hub_avisos.desregistrar(conexion_aviso)
+            await cancelar_tarea_activa(por_desconexion=True)
+            log_event(
+                "ws_close",
+                connection_id=conexion_id,
+                perfil_id=str(perfil_id) if perfil_id is not None else None,
+                duration_ms=round((time.perf_counter() - inicio_conexion) * 1000, 2),
+            )
+
+        tarea_limpieza = asyncio.create_task(limpiar_conexion())
+        _TAREAS_LIMPIEZA_WS.add(tarea_limpieza)
+        tarea_limpieza.add_done_callback(_TAREAS_LIMPIEZA_WS.discard)
+        try:
+            await asyncio.shield(tarea_limpieza)
+        except asyncio.CancelledError:
+            raise

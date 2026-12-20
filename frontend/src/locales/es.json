@@ -20,6 +20,7 @@
   "connection": {
     "connecting": "Conectando…",
     "connected": "Conectado",
+    "reconnecting": "Reconectando…",
     "error": "Sin conexión con el servidor"
   },
   "language": {
@@ -53,12 +54,15 @@
   "voice": {
     "connecting": "Conectando la voz…",
     "disconnected": "Sin conexión de voz con el servidor",
+    "reconnecting": "Conexión perdida. Reconectando…",
+    "openSettings": "Abrir Ajustes",
     "errors": {
       "permiso_microfono_denegado": "No se pudo usar el micrófono: concede el permiso en tu navegador e inténtalo de nuevo.",
       "microfono_no_disponible": "No se encontró ningún micrófono disponible.",
       "sin_voz": "No se ha entendido el audio. Inténtalo de nuevo hablando más cerca del micrófono.",
       "audio_demasiado_grande": "La grabación es demasiado larga. Prueba con un Turno más corto.",
       "clave_requerida": "Configura tu Proveedor y tu Clave en Ajustes.",
+      "conexion_perdida": "Se perdió la conexión durante el Turno. El Turno quedó marcado como fallido.",
       "error_desconocido": "Algo salió mal durante el Turno. Inténtalo de nuevo."
     }
   },
@@ -344,7 +348,7 @@
     "errors": {
       "clave_invalida": "La Clave no es válida o ha sido revocada.",
       "sin_saldo": "El Proveedor no tiene saldo disponible.",
-      "limite_velocidad": "El Proveedor está limitando las peticiones. Espera unos segundos e inténtalo de nuevo.",
+      "limite_velocidad": "Se ha alcanzado el límite de velocidad. Espera {{segundos}} segundos e inténtalo de nuevo.",
       "proveedor_no_disponible": "No se pudo conectar con el Proveedor. Revisa la URL base y tu conexión.",
       "tiempo_agotado": "El Proveedor tardó demasiado en responder. Inténtalo de nuevo.",
       "peticion_invalida": "El Proveedor rechazó la petición. Revisa el modelo y la URL base.",

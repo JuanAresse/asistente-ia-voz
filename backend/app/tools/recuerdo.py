@@ -1,14 +1,11 @@
 """Herramienta `recuerdo`: guardar u olvidar Recuerdos explícitos al momento."""
 
-import logging
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.logging import LOGGER_NAME
+from app.logging import log_event
 from app.tools.registro import ContextoHerramientas, Herramienta, ResultadoHerramienta
-
-logger = logging.getLogger(LOGGER_NAME)
 
 
 class ArgsRecuerdo(BaseModel):
@@ -60,7 +57,12 @@ async def _ejecutar(contexto: ContextoHerramientas, argumentos: Any) -> Resultad
             }
         )
     except Exception as exc:
-        logger.warning("Fallo inesperado en la Herramienta recuerdo: %s", type(exc).__name__)
+        log_event(
+            "tool_unexpected_error",
+            level="warning",
+            tool="recuerdo",
+            error_type=type(exc).__name__,
+        )
         return ResultadoHerramienta.fallo(
             "memoria_no_disponible", "No se pudo actualizar la Memoria"
         )

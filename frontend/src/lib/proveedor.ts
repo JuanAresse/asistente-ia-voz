@@ -1,4 +1,4 @@
-import { ApiError, leerCodigoError } from "./api";
+import { ApiError, leerErrorRespuesta } from "./api";
 import { urlApi } from "./config";
 
 export type PresetProveedor = "openai" | "custom";
@@ -140,7 +140,8 @@ async function pedirJson<T>(url: string, init?: RequestInit): Promise<T> {
     throw new ApiError("proveedor_no_disponible", "No se pudo conectar con el servidor");
   }
   if (!response.ok) {
-    throw new ApiError(await leerCodigoError(response), "La petición al servidor falló");
+    const detalle = await leerErrorRespuesta(response);
+    throw new ApiError(detalle.code, "La petición al servidor falló", detalle.retryAfter);
   }
   return (await response.json()) as T;
 }

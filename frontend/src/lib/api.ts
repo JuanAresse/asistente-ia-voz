@@ -8,23 +8,33 @@ export type Perfil = {
 
 export class ApiError extends Error {
   readonly code: string;
+  readonly retryAfter: number | null;
 
-  constructor(code: string, message: string) {
+  constructor(code: string, message: string, retryAfter: number | null = null) {
     super(message);
     this.name = "ApiError";
     this.code = code;
+    this.retryAfter = retryAfter;
   }
 }
 
-type ErrorBody = { error?: { code?: string; message?: string } };
+type ErrorBody = { error?: { code?: string; message?: string; retry_after?: number } };
 
-export async function leerCodigoError(response: Response): Promise<string> {
+export type DetalleError = { code: string; retryAfter: number | null };
+
+export async function leerErrorRespuesta(response: Response): Promise<DetalleError> {
   try {
     const body = (await response.json()) as ErrorBody;
-    return body.error?.code ?? "error_desconocido";
+    const retryAfter =
+      typeof body.error?.retry_after === "number" ? body.error.retry_after : null;
+    return { code: body.error?.code ?? "error_desconocido", retryAfter };
   } catch {
-    return "error_desconocido";
+    return { code: "error_desconocido", retryAfter: null };
   }
+}
+
+export async function leerCodigoError(response: Response): Promise<string> {
+  return (await leerErrorRespuesta(response)).code;
 }
 
 /** Petición JSON autenticada por el Perfil (cabecera X-Vox-Profile). */
@@ -46,7 +56,8 @@ export async function pedirConPerfil(
     throw new ApiError("proveedor_no_disponible", "No se pudo conectar con el servidor");
   }
   if (!response.ok) {
-    throw new ApiError(await leerCodigoError(response), mensajeError);
+    const detalle = await leerErrorRespuesta(response);
+    throw new ApiError(detalle.code, mensajeError, detalle.retryAfter);
   }
   return response;
 }

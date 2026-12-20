@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import logging
 import uuid
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
@@ -19,9 +18,7 @@ if TYPE_CHECKING:
 
 from pydantic import BaseModel, ValidationError
 
-from app.logging import LOGGER_NAME
-
-logger = logging.getLogger(LOGGER_NAME)
+from app.logging import log_event
 
 
 @dataclass(frozen=True)
@@ -180,8 +177,13 @@ class RegistroHerramientas:
             return ResultadoHerramienta.fallo("argumentos_invalidos", _mensaje_validacion(exc))
         try:
             return await herramienta.ejecutar(contexto, validos)
-        except Exception:
-            logger.exception("Fallo inesperado en la Herramienta %s", nombre)
+        except Exception as exc:
+            log_event(
+                "tool_unexpected_error",
+                level="error",
+                tool=nombre,
+                error_type=type(exc).__name__,
+            )
             return ResultadoHerramienta.fallo(
                 "error_interno", "La Herramienta falló de forma inesperada"
             )

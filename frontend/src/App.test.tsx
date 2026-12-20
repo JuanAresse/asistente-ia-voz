@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
 import i18n, { CLAVE_IDIOMA } from "./i18n";
+import es from "./locales/es.json";
 import type { ConversacionDetalle, ConversacionResumen } from "./lib/conversaciones";
 import { CLAVE_IDIOMA_CONVERSACION } from "./lib/idioma";
 import type { Recuerdo } from "./lib/memoria";
@@ -196,6 +197,7 @@ beforeEach(async () => {
     silencioCierreMs: SILENCIO_CIERRE_POR_DEFECTO_MS,
   });
   FakeWebSocket.instancias = [];
+  FakeWebSocket.fallarSiguienteConexion = false;
   vi.stubGlobal("WebSocket", FakeWebSocket);
   await i18n.changeLanguage("es");
 });
@@ -629,6 +631,70 @@ describe("cockpit", () => {
     expect(screen.queryByTestId("aviso-toast-aviso-toast-1")).not.toBeInTheDocument();
   });
 
+  it("shows translated provider errors and opens settings from an invalid key error", async () => {
+    stubBackend({ defaults: { clave_origen: "servidor" } });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+    const socket = FakeWebSocket.instancias[0];
+
+    for (const [codigo, retryAfter] of [
+      ["sin_saldo", null],
+      ["limite_velocidad", 12],
+      ["tiempo_agotado", null],
+      ["proveedor_no_disponible", null],
+      ["peticion_invalida", null],
+    ] as const) {
+      act(() => {
+        socket?.emitir({
+          type: "turn.failed",
+          turno_id: `turno-${codigo}`,
+          code: codigo,
+          ...(retryAfter !== null ? { retry_after: retryAfter } : {}),
+        });
+      });
+      const esperado =
+        codigo === "limite_velocidad"
+          ? es.provider.errors.limite_velocidad.replace("{{segundos}}", String(retryAfter))
+          : es.provider.errors[codigo as keyof typeof es.provider.errors];
+      expect(await screen.findByRole("alert")).toHaveTextContent(esperado);
+    }
+
+    act(() => {
+      socket?.emitir({
+        type: "turn.failed",
+        turno_id: "turno-clave",
+        code: "clave_invalida",
+      });
+    });
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(es.provider.errors.clave_invalida);
+    await user.click(within(alerta).getByRole("button", { name: "Abrir Ajustes" }));
+    expect(await screen.findByRole("dialog", { name: "Proveedor y Clave" })).toBeInTheDocument();
+  });
+
+  it("shows a visible reconnecting state and recovers the WebSocket automatically", async () => {
+    stubBackend({ defaults: { clave_origen: "servidor" } });
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+    const primerSocket = FakeWebSocket.instancias[0];
+
+    act(() => {
+      primerSocket?.simularCorte();
+    });
+
+    expect(await screen.findByTestId("connection-status")).toHaveTextContent("Reconectando…");
+    await waitFor(
+      () => {
+        expect(FakeWebSocket.instancias.length).toBeGreaterThanOrEqual(2);
+        expect(screen.getByTestId("connection-status")).toHaveTextContent("Conectado");
+      },
+      { timeout: 4000 },
+    );
+  });
+
   it("shows the server key notice and capabilities in settings without asking for a key", async () => {
     stubBackend({ defaults: { clave_origen: "servidor" } });
     const user = userEvent.setup();
@@ -713,6 +779,32 @@ describe("onboarding BYOK", () => {
       within(dialog).getByRole("heading", { name: "Capacidades de tu Proveedor" }),
     ).toBeInTheDocument();
     expect(within(dialog).getAllByText("Disponible")).toHaveLength(5);
+  });
+
+  it("shows the indicated wait when the provider rate limits validation", async () => {
+    stubBackend({
+      validate: () =>
+        jsonResponse(
+          {
+            error: {
+              code: "limite_velocidad",
+              message: "Espera 9 segundos",
+              retry_after: 9,
+            },
+          },
+          400,
+        ),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.type(await screen.findByLabelText("Clave"), "sk-limitada");
+    await user.click(screen.getByRole("button", { name: "Validar y continuar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Se ha alcanzado el límite de velocidad. Espera 9 segundos e inténtalo de nuevo.",
+    );
+    expect(screen.getByRole("heading", { name: "Conecta tu Proveedor" })).toBeInTheDocument();
   });
 
   it("shows a translated error and stays on onboarding when the key is invalid", async () => {

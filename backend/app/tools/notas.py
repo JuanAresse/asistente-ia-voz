@@ -2,18 +2,15 @@
 
 from __future__ import annotations
 
-import logging
 import uuid
 from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
 from app.domain.notas_listas import NotaNoEncontrada
-from app.logging import LOGGER_NAME
+from app.logging import log_event
 from app.models import Nota
 from app.tools.registro import ContextoHerramientas, Herramienta, ResultadoHerramienta
-
-logger = logging.getLogger(LOGGER_NAME)
 
 
 def _uuid_estricto(valor: object) -> uuid.UUID:
@@ -139,7 +136,12 @@ async def _ejecutar(contexto: ContextoHerramientas, argumentos: Any) -> Resultad
             "nota_no_encontrada", "No se encontró esa Nota en el Perfil"
         )
     except Exception as exc:
-        logger.warning("Fallo inesperado en la Herramienta notas: %s", type(exc).__name__)
+        log_event(
+            "tool_unexpected_error",
+            level="warning",
+            tool="notas",
+            error_type=type(exc).__name__,
+        )
         return ResultadoHerramienta.fallo("notas_no_disponibles", "No se pudieron usar las Notas")
 
 

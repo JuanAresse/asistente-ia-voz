@@ -58,5 +58,10 @@ async def provider_validate(config: ProveedorConfig, request: Request) -> Valida
             timeout_seconds=settings.provider_timeout_seconds,
         )
     except ProveedorError as exc:
-        raise ApiError(400, exc.code, MENSAJES_ERROR[exc.code]) from exc
+        mensaje = MENSAJES_ERROR[exc.code]
+        if exc.code == "limite_velocidad" and exc.retry_after is not None:
+            mensaje = (
+                f"El Proveedor limitó la velocidad de peticiones; espera {exc.retry_after} segundos"
+            )
+        raise ApiError(400, exc.code, mensaje, retry_after=exc.retry_after) from exc
     return ValidacionProveedorOut(valida=True, capacidades=capacidades)

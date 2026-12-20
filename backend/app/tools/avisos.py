@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import uuid
 from typing import Annotated, Any, Literal, cast
 
@@ -18,11 +17,9 @@ from app.domain.avisos import (
     calcular_due_at_recordatorio,
     calcular_due_at_temporizador,
 )
-from app.logging import LOGGER_NAME
+from app.logging import log_event
 from app.models import Aviso
 from app.tools.registro import ContextoHerramientas, Herramienta, ResultadoHerramienta
-
-logger = logging.getLogger(LOGGER_NAME)
 
 
 def _uuid_estricto(valor: object) -> uuid.UUID:
@@ -177,7 +174,13 @@ async def _listar_avisos(
     try:
         avisos = await servicio.listar_avisos(tipo=tipo, estado="pendiente")
     except Exception as exc:
-        logger.warning("Fallo inesperado listando Avisos: %s", type(exc).__name__)
+        log_event(
+            "tool_unexpected_error",
+            level="warning",
+            tool="avisos",
+            operation="listar",
+            error_type=type(exc).__name__,
+        )
         return ResultadoHerramienta.fallo(
             "avisos_no_disponibles", "No se pudieron listar los Avisos"
         )
@@ -219,7 +222,13 @@ async def _cancelar_aviso(
             "aviso_no_pendiente", "El Aviso ya no está pendiente y no se puede cancelar"
         )
     except Exception as exc:
-        logger.warning("Fallo inesperado cancelando Aviso: %s", type(exc).__name__)
+        log_event(
+            "tool_unexpected_error",
+            level="warning",
+            tool="avisos",
+            operation="cancelar",
+            error_type=type(exc).__name__,
+        )
         return ResultadoHerramienta.fallo("avisos_no_disponibles", "No se pudo cancelar el Aviso")
     return ResultadoHerramienta.exito(
         {
@@ -270,7 +279,13 @@ async def _ejecutar_temporizador(
     try:
         aviso = await servicio.crear_aviso(tipo="temporizador", texto=etiqueta, due_at=due_at)
     except Exception as exc:
-        logger.warning("Fallo inesperado creando Temporizador: %s", type(exc).__name__)
+        log_event(
+            "tool_unexpected_error",
+            level="warning",
+            tool="temporizador",
+            operation="crear",
+            error_type=type(exc).__name__,
+        )
         return ResultadoHerramienta.fallo(
             "avisos_no_disponibles", "No se pudo crear el Temporizador"
         )
@@ -328,7 +343,13 @@ async def _ejecutar_recordatorio(
     try:
         aviso = await servicio.crear_aviso(tipo="recordatorio", texto=args.texto, due_at=due_at)
     except Exception as exc:
-        logger.warning("Fallo inesperado creando Recordatorio: %s", type(exc).__name__)
+        log_event(
+            "tool_unexpected_error",
+            level="warning",
+            tool="recordatorio",
+            operation="crear",
+            error_type=type(exc).__name__,
+        )
         return ResultadoHerramienta.fallo(
             "avisos_no_disponibles", "No se pudo crear el Recordatorio"
         )

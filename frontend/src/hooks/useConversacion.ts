@@ -12,12 +12,13 @@ import { urlWebSocket } from "../lib/config";
 import { ESTADO_INICIAL, reducir, type EstadoConversacion } from "../lib/conversacion";
 import { abrirEnPestanaNueva, leerFuentesWeb } from "../lib/herramientas";
 import type { ProveedorConfig, ProveedorDefaults } from "../lib/proveedor";
+import { retrasoReconexion } from "../lib/reconexion";
 import { CONFIG_VAD_POR_DEFECTO, crearEstadoVad, evaluarVad } from "../lib/vad";
 import type { ModoConversacion } from "../store/preferencias";
 
-export type EstadoConexion = "conectando" | "lista" | "error";
+export type EstadoConexion = "conectando" | "lista" | "reconectando" | "error";
 
-export type ErrorConversacion = { codigo: string };
+export type ErrorConversacion = { codigo: string; retryAfter?: number | null };
 
 type Parametros = {
   perfilId: string | null;
@@ -116,9 +117,6 @@ export function useConversacion({
   const [nivel, setNivel] = useState(0);
   const [micSilenciado, setMicSilenciado] = useState(false);
   const [conversacionId, setConversacionId] = useState<string | null>(conversacionIdInicial);
-  const [conversacionSolicitada, setConversacionSolicitada] = useState<string | null>(
-    conversacionIdInicial,
-  );
   const [conexionNonce, setConexionNonce] = useState(0);
   const [revision, setRevision] = useState(0);
 
@@ -164,35 +162,66 @@ export function useConversacion({
       return;
     }
     let cerrado = false;
+    let socketActual: WebSocket | null = null;
+    let temporizadorReintento: number | null = null;
+    let intento = 0;
+
     const marcarConexion = (nuevo: EstadoConexion) => {
-      setConexionRegistrada({ clave: claveConexion, estado: nuevo });
+      if (!cerrado) {
+        setConexionRegistrada({ clave: claveConexion, estado: nuevo });
+      }
     };
 
-    let socket: WebSocket;
-    try {
-      socket = new WebSocket(urlWebSocket("/ws/conversation"));
-    } catch {
-      queueMicrotask(() => {
-        if (!cerrado) {
-          marcarConexion("error");
-        }
-      });
-      return;
-    }
-    socket.binaryType = "arraybuffer";
-    socketRef.current = socket;
-
-    const enviarJson = (mensaje: Record<string, unknown>) => {
-      if (socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify(mensaje));
+    const limpiarTemporizador = () => {
+      if (temporizadorReintento !== null) {
+        window.clearTimeout(temporizadorReintento);
+        temporizadorReintento = null;
       }
+    };
+
+    const cerrarSocket = (socket: WebSocket) => {
+      socket.onopen = null;
+      socket.onmessage = null;
+      socket.onerror = null;
+      socket.onclose = null;
+      if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
+        try {
+          socket.close();
+        } catch {
+          // El socket ya estaba cerrado.
+        }
+      }
+    };
+
+    let conectar = () => {};
+
+    const programarReconexion = () => {
+      if (cerrado || temporizadorReintento !== null) {
+        return;
+      }
+      const fase = estadoRef.current.fase;
+      if (fase === "pensando" || fase === "hablando") {
+        despachar({ tipo: "turno_fallido" });
+        setError({ codigo: "conexion_perdida" });
+      }
+      const retraso = retrasoReconexion(intento);
+      intento += 1;
+      marcarConexion("reconectando");
+      temporizadorReintento = window.setTimeout(() => {
+        temporizadorReintento = null;
+        if (!cerrado) {
+          conectar();
+        }
+      }, retraso);
     };
 
     const manejarMensaje = (mensaje: MensajeServidor) => {
       switch (mensaje.type) {
         case "session.ready":
+          intento = 0;
           setError(null);
           marcarConexion("lista");
+          setRevision((actual) => actual + 1);
           break;
         case "turn.accepted": {
           const turnoId = typeof mensaje.turno_id === "string" ? mensaje.turno_id : "";
@@ -299,15 +328,24 @@ export function useConversacion({
           despachar({ tipo: "turno_fallido" });
           setError({
             codigo: typeof mensaje.code === "string" ? mensaje.code : "error_desconocido",
+            retryAfter: typeof mensaje.retry_after === "number" ? mensaje.retry_after : null,
           });
           break;
         case "error": {
-          const datos = mensaje.error as { code?: string } | undefined;
+          const datos = mensaje.error as
+            | { code?: string; retry_after?: number }
+            | undefined;
           const codigo = datos?.code ?? "error_desconocido";
           if (codigo === "conversacion_no_encontrada") {
             conversacionIdRef.current = null;
           } else {
-            setError({ codigo });
+            const retryAfter =
+              typeof datos?.retry_after === "number"
+                ? datos.retry_after
+                : typeof mensaje.retry_after === "number"
+                  ? mensaje.retry_after
+                  : null;
+            setError({ codigo, retryAfter });
           }
           break;
         }
@@ -316,50 +354,90 @@ export function useConversacion({
       }
     };
 
-    socket.onopen = () => {
+    conectar = () => {
       if (cerrado) {
         return;
       }
-      enviarJson({
-        type: "session.init",
-        perfil_id: perfilId,
-        idioma,
-        zona_horaria: zonaHorariaLocal(),
-        conversacion_id: conversacionSolicitada,
-        proveedor: proveedorParaInit(defaults, config),
-      });
-    };
-    socket.onmessage = (evento) => {
-      if (typeof evento.data !== "string") {
-        return;
+      if (socketActual !== null) {
+        const anterior = socketActual;
+        socketActual = null;
+        cerrarSocket(anterior);
       }
-      let mensaje: MensajeServidor;
+      let socket: WebSocket;
       try {
-        mensaje = JSON.parse(evento.data) as MensajeServidor;
+        socket = new WebSocket(urlWebSocket("/ws/conversation"));
       } catch {
+        programarReconexion();
         return;
       }
-      manejarMensaje(mensaje);
+      socket.binaryType = "arraybuffer";
+      socketActual = socket;
+      socketRef.current = socket;
+
+      const enviarJson = (mensaje: Record<string, unknown>) => {
+        if (socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify(mensaje));
+        }
+      };
+
+      socket.onopen = () => {
+        if (cerrado || socket !== socketActual) {
+          return;
+        }
+        enviarJson({
+          type: "session.init",
+          perfil_id: perfilId,
+          idioma,
+          zona_horaria: zonaHorariaLocal(),
+          conversacion_id: conversacionIdRef.current,
+          proveedor: proveedorParaInit(defaults, config),
+        });
+      };
+      socket.onmessage = (evento) => {
+        if (cerrado || socket !== socketActual || typeof evento.data !== "string") {
+          return;
+        }
+        let mensaje: MensajeServidor;
+        try {
+          mensaje = JSON.parse(evento.data) as MensajeServidor;
+        } catch {
+          return;
+        }
+        manejarMensaje(mensaje);
+      };
+      socket.onerror = () => {
+        if (cerrado || socket !== socketActual) {
+          return;
+        }
+        programarReconexion();
+      };
+      socket.onclose = () => {
+        if (cerrado || socket !== socketActual) {
+          return;
+        }
+        if (socketRef.current === socket) {
+          socketRef.current = null;
+        }
+        socketActual = null;
+        programarReconexion();
+      };
     };
-    socket.onerror = () => {
-      if (!cerrado) {
-        marcarConexion("error");
-      }
-    };
-    socket.onclose = () => {
-      if (!cerrado) {
-        marcarConexion("error");
-      }
-    };
+
+    conectar();
 
     return () => {
       cerrado = true;
-      if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
-        socket.close();
+      limpiarTemporizador();
+      const socket = socketActual;
+      socketActual = null;
+      if (socket !== null) {
+        cerrarSocket(socket);
       }
-      socketRef.current = null;
+      if (socketRef.current === socket) {
+        socketRef.current = null;
+      }
     };
-  }, [claveConexion, perfilId, idioma, defaults, config, conversacionSolicitada]);
+  }, [claveConexion, perfilId, idioma, defaults, config]);
 
   useEffect(() => {
     return () => {
@@ -582,7 +660,6 @@ export function useConversacion({
     }
     conversacionIdRef.current = id;
     setConversacionId(id);
-    setConversacionSolicitada(id);
     setConexionNonce((actual) => actual + 1);
     despachar({ tipo: "cancelar" });
     setError(null);

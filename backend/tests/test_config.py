@@ -14,6 +14,9 @@ def test_settings_accept_valid_defaults() -> None:
     assert settings.memory_top_k == 8
     assert settings.memory_context_token_budget == 600
     assert settings.avisos_scheduler_interval_seconds == 0.25
+    assert settings.rate_limit_window_seconds == 60.0
+    assert settings.rate_limit_ws_connections == 60
+    assert settings.rate_limit_turns == 120
 
 
 def test_settings_validate_memory_limits() -> None:
@@ -29,6 +32,25 @@ def test_settings_validate_memory_limits() -> None:
         Settings(avisos_scheduler_interval_seconds=0)
     with pytest.raises(ValidationError):
         Settings(avisos_scheduler_interval_seconds=61)
+
+
+def test_settings_validate_rate_limits() -> None:
+    with pytest.raises(ValidationError):
+        Settings(rate_limit_window_seconds=0)
+    with pytest.raises(ValidationError):
+        Settings(rate_limit_window_seconds=3601)
+    with pytest.raises(ValidationError):
+        Settings(rate_limit_ws_connections=-1)
+    with pytest.raises(ValidationError):
+        Settings(rate_limit_turns=-1)
+    settings = Settings(
+        rate_limit_window_seconds=30,
+        rate_limit_ws_connections=0,
+        rate_limit_turns=5,
+    )
+    assert settings.rate_limit_window_seconds == 30
+    assert settings.rate_limit_ws_connections == 0
+    assert settings.rate_limit_turns == 5
 
 
 def test_settings_reject_an_unknown_log_level() -> None:

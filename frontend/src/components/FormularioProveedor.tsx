@@ -93,7 +93,10 @@ export function FormularioProveedor({
     configInicial?.capacidades_declaradas ?? DECLARACION_INICIAL,
   );
   const [persistencia, setPersistencia] = useState<PersistenciaProveedor>(persistenciaInicial);
-  const [errorCodigo, setErrorCodigo] = useState<CodigoMostrado | null>(null);
+  const [error, setError] = useState<{
+    codigo: CodigoMostrado;
+    retryAfter: number | null;
+  } | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   const cambiarModelo = (campo: keyof ModelosProveedor, valor: string) => {
@@ -110,7 +113,7 @@ export function FormularioProveedor({
 
   const enviar = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setErrorCodigo(null);
+    setError(null);
     setEnviando(true);
     const config = construirConfig({
       preset,
@@ -124,10 +127,15 @@ export function FormularioProveedor({
     try {
       const resultado = await validarProveedor(config);
       onGuardado(config, persistencia, resultado.capacidades);
-    } catch (error) {
-      setErrorCodigo(
-        error instanceof ApiError && esCodigoConocido(error.code) ? error.code : "error_desconocido",
-      );
+    } catch (fallo) {
+      const codigoMostrado: CodigoMostrado =
+        fallo instanceof ApiError && esCodigoConocido(fallo.code)
+          ? fallo.code
+          : "error_desconocido";
+      setError({
+        codigo: codigoMostrado,
+        retryAfter: fallo instanceof ApiError ? fallo.retryAfter : null,
+      });
     } finally {
       setEnviando(false);
     }
@@ -314,14 +322,17 @@ export function FormularioProveedor({
         </div>
       </fieldset>
 
-      {errorCodigo !== null && (
+      {error !== null && (
         <p
           role="alert"
           className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-sm text-rose-200"
         >
-          {errorCodigo === "error_desconocido"
-            ? t("provider.errors.error_desconocido")
-            : t(`provider.errors.${errorCodigo}`)}
+          {t(
+            error.codigo === "error_desconocido"
+              ? "provider.errors.error_desconocido"
+              : `provider.errors.${error.codigo}`,
+            { segundos: error.retryAfter ?? 5 },
+          )}
         </p>
       )}
 

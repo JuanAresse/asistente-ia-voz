@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-export type ConnectionState = "connecting" | "connected" | "error";
+export type ConnectionState = "connecting" | "connected" | "reconnecting" | "error";
 
 export function ConnectionBadge({ state }: { state: ConnectionState }) {
   const { t } = useTranslation();

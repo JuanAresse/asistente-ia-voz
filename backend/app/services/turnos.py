@@ -2,8 +2,9 @@
 
 import asyncio
 import base64
+import contextlib
 import json
-import logging
+import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -14,7 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.logging import LOGGER_NAME
+from app.logging import log_event
 from app.models import Conversacion, Turno
 from app.providers.openai_provider import ProveedorError
 from app.providers.runtime import (
@@ -30,8 +31,6 @@ from app.services.avisos import ServicioAvisos
 from app.services.memoria import ServicioRecuerdos
 from app.services.notas_listas import ServicioNotasListas
 from app.tools import ContextoHerramientas, RegistroHerramientas
-
-logger = logging.getLogger(LOGGER_NAME)
 
 _TAREAS_EXTRACCION: set[asyncio.Task[None]] = set()
 
@@ -138,6 +137,19 @@ def _evento_audio(turno_id: uuid.UUID, secuencia: int, audio: bytes) -> dict[str
     }
 
 
+def _evento_turn_failed(
+    turno_id: uuid.UUID, code: str, *, retry_after: int | None = None
+) -> dict[str, object]:
+    evento: dict[str, object] = {
+        "type": "turn.failed",
+        "turno_id": str(turno_id),
+        "code": code,
+    }
+    if retry_after is not None:
+        evento["retry_after"] = retry_after
+    return evento
+
+
 @dataclass
 class _EstadoTurno:
     texto_asistente: str = ""
@@ -161,6 +173,8 @@ class SesionConversacion:
         servicio_recuerdos: ServicioRecuerdos | None = None,
         servicio_notas_listas: ServicioNotasListas | None = None,
         servicio_avisos: ServicioAvisos | None = None,
+        conexion_id: str | None = None,
+        timeout_seconds: float = 60.0,
     ) -> None:
         self._sessionmaker = sessionmaker
         self.perfil_id = perfil_id
@@ -169,6 +183,9 @@ class SesionConversacion:
         self.proveedor = proveedor
         self.registro = registro
         self.conversacion_id = conversacion_id
+        self.conexion_id = conexion_id
+        self._timeout_seconds = timeout_seconds
+        self.cancelacion_por_desconexion = False
         self._servicio_recuerdos = servicio_recuerdos
         self._servicio_notas_listas = servicio_notas_listas or ServicioNotasListas(
             sessionmaker=sessionmaker,
@@ -232,6 +249,7 @@ class SesionConversacion:
                 {"role": "system", "content": instruccion},
                 {"role": "user", "content": "\n\n".join(partes)},
             ],
+            timeout_seconds=self._timeout_seconds,
         )
 
     async def _resumen_actualizado(self, recientes: list[Turno]) -> str | None:
@@ -266,8 +284,14 @@ class SesionConversacion:
             return conversacion.resumen
         try:
             resumen = await self._resumir(conversacion.resumen, pendientes)
-        except ProveedorError:
-            logger.warning("No se pudo actualizar el resumen rodante", exc_info=True)
+        except ProveedorError as exc:
+            log_event(
+                "summary_failed",
+                level="warning",
+                perfil_id=str(self.perfil_id),
+                conversacion_id=str(self.conversacion_id),
+                code=exc.code,
+            )
             return conversacion.resumen
         if not resumen:
             return conversacion.resumen
@@ -285,14 +309,11 @@ class SesionConversacion:
             try:
                 recuerdos = await self._servicio_recuerdos.recuperar(texto_usuario)
             except Exception as exc:
-                logger.warning(
-                    json.dumps(
-                        {
-                            "event": "memory_retrieval_failed",
-                            "perfil_id": str(self.perfil_id),
-                            "error_type": type(exc).__name__,
-                        }
-                    )
+                log_event(
+                    "memory_retrieval_failed",
+                    level="warning",
+                    perfil_id=str(self.perfil_id),
+                    error_type=type(exc).__name__,
                 )
                 recuerdos = []
             if recuerdos:
@@ -402,7 +423,10 @@ class SesionConversacion:
         texto = ""
         llamadas: list[LlamadaHerramienta] = []
         async for evento in stream_chat_eventos(
-            self.proveedor, mensajes, herramientas=herramientas
+            self.proveedor,
+            mensajes,
+            herramientas=herramientas,
+            timeout_seconds=self._timeout_seconds,
         ):
             if isinstance(evento, DeltaTexto):
                 texto += evento.texto
@@ -411,7 +435,12 @@ class SesionConversacion:
                     {"type": "assistant.delta", "turno_id": str(turno_id), "delta": evento.texto}
                 )
                 for frase in troceador.agregar(evento.texto):
-                    audio_frase = await sintetizar(self.proveedor, texto=frase, idioma=self.idioma)
+                    audio_frase = await sintetizar(
+                        self.proveedor,
+                        texto=frase,
+                        idioma=self.idioma,
+                        timeout_seconds=self._timeout_seconds,
+                    )
                     await emitir(_evento_audio(turno_id, estado.secuencia, audio_frase))
                     estado.secuencia += 1
             else:
@@ -472,16 +501,13 @@ class SesionConversacion:
         if resultado.fuentes:
             uso["fuentes"] = list(resultado.fuentes)
         estado.herramientas.append(uso)
-        logger.info(
-            json.dumps(
-                {
-                    "event": "tool",
-                    "turno_id": str(turno_id),
-                    "tool": llamada.nombre,
-                    "ok": resultado.ok,
-                    "error": resultado.error.code if resultado.error is not None else None,
-                }
-            )
+        log_event(
+            "tool",
+            connection_id=self.conexion_id,
+            turno_id=str(turno_id),
+            tool=llamada.nombre,
+            ok=resultado.ok,
+            error=resultado.error.code if resultado.error is not None else None,
         )
         return json.dumps(resultado.para_modelo(), ensure_ascii=False)
 
@@ -497,7 +523,12 @@ class SesionConversacion:
         estado.texto_asistente += texto
         await emitir({"type": "assistant.delta", "turno_id": str(turno_id), "delta": texto})
         for frase in troceador.agregar(texto):
-            audio_frase = await sintetizar(self.proveedor, texto=frase, idioma=self.idioma)
+            audio_frase = await sintetizar(
+                self.proveedor,
+                texto=frase,
+                idioma=self.idioma,
+                timeout_seconds=self._timeout_seconds,
+            )
             await emitir(_evento_audio(turno_id, estado.secuencia, audio_frase))
             estado.secuencia += 1
 
@@ -521,6 +552,39 @@ class SesionConversacion:
         _TAREAS_EXTRACCION.add(tarea)
         tarea.add_done_callback(_descartar_tarea)
 
+    def _registrar_turno(
+        self,
+        *,
+        turno_id: uuid.UUID,
+        estado: _EstadoTurno,
+        estado_turno: str,
+        inicio: float,
+        error_code: str | None = None,
+    ) -> None:
+        herramientas = [
+            {
+                "nombre": herramienta.get("nombre"),
+                "ok": bool(herramienta.get("ok")),
+                **(
+                    {"error": herramienta.get("error")}
+                    if herramienta.get("error") is not None
+                    else {}
+                ),
+            }
+            for herramienta in estado.herramientas
+        ]
+        log_event(
+            "turn",
+            connection_id=self.conexion_id,
+            turno_id=str(turno_id),
+            perfil_id=str(self.perfil_id),
+            conversacion_id=str(self.conversacion_id) if self.conversacion_id else None,
+            estado=estado_turno,
+            duration_ms=round((time.perf_counter() - inicio) * 1000, 2),
+            tools=herramientas,
+            error_code=error_code,
+        )
+
     async def procesar_audio(
         self,
         *,
@@ -531,18 +595,40 @@ class SesionConversacion:
     ) -> None:
         texto_usuario = ""
         estado = _EstadoTurno()
+        inicio = time.perf_counter()
+        persistido = False
         try:
             try:
                 texto_usuario = await transcribir(
-                    self.proveedor, audio=audio, mime=mime, idioma=self.idioma
+                    self.proveedor,
+                    audio=audio,
+                    mime=mime,
+                    idioma=self.idioma,
+                    timeout_seconds=self._timeout_seconds,
                 )
             except ProveedorError as exc:
                 await self._persistir_fallido(turno_id, "", "")
-                await emitir({"type": "turn.failed", "turno_id": str(turno_id), "code": exc.code})
+                persistido = True
+                await emitir(_evento_turn_failed(turno_id, exc.code, retry_after=exc.retry_after))
+                self._registrar_turno(
+                    turno_id=turno_id,
+                    estado=estado,
+                    estado_turno="fallido",
+                    inicio=inicio,
+                    error_code=exc.code,
+                )
                 return
             if not texto_usuario:
                 await self._persistir_fallido(turno_id, "", "")
-                await emitir({"type": "turn.failed", "turno_id": str(turno_id), "code": "sin_voz"})
+                persistido = True
+                await emitir(_evento_turn_failed(turno_id, "sin_voz"))
+                self._registrar_turno(
+                    turno_id=turno_id,
+                    estado=estado,
+                    estado_turno="fallido",
+                    inicio=inicio,
+                    error_code="sin_voz",
+                )
                 return
 
             await emitir(
@@ -608,14 +694,12 @@ class SesionConversacion:
                             }
                         )
                 if agotado:
-                    logger.warning(
-                        json.dumps(
-                            {
-                                "event": "tool_limit_reached",
-                                "turno_id": str(turno_id),
-                                "max_iterations": MAX_ITERACIONES_HERRAMIENTAS,
-                            }
-                        )
+                    log_event(
+                        "tool_limit_reached",
+                        level="warning",
+                        connection_id=self.conexion_id,
+                        turno_id=str(turno_id),
+                        max_iterations=MAX_ITERACIONES_HERRAMIENTAS,
                     )
                     await self._paso_chat(
                         turno_id=turno_id,
@@ -634,14 +718,27 @@ class SesionConversacion:
                         )
                 resto = troceador.vaciar()
                 if resto is not None:
-                    audio_resto = await sintetizar(self.proveedor, texto=resto, idioma=self.idioma)
+                    audio_resto = await sintetizar(
+                        self.proveedor,
+                        texto=resto,
+                        idioma=self.idioma,
+                        timeout_seconds=self._timeout_seconds,
+                    )
                     await emitir(_evento_audio(turno_id, estado.secuencia, audio_resto))
                     estado.secuencia += 1
             except ProveedorError as exc:
                 await self._persistir_fallido(
                     turno_id, texto_usuario, estado.texto_asistente, estado.herramientas
                 )
-                await emitir({"type": "turn.failed", "turno_id": str(turno_id), "code": exc.code})
+                persistido = True
+                await emitir(_evento_turn_failed(turno_id, exc.code, retry_after=exc.retry_after))
+                self._registrar_turno(
+                    turno_id=turno_id,
+                    estado=estado,
+                    estado_turno="fallido",
+                    inicio=inicio,
+                    error_code=exc.code,
+                )
                 return
 
             await self._persistir_turno(
@@ -650,6 +747,13 @@ class SesionConversacion:
                 texto_asistente=estado.texto_asistente,
                 estado="completado",
                 herramientas=estado.herramientas,
+            )
+            persistido = True
+            self._registrar_turno(
+                turno_id=turno_id,
+                estado=estado,
+                estado_turno="completado",
+                inicio=inicio,
             )
             await emitir(
                 {
@@ -665,24 +769,71 @@ class SesionConversacion:
                 texto_asistente=estado.texto_asistente,
             )
         except asyncio.CancelledError:
-            await self._persistir_turno(
-                turno_id=turno_id,
-                texto_usuario=texto_usuario,
-                texto_asistente=estado.texto_asistente,
-                estado="interrumpido",
-                herramientas=estado.herramientas,
-            )
-            await emitir(
-                {
-                    "type": "assistant.done",
-                    "turno_id": str(turno_id),
-                    "text": estado.texto_asistente,
-                    "status": "interrumpido",
-                }
-            )
-            self._programar_extraccion(
-                turno_id=turno_id,
-                texto_usuario=texto_usuario,
-                texto_asistente=estado.texto_asistente,
-            )
+            if not persistido:
+                estado_cancelado = "fallido" if self.cancelacion_por_desconexion else "interrumpido"
+                await self._persistir_turno(
+                    turno_id=turno_id,
+                    texto_usuario=texto_usuario,
+                    texto_asistente=estado.texto_asistente,
+                    estado=estado_cancelado,
+                    herramientas=estado.herramientas,
+                )
+                persistido = True
+                self._registrar_turno(
+                    turno_id=turno_id,
+                    estado=estado,
+                    estado_turno=estado_cancelado,
+                    inicio=inicio,
+                    error_code="conexion_perdida" if self.cancelacion_por_desconexion else None,
+                )
+                if not self.cancelacion_por_desconexion:
+                    with contextlib.suppress(Exception):
+                        await emitir(
+                            {
+                                "type": "assistant.done",
+                                "turno_id": str(turno_id),
+                                "text": estado.texto_asistente,
+                                "status": "interrumpido",
+                            }
+                        )
+                    self._programar_extraccion(
+                        turno_id=turno_id,
+                        texto_usuario=texto_usuario,
+                        texto_asistente=estado.texto_asistente,
+                    )
             raise
+        except Exception as exc:
+            log_event(
+                "turn_unexpected_error",
+                level="error",
+                connection_id=self.conexion_id,
+                turno_id=str(turno_id),
+                perfil_id=str(self.perfil_id),
+                error_type=type(exc).__name__,
+                error_code="error_interno",
+            )
+            if persistido:
+                return
+            try:
+                await self._persistir_fallido(
+                    turno_id, texto_usuario, estado.texto_asistente, estado.herramientas
+                )
+                persistido = True
+            except Exception as persist_exc:
+                log_event(
+                    "turn_persist_failed",
+                    level="error",
+                    connection_id=self.conexion_id,
+                    turno_id=str(turno_id),
+                    error_type=type(persist_exc).__name__,
+                )
+                return
+            self._registrar_turno(
+                turno_id=turno_id,
+                estado=estado,
+                estado_turno="fallido",
+                inicio=inicio,
+                error_code="error_interno",
+            )
+            with contextlib.suppress(Exception):
+                await emitir(_evento_turn_failed(turno_id, "error_desconocido"))

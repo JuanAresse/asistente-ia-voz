@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -21,7 +20,7 @@ from app.domain.recuerdos import (
     planificar_operacion,
     seleccionar_por_presupuesto,
 )
-from app.logging import LOGGER_NAME
+from app.logging import log_event
 from app.models import Recuerdo
 from app.providers.openai_provider import ProveedorError
 from app.providers.runtime import (
@@ -29,8 +28,6 @@ from app.providers.runtime import (
     completar_chat_estructurado,
     crear_embeddings,
 )
-
-logger = logging.getLogger(LOGGER_NAME)
 
 ESQUEMA_EXTRACCION: dict[str, Any] = {
     "type": "object",
@@ -283,6 +280,7 @@ class ServicioRecuerdos:
         umbral_similitud: float,
         top_k: int,
         presupuesto_tokens: int,
+        timeout_seconds: float = 60.0,
     ) -> None:
         self._sessionmaker = sessionmaker
         self._perfil_id = perfil_id
@@ -290,6 +288,7 @@ class ServicioRecuerdos:
         self._umbral = umbral_similitud
         self._top_k = top_k
         self._presupuesto_tokens = presupuesto_tokens
+        self._timeout_seconds = timeout_seconds
 
     async def _embeber_textos(self, textos: list[str]) -> list[list[float]] | None:
         if not textos:
@@ -297,28 +296,24 @@ class ServicioRecuerdos:
         if not self._proveedor.capacidades.embeddings:
             return None
         try:
-            vectores = await crear_embeddings(self._proveedor, textos)
+            vectores = await crear_embeddings(
+                self._proveedor, textos, timeout_seconds=self._timeout_seconds
+            )
         except Exception as exc:
             codigo = exc.code if isinstance(exc, ProveedorError) else None
-            logger.warning(
-                json.dumps(
-                    {
-                        "event": "memory_embedding_failed",
-                        "perfil_id": str(self._perfil_id),
-                        "error_type": type(exc).__name__,
-                        "code": codigo,
-                    }
-                )
+            log_event(
+                "memory_embedding_failed",
+                level="warning",
+                perfil_id=str(self._perfil_id),
+                error_type=type(exc).__name__,
+                code=codigo,
             )
             return None
         if len(vectores) != len(textos):
-            logger.warning(
-                json.dumps(
-                    {
-                        "event": "memory_embedding_invalid",
-                        "perfil_id": str(self._perfil_id),
-                    }
-                )
+            log_event(
+                "memory_embedding_invalid",
+                level="warning",
+                perfil_id=str(self._perfil_id),
             )
             return None
         return vectores
@@ -559,22 +554,20 @@ class ServicioRecuerdos:
                 mensajes,
                 nombre_esquema="extraccion_recuerdos",
                 esquema=ESQUEMA_EXTRACCION,
+                timeout_seconds=self._timeout_seconds,
             )
             operaciones = parsear_operaciones(bruto)
             if operaciones:
                 await self._aplicar_operaciones(operaciones, origen_turno_id=turno_id)
         except Exception as exc:
             codigo = exc.code if isinstance(exc, ProveedorError) else None
-            logger.warning(
-                json.dumps(
-                    {
-                        "event": "memory_extraction_failed",
-                        "perfil_id": str(self._perfil_id),
-                        "turno_id": str(turno_id),
-                        "error_type": type(exc).__name__,
-                        "code": codigo,
-                    }
-                )
+            log_event(
+                "memory_extraction_failed",
+                level="warning",
+                perfil_id=str(self._perfil_id),
+                turno_id=str(turno_id),
+                error_type=type(exc).__name__,
+                code=codigo,
             )
 
     async def recuperar(self, consulta: str) -> list[Recuerdo]:
@@ -621,14 +614,11 @@ class ServicioRecuerdos:
                 if combinados:
                     return combinados
             except Exception as exc:
-                logger.warning(
-                    json.dumps(
-                        {
-                            "event": "memory_retrieval_failed",
-                            "perfil_id": str(self._perfil_id),
-                            "error_type": type(exc).__name__,
-                        }
-                    )
+                log_event(
+                    "memory_retrieval_failed",
+                    level="warning",
+                    perfil_id=str(self._perfil_id),
+                    error_type=type(exc).__name__,
                 )
         async with self._sessionmaker() as session:
             filas = await self._cargar_filas(session)

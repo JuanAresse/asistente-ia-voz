@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import json
-import logging
 import uuid
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
@@ -21,11 +19,9 @@ from app.domain.avisos import (
     formatear_anuncio_aviso,
     limpiar_texto,
 )
-from app.logging import LOGGER_NAME
+from app.logging import log_event
 from app.models import Aviso
 from app.providers.runtime import ProveedorResuelto, sintetizar
-
-logger = logging.getLogger(LOGGER_NAME)
 
 Emitir = Callable[[dict[str, object]], Awaitable[None]]
 
@@ -203,14 +199,11 @@ async def construir_evento_aviso(
             timeout_seconds=timeout_seconds,
         )
     except Exception as exc:
-        logger.warning(
-            json.dumps(
-                {
-                    "event": "aviso_tts_failed",
-                    "aviso_id": str(aviso.id),
-                    "error_type": type(exc).__name__,
-                }
-            )
+        log_event(
+            "aviso_tts_failed",
+            level="warning",
+            aviso_id=str(aviso.id),
+            error_type=type(exc).__name__,
         )
         return evento
     if audio:
@@ -242,14 +235,11 @@ async def entregar_avisos_vencidos(
             try:
                 await conexion.emitir(evento)
             except Exception as exc:
-                logger.warning(
-                    json.dumps(
-                        {
-                            "event": "aviso_emit_failed",
-                            "aviso_id": str(aviso.id),
-                            "error_type": type(exc).__name__,
-                        }
-                    )
+                log_event(
+                    "aviso_emit_failed",
+                    level="warning",
+                    aviso_id=str(aviso.id),
+                    error_type=type(exc).__name__,
                 )
     return avisos
 
@@ -295,13 +285,10 @@ class PlanificadorAvisos:
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
-                logger.warning(
-                    json.dumps(
-                        {
-                            "event": "avisos_scheduler_failed",
-                            "error_type": type(exc).__name__,
-                        }
-                    )
+                log_event(
+                    "avisos_scheduler_failed",
+                    level="warning",
+                    error_type=type(exc).__name__,
                 )
             await asyncio.sleep(self._intervalo)
 

@@ -55,6 +55,7 @@ const CLAVES_ERROR_VOZ: Record<string, string> = {
   sin_voz: "voice.errors.sin_voz",
   audio_demasiado_grande: "voice.errors.audio_demasiado_grande",
   clave_requerida: "voice.errors.clave_requerida",
+  conexion_perdida: "voice.errors.conexion_perdida",
   error_desconocido: "voice.errors.error_desconocido",
 };
 
@@ -263,11 +264,15 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
     };
   });
 
-  const connection: ConnectionState = perfilQuery.isSuccess
-    ? "connected"
-    : perfilQuery.isError
-      ? "error"
-      : "connecting";
+  const connection: ConnectionState = perfilQuery.isError
+    ? "error"
+    : conexion === "reconectando"
+      ? "reconnecting"
+      : conexion === "error"
+        ? "error"
+        : perfilQuery.isSuccess && conexion === "lista"
+          ? "connected"
+          : "connecting";
 
   const efectivo = proveedorEfectivo(defaults, config);
   const resumenProveedor = `${t(
@@ -292,7 +297,9 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
   });
 
   let textoAyuda: string;
-  if (conexion === "conectando") {
+  if (conexion === "reconectando") {
+    textoAyuda = t("voice.reconnecting");
+  } else if (conexion === "conectando") {
     textoAyuda = t("voice.connecting");
   } else if (conexion === "error") {
     textoAyuda = t("voice.disconnected");
@@ -504,12 +511,21 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
         )}
 
         {error !== null && (
-          <p
+          <div
             role="alert"
-            className="max-w-xl rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm text-rose-200"
+            className="flex max-w-xl flex-col items-center gap-2 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm text-rose-200"
           >
-            {t(claveDeError(error.codigo))}
-          </p>
+            <p>{t(claveDeError(error.codigo), { segundos: error.retryAfter ?? 5 })}</p>
+            {(error.codigo === "clave_invalida" || error.codigo === "clave_requerida") && (
+              <button
+                type="button"
+                onClick={() => setAjustesAbiertos(true)}
+                className="rounded-full border border-rose-300/40 px-3 py-1 text-xs font-medium text-rose-100 transition-colors hover:bg-rose-300/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-200"
+              >
+                {t("voice.openSettings")}
+              </button>
+            )}
+          </div>
         )}
 
         <div className="mt-1 flex w-full flex-col items-center gap-3">

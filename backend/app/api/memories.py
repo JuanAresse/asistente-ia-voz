@@ -1,17 +1,15 @@
-import json
-import logging
 import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Request, Response
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 
 from app.api.deps import PerfilIdDep, SessionDep
 from app.config import Settings
 from app.domain.recuerdos import es_critico, limpiar_contenido, normalizar_contenido
 from app.errors import ApiError
-from app.logging import LOGGER_NAME
+from app.logging import log_event
 from app.models import Recuerdo
 from app.providers.config import ProveedorConfig
 from app.providers.runtime import (
@@ -22,12 +20,12 @@ from app.providers.runtime import (
 )
 from app.schemas import RecuerdoOut
 
-logger = logging.getLogger(LOGGER_NAME)
-
 router = APIRouter(tags=["recuerdos"])
 
 
 class RecuerdoUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     contenido: str = Field(min_length=1, max_length=2000)
     critico: bool | None = None
     proveedor: ProveedorConfig | None = None
@@ -103,14 +101,11 @@ async def update_memory(
         try:
             vectores = await crear_embeddings(proveedor, [limpio])
         except Exception as exc:
-            logger.warning(
-                json.dumps(
-                    {
-                        "event": "memory_embedding_failed",
-                        "perfil_id": str(perfil_id),
-                        "error_type": type(exc).__name__,
-                    }
-                )
+            log_event(
+                "memory_embedding_failed",
+                level="warning",
+                perfil_id=str(perfil_id),
+                error_type=type(exc).__name__,
             )
             if cambio_contenido:
                 recuerdo.embedding = None

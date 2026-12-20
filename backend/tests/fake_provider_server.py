@@ -65,6 +65,12 @@ class E2EProvider(FakeProvider):
             return
         with self._lock:
             self.mode = str(datos.get("mode", "ok"))
+            modos_por_ruta = datos.get("mode_por_ruta", {})
+            self.mode_por_ruta = (
+                {str(ruta): str(modo) for ruta, modo in modos_por_ruta.items()}
+                if isinstance(modos_por_ruta, dict)
+                else {}
+            )
             self.delay_seconds = float(datos.get("delay_seconds", 0.0))
             self.speech_delay_seconds = float(datos.get("speech_delay_seconds", 0.0))
             self.transcriptions = [str(texto) for texto in datos.get("transcriptions", [])]

@@ -1,13 +1,9 @@
-import logging
-
 from fastapi import APIRouter, Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.errors import ApiError
-from app.logging import LOGGER_NAME
-
-logger = logging.getLogger(LOGGER_NAME)
+from app.logging import log_event
 
 router = APIRouter(tags=["salud"])
 
@@ -25,6 +21,11 @@ async def ready(request: Request) -> dict[str, str]:
         async with engine.connect() as connection:
             await connection.execute(text("SELECT 1"))
     except Exception as exc:
-        logger.warning("database is not ready", exc_info=True)
+        log_event(
+            "ready_failed",
+            level="warning",
+            error_type=type(exc).__name__,
+            error_code="base_de_datos_no_disponible",
+        )
         raise ApiError(503, "base_de_datos_no_disponible", "La base de datos no responde") from exc
     return {"status": "ready"}

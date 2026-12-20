@@ -1,6 +1,7 @@
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
 PresetProveedor = Literal["openai", "custom"]
 ClaveOrigen = Literal["cliente", "servidor"]
@@ -18,22 +19,47 @@ def normalizar_base_url(valor: str) -> str:
     limpio = valor.strip().rstrip("/")
     if not limpio.startswith(("http://", "https://")):
         raise ValueError("La URL base debe empezar por http:// o https://")
+    if any(caracter.isspace() for caracter in limpio):
+        raise ValueError("La URL base no puede contener espacios")
+    partes = urlsplit(limpio)
+    if partes.scheme not in {"http", "https"} or not partes.netloc:
+        raise ValueError("La URL base debe incluir esquema y host")
     return limpio
 
 
-class ModelosProveedor(BaseModel):
+class _ModeloEstricto(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ModelosProveedor(_ModeloEstricto):
     chat: str = Field(min_length=1, max_length=120)
     stt: str = Field(min_length=1, max_length=120)
     tts: str = Field(min_length=1, max_length=120)
     embeddings: str = Field(min_length=1, max_length=120)
 
+    @field_validator("chat", "stt", "tts", "embeddings")
+    @classmethod
+    def _modelo_no_vacio(cls, value: str) -> str:
+        limpio = value.strip()
+        if not limpio:
+            raise ValueError("El nombre del modelo no puede estar vacío")
+        return limpio
 
-class VocesProveedor(BaseModel):
+
+class VocesProveedor(_ModeloEstricto):
     es: str = Field(min_length=1, max_length=60)
     en: str = Field(min_length=1, max_length=60)
 
+    @field_validator("es", "en")
+    @classmethod
+    def _voz_no_vacia(cls, value: str) -> str:
+        limpio = value.strip()
+        if not limpio:
+            raise ValueError("La voz no puede estar vacía")
+        return limpio
 
-class DeclaracionCapacidades(BaseModel):
+
+class DeclaracionCapacidades(_ModeloEstricto):
     """Capacidades que el Usuario declara para un Proveedor personalizado (por defecto, ninguna)."""
 
     stt: bool = False
@@ -41,12 +67,12 @@ class DeclaracionCapacidades(BaseModel):
     embeddings: bool = False
 
 
-class ProveedorConfig(BaseModel):
+class ProveedorConfig(_ModeloEstricto):
     """Configuración de Proveedor y Clave que aporta el Usuario (BYOK). La Clave es un secreto."""
 
     preset: PresetProveedor = "openai"
     base_url: str | None = Field(default=None, max_length=500)
-    clave: SecretStr
+    clave: SecretStr = Field(min_length=1, max_length=4096)
     modelos: ModelosProveedor
     voces: VocesProveedor
     usar_busqueda_web_nativa: bool = True

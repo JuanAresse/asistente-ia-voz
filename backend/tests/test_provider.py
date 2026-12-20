@@ -149,6 +149,22 @@ async def test_validate_maps_provider_failures_to_stable_codes(
     assert CLAVE_SECRETA not in response.text
 
 
+async def test_validate_rate_limit_reports_the_indicated_wait_without_exposing_details(
+    fake_provider: FakeProvider,
+) -> None:
+    fake_provider.mode = "429"
+    async with provider_app(fake_provider) as client:
+        response = await client.post("/api/provider/validate", json=config_payload())
+
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "limite_velocidad"
+    assert body["error"]["retry_after"] == 7
+    assert "7 segundos" in body["error"]["message"]
+    assert CLAVE_SECRETA not in response.text
+    assert "Rate limit reached" not in response.text
+
+
 async def test_validate_requires_a_non_empty_key(fake_provider: FakeProvider) -> None:
     async with provider_app(fake_provider) as client:
         response = await client.post("/api/provider/validate", json=config_payload(clave="   "))

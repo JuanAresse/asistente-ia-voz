@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     # Planificador de Avisos (un solo proceso): cada cuánto revisa los vencidos.
     avisos_scheduler_interval_seconds: float = Field(default=0.25, gt=0, le=60)
 
+    # Límite de tasa por IP (en memoria, un solo proceso). Un valor de 0 desactiva ese límite.
+    rate_limit_window_seconds: float = Field(default=60.0, gt=0, le=3600)
+    rate_limit_ws_connections: int = Field(default=60, ge=0, le=100_000)
+    rate_limit_turns: int = Field(default=120, ge=0, le=100_000)
+
     @field_validator("database_url")
     @classmethod
     def _database_url_must_be_async_postgres(cls, value: str) -> str:

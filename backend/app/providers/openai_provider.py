@@ -1,15 +1,26 @@
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+
 import openai
 from openai import AsyncOpenAI
 
 from app.providers.config import CapacidadesProveedor, CodigoErrorProveedor, ProveedorConfig
 
+RETRY_AFTER_POR_DEFECTO_SEGUNDOS = 5
+
 
 class ProveedorError(Exception):
     """Fallo de credenciales o comunicación con el Proveedor, con código estable."""
 
-    def __init__(self, code: CodigoErrorProveedor) -> None:
+    def __init__(
+        self,
+        code: CodigoErrorProveedor,
+        *,
+        retry_after: int | None = None,
+    ) -> None:
         super().__init__(code)
         self.code = code
+        self.retry_after = retry_after
 
 
 def resolver_base_url(config: ProveedorConfig, base_url_por_defecto: str) -> str:
@@ -54,7 +65,49 @@ def codigo_error_proveedor(exc: Exception) -> CodigoErrorProveedor | None:
         return "proveedor_no_disponible"
     if isinstance(exc, openai.APIStatusError):
         return _codigo_desde_estado(exc.status_code)
+    if isinstance(exc, openai.APIError):
+        return "proveedor_no_disponible"
     return None
+
+
+def _parsear_retry_after(valor: str | None) -> int | None:
+    if valor is None:
+        return None
+    limpio = valor.strip()
+    if not limpio:
+        return None
+    try:
+        segundos = int(float(limpio))
+    except ValueError:
+        try:
+            momento = parsedate_to_datetime(limpio)
+        except (TypeError, ValueError, IndexError):
+            return None
+        if momento.tzinfo is None:
+            momento = momento.replace(tzinfo=UTC)
+        segundos = int((momento - datetime.now(UTC)).total_seconds())
+    if segundos <= 0:
+        return 1
+    return min(segundos, 3600)
+
+
+def retry_after_de_error(exc: Exception) -> int | None:
+    """Extrae `Retry-After` de una respuesta del Proveedor, si existe."""
+    if not isinstance(exc, openai.APIStatusError):
+        return None
+    response = exc.response
+    if response is None:
+        return None
+    return _parsear_retry_after(response.headers.get("retry-after"))
+
+
+def error_proveedor_desde_excepcion(exc: Exception) -> ProveedorError:
+    """Convierte cualquier fallo del Proveedor en un error tipificado sin detalles internos."""
+    codigo = codigo_error_proveedor(exc) or "proveedor_no_disponible"
+    retry_after: int | None = None
+    if codigo == "limite_velocidad":
+        retry_after = retry_after_de_error(exc) or RETRY_AFTER_POR_DEFECTO_SEGUNDOS
+    return ProveedorError(codigo, retry_after=retry_after)
 
 
 def capacidades_de(config: ProveedorConfig) -> CapacidadesProveedor:
@@ -93,10 +146,7 @@ async def validar_proveedor(
             max_tokens=1,
         )
     except Exception as exc:
-        codigo = codigo_error_proveedor(exc)
-        if codigo is None:
-            raise
-        raise ProveedorError(codigo) from exc
+        raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
     return capacidades_de(config)

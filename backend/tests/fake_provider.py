@@ -120,6 +120,7 @@ class FakeProvider:
 
     def __init__(self, port: int = 0) -> None:
         self.mode = "ok"
+        self.mode_por_ruta: dict[str, str] = {}
         self.delay_seconds = 0.0
         self.requests: list[dict[str, Any]] = []
         self.transcriptions: list[str] = []
@@ -170,11 +171,17 @@ class FakeProvider:
             return [peticion for peticion in self.requests if peticion["path"] == ruta]
 
     def _send_json(
-        self, handler: BaseHTTPRequestHandler, status: int, payload: dict[str, Any]
+        self,
+        handler: BaseHTTPRequestHandler,
+        status: int,
+        payload: dict[str, Any],
+        headers: dict[str, str] | None = None,
     ) -> None:
         data = json.dumps(payload).encode("utf-8")
         try:
             handler.send_response(status)
+            for nombre, valor in (headers or {}).items():
+                handler.send_header(nombre, valor)
             handler.send_header("Content-Type", "application/json")
             handler.send_header("Content-Length", str(len(data)))
             handler.end_headers()
@@ -217,9 +224,11 @@ class FakeProvider:
             )
         if self.delay_seconds > 0:
             time.sleep(self.delay_seconds)
-        if self.mode in ERRORES_POR_MODO:
-            status, payload = ERRORES_POR_MODO[self.mode]
-            self._send_json(handler, status, payload)
+        modo = self.mode_por_ruta.get(ruta, self.mode)
+        if modo in ERRORES_POR_MODO:
+            status, payload = ERRORES_POR_MODO[modo]
+            headers = {"Retry-After": "7"} if status == 429 else None
+            self._send_json(handler, status, payload, headers=headers)
             return
         if ruta == "/v1/chat/completions":
             self._chat(handler, cuerpo_json if isinstance(cuerpo_json, dict) else {})
@@ -271,9 +280,13 @@ class FakeProvider:
     def _chat(self, handler: BaseHTTPRequestHandler, body: dict[str, Any]) -> None:
         if not body.get("stream"):
             estructurado = body.get("response_format") is not None
-            if estructurado and self.extraction_mode in ERRORES_POR_MODO:
-                status, payload = ERRORES_POR_MODO[self.extraction_mode]
-                self._send_json(handler, status, payload)
+            modo_extraccion = self.extraction_mode or self.mode_por_ruta.get(
+                "/v1/chat/completions/extraction"
+            )
+            if estructurado and modo_extraccion in ERRORES_POR_MODO:
+                status, payload = ERRORES_POR_MODO[modo_extraccion]
+                headers = {"Retry-After": "7"} if status == 429 else None
+                self._send_json(handler, status, payload, headers=headers)
                 return
             with self._lock:
                 if estructurado:

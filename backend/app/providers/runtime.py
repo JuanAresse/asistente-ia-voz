@@ -31,7 +31,7 @@ from app.providers.config import (
 from app.providers.openai_provider import (
     ProveedorError,
     capacidades_de,
-    codigo_error_proveedor,
+    error_proveedor_desde_excepcion,
     resolver_base_url,
 )
 
@@ -99,13 +99,6 @@ def _extension_para(mime: str) -> str:
     return "webm"
 
 
-def _como_error_proveedor(exc: Exception) -> ProveedorError | None:
-    codigo = codigo_error_proveedor(exc)
-    if codigo is None:
-        return None
-    return ProveedorError(codigo)
-
-
 async def transcribir(
     proveedor: ProveedorResuelto,
     *,
@@ -122,10 +115,7 @@ async def transcribir(
             language=idioma,
         )
     except Exception as exc:
-        error = _como_error_proveedor(exc)
-        if error is None:
-            raise
-        raise error from exc
+        raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
     return (respuesta.text or "").strip()
@@ -201,10 +191,7 @@ async def stream_chat_eventos(
                 argumentos=datos["argumentos"],
             )
     except Exception as exc:
-        error = _como_error_proveedor(exc)
-        if error is None:
-            raise
-        raise error from exc
+        raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
 
@@ -295,10 +282,7 @@ async def buscar_web_nativa(
             tools=cast(list[ToolParam], [{"type": "web_search"}]),
         )
     except Exception as exc:
-        error = _como_error_proveedor(exc)
-        if error is None:
-            raise
-        raise error from exc
+        raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
     return RespuestaBusquedaWeb(
@@ -321,10 +305,7 @@ async def completar_chat(
             messages=mensajes,  # type: ignore[arg-type]
         )
     except Exception as exc:
-        error = _como_error_proveedor(exc)
-        if error is None:
-            raise
-        raise error from exc
+        raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
     if not respuesta.choices:
@@ -357,10 +338,7 @@ async def completar_chat_estructurado(
             response_format=formato,
         )
     except Exception as exc:
-        error = _como_error_proveedor(exc)
-        if error is None:
-            raise
-        raise error from exc
+        raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
     if not respuesta.choices:
@@ -385,10 +363,7 @@ async def crear_embeddings(
             dimensions=proveedor.dimensiones_embeddings,
         )
     except Exception as exc:
-        error = _como_error_proveedor(exc)
-        if error is None:
-            raise
-        raise error from exc
+        raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
     datos = sorted(respuesta.data, key=lambda item: item.index)
@@ -414,10 +389,7 @@ async def sintetizar(
             response_format="wav",
         )
     except Exception as exc:
-        error = _como_error_proveedor(exc)
-        if error is None:
-            raise
-        raise error from exc
+        raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
     return respuesta.content
