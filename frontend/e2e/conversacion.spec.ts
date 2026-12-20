@@ -6,7 +6,7 @@ test("pulsar para hablar: mantén pulsado, habla, suelta y escucha la respuesta"
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "Vox" })).toBeVisible();
-  const botonHablar = page.getByRole("button", { name: "Hablar" });
+  const botonHablar = page.getByRole("button", { name: "Hablar", exact: true });
   await expect(botonHablar).toBeEnabled({ timeout: 15_000 });
   await expect(page.getByText("En espera").first()).toBeVisible();
 
