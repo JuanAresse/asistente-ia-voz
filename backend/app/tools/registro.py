@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 if TYPE_CHECKING:
     from app.services.memoria import ServicioRecuerdos
+    from app.services.notas_listas import ServicioNotasListas
 
 from pydantic import BaseModel, ValidationError
 
@@ -67,6 +68,7 @@ class ContextoHerramientas:
     reloj: Callable[[], datetime] | None = None
     turno_id: uuid.UUID | None = None
     servicio_recuerdos: ServicioRecuerdos | None = None
+    servicio_notas_listas: ServicioNotasListas | None = None
 
     def ahora(self) -> datetime:
         momento = self.reloj() if self.reloj is not None else datetime.now(UTC)

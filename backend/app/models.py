@@ -114,3 +114,63 @@ class Recuerdo(Base):
     actualizado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class Nota(Base):
+    """Texto libre del Usuario guardado en su Perfil."""
+
+    __tablename__ = "notas"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    perfil_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("perfiles.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    contenido: Mapped[str] = mapped_column(Text, nullable=False)
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    actualizado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class Lista(Base):
+    """Colección con nombre de elementos del Perfil; nombre único sin distinguir mayúsculas."""
+
+    __tablename__ = "listas"
+    __table_args__ = (
+        UniqueConstraint("perfil_id", "nombre_normalizado", name="uq_listas_perfil_nombre"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    perfil_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("perfiles.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    nombre: Mapped[str] = mapped_column(String(120), nullable=False)
+    nombre_normalizado: Mapped[str] = mapped_column(String(240), nullable=False)
+    creada_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class ElementoLista(Base):
+    """Elemento de una Lista, con estado hecho/pendiente y posición."""
+
+    __tablename__ = "elementos_lista"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    lista_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("listas.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    texto: Mapped[str] = mapped_column(Text, nullable=False)
+    hecho: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    posicion: Mapped[int] = mapped_column(Integer, nullable=False)

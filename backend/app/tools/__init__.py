@@ -3,6 +3,8 @@
 from app.tools.abrir_web import HERRAMIENTA_ABRIR_WEB
 from app.tools.clima import crear_herramienta_clima
 from app.tools.hora_fecha import HERRAMIENTA_HORA_FECHA
+from app.tools.listas import HERRAMIENTA_LISTAS
+from app.tools.notas import HERRAMIENTA_NOTAS
 from app.tools.recuerdo import HERRAMIENTA_RECUERDO
 from app.tools.registro import (
     ContextoHerramientas,
@@ -35,5 +37,7 @@ def crear_registro(
             ),
             HERRAMIENTA_ABRIR_WEB,
             HERRAMIENTA_RECUERDO,
+            HERRAMIENTA_NOTAS,
+            HERRAMIENTA_LISTAS,
         ]
     )

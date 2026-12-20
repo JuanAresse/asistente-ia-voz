@@ -177,7 +177,7 @@ def test_hora_fecha_returns_local_time_and_persists_tool_use(
     assert len(chats) == 2
     assert chats[0]["tool_choice"] == "auto"
     nombres = [tool["function"]["name"] for tool in chats[0]["tools"]]
-    assert nombres == ["hora_fecha", "clima", "abrir_web", "recuerdo"]
+    assert nombres == ["hora_fecha", "clima", "abrir_web", "recuerdo", "notas", "listas"]
     assert all(tool["type"] == "function" for tool in chats[0]["tools"])
 
     mensajes = chats[1]["messages"]

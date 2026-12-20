@@ -7,14 +7,18 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import PerfilIdDep, SessionDep
-from app.models import Conversacion, Perfil, Recuerdo, Turno
+from app.models import Conversacion, ElementoLista, Lista, Nota, Perfil, Recuerdo, Turno
 from app.schemas import (
     ConversacionDetalleOut,
+    ElementoListaOut,
     ExportacionPerfilOut,
+    ListaOut,
+    NotaOut,
     PerfilOut,
     RecuerdoOut,
     TurnoOut,
 )
+from app.services.notas_listas import listar_listas, listar_notas
 
 router = APIRouter(tags=["perfil"])
 
@@ -68,6 +72,9 @@ async def export_profile(perfil_id: PerfilIdDep, session: SessionDep) -> Exporta
     )
     recuerdos = list(resultado_recuerdos.scalars().all())
 
+    notas = await listar_notas(session, perfil_id)
+    listas = await listar_listas(session, perfil_id)
+
     return ExportacionPerfilOut(
         perfil=PerfilOut.model_validate(perfil),
         exportado_en=datetime.now(UTC),
@@ -83,13 +90,30 @@ async def export_profile(perfil_id: PerfilIdDep, session: SessionDep) -> Exporta
             for conversacion in conversaciones
         ],
         recuerdos=[RecuerdoOut.model_validate(recuerdo) for recuerdo in recuerdos],
+        notas=[NotaOut.model_validate(nota) for nota in notas],
+        listas=[
+            ListaOut(
+                id=lista.id,
+                perfil_id=lista.perfil_id,
+                nombre=lista.nombre,
+                creada_en=lista.creada_en,
+                elementos=[ElementoListaOut.model_validate(elemento) for elemento in elementos],
+            )
+            for lista, elementos in listas
+        ],
     )
 
 
 @router.delete("/profile/memory", status_code=204)
 async def delete_profile_memory(perfil_id: PerfilIdDep, session: SessionDep) -> Response:
-    """Borra la Memoria del Perfil (Conversaciones, Recuerdos y datos de Herramientas)."""
-    # Las Notas, Listas y Avisos se sumarán aquí cuando existan sus tablas (tickets 10 y 11).
+    """Borra la Memoria del Perfil (Conversaciones, Recuerdos, Notas y Listas)."""
+    await session.execute(
+        delete(ElementoLista).where(
+            ElementoLista.lista_id.in_(select(Lista.id).where(Lista.perfil_id == perfil_id))
+        )
+    )
+    await session.execute(delete(Lista).where(Lista.perfil_id == perfil_id))
+    await session.execute(delete(Nota).where(Nota.perfil_id == perfil_id))
     await session.execute(delete(Recuerdo).where(Recuerdo.perfil_id == perfil_id))
     await session.execute(delete(Conversacion).where(Conversacion.perfil_id == perfil_id))
     await session.commit()

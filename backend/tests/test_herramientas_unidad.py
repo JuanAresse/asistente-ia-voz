@@ -26,7 +26,7 @@ def test_tool_schemas_are_json_schemas_with_strict_objects() -> None:
         definicion["function"]["name"]: definicion for definicion in registro().definiciones()
     }
 
-    assert set(definiciones) == {"hora_fecha", "clima", "abrir_web", "recuerdo"}
+    assert set(definiciones) == {"hora_fecha", "clima", "abrir_web", "recuerdo", "notas", "listas"}
     assert all(definicion["type"] == "function" for definicion in definiciones.values())
     parametros_clima = definiciones["clima"]["function"]["parameters"]
     assert parametros_clima["type"] == "object"

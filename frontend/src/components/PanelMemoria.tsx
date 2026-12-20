@@ -22,8 +22,10 @@ import {
 import { normalizarPerfilId } from "../lib/profile";
 import type { ProveedorConfig } from "../lib/proveedor";
 import { CAMPO, ETIQUETA } from "./estilos";
+import { PanelListas } from "./PanelListas";
+import { PanelNotas } from "./PanelNotas";
 
-export type PestanaMemoria = "recuerdos" | "conversaciones";
+export type PestanaMemoria = "recuerdos" | "conversaciones" | "notas" | "listas";
 
 type Props = {
   perfilId: string | null;
@@ -256,6 +258,8 @@ export function PanelMemoria({
       void queryClient.invalidateQueries({ queryKey: ["memorias", perfilId] });
       void queryClient.invalidateQueries({ queryKey: ["conversaciones", perfilId] });
       void queryClient.invalidateQueries({ queryKey: ["conversacion", perfilId] });
+      void queryClient.invalidateQueries({ queryKey: ["notas", perfilId] });
+      void queryClient.invalidateQueries({ queryKey: ["listas", perfilId] });
       onMemoriaBorrada();
     },
   });
@@ -297,6 +301,8 @@ export function PanelMemoria({
     void queryClient.invalidateQueries({ queryKey: ["memorias", perfilId] });
     void queryClient.invalidateQueries({ queryKey: ["conversaciones", perfilId] });
     void queryClient.invalidateQueries({ queryKey: ["conversacion", perfilId] });
+    void queryClient.invalidateQueries({ queryKey: ["notas", perfilId] });
+    void queryClient.invalidateQueries({ queryKey: ["listas", perfilId] });
   };
 
   const copiarPerfil = async () => {
@@ -465,9 +471,59 @@ export function PanelMemoria({
           >
             {t("memory.tabs.conversations")}
           </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-notas"
+            aria-selected={pestana === "notas"}
+            aria-controls="panel-notas"
+            onClick={() => onCambiarPestana("notas")}
+            className={`rounded-t-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
+              pestana === "notas"
+                ? "border-b-2 border-cyan-300 text-cyan-100"
+                : "text-slate-400 hover:text-slate-100"
+            }`}
+          >
+            {t("memory.tabs.notes")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-listas"
+            aria-selected={pestana === "listas"}
+            aria-controls="panel-listas"
+            onClick={() => onCambiarPestana("listas")}
+            className={`rounded-t-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
+              pestana === "listas"
+                ? "border-b-2 border-cyan-300 text-cyan-100"
+                : "text-slate-400 hover:text-slate-100"
+            }`}
+          >
+            {t("memory.tabs.lists")}
+          </button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
+          {pestana === "notas" && (
+            <div
+              role="tabpanel"
+              id="panel-notas"
+              aria-labelledby="tab-notas"
+              className="space-y-4"
+            >
+              <PanelNotas perfilId={perfilId} revision={revision} />
+            </div>
+          )}
+          {pestana === "listas" && (
+            <div
+              role="tabpanel"
+              id="panel-listas"
+              aria-labelledby="tab-listas"
+              className="space-y-4"
+            >
+              <PanelListas perfilId={perfilId} revision={revision} />
+            </div>
+          )}
           {pestana === "recuerdos" ? (
             <div
               role="tabpanel"
@@ -696,7 +752,7 @@ export function PanelMemoria({
                 </ul>
               )}
             </div>
-          ) : (
+          ) : pestana === "conversaciones" ? (
             <div
               role="tabpanel"
               id="panel-conversaciones"
@@ -861,7 +917,7 @@ export function PanelMemoria({
                 </ul>
               )}
             </div>
-          )}
+          ) : null}
         </div>
       </aside>
     </div>

@@ -3,6 +3,8 @@ export const CLAVES_NOMBRE_HERRAMIENTA: Record<string, string> = {
   clima: "tools.names.clima",
   abrir_web: "tools.names.abrir_web",
   recuerdo: "tools.names.recuerdo",
+  notas: "tools.names.notas",
+  listas: "tools.names.listas",
 };
 
 export function esUrlWebSegura(url: string): boolean {

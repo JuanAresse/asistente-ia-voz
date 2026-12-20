@@ -1,5 +1,6 @@
 import { pedirConPerfil, type Perfil } from "./api";
 import type { ConversacionDetalle } from "./conversaciones";
+import type { Lista, Nota } from "./notasListas";
 import type { ProveedorConfig } from "./proveedor";
 
 export type Recuerdo = {
@@ -17,8 +18,8 @@ export type ExportacionMemoria = {
   exportado_en: string;
   conversaciones: ConversacionDetalle[];
   recuerdos: Recuerdo[];
-  notas: Record<string, unknown>[];
-  listas: Record<string, unknown>[];
+  notas: Nota[];
+  listas: Lista[];
   avisos: Record<string, unknown>[];
 };
 

@@ -6,6 +6,7 @@ import { App } from "./App";
 import i18n, { CLAVE_IDIOMA } from "./i18n";
 import type { ConversacionDetalle, ConversacionResumen } from "./lib/conversaciones";
 import type { Recuerdo } from "./lib/memoria";
+import type { Lista, Nota } from "./lib/notasListas";
 import { CLAVE_PERFIL } from "./lib/profile";
 import type { ProveedorConfig, ProveedorDefaults } from "./lib/proveedor";
 import { FakeWebSocket } from "./test/fakeWebSocket";
@@ -38,6 +39,8 @@ type BackendOptions = {
   conversations?: ConversacionResumen[];
   detalles?: Record<string, ConversacionDetalle>;
   memories?: Recuerdo[];
+  notes?: Nota[];
+  lists?: Lista[];
 };
 
 function stubBackend(options: BackendOptions = {}) {
@@ -45,6 +48,8 @@ function stubBackend(options: BackendOptions = {}) {
   const conversaciones = options.conversations ?? [];
   const detalles = options.detalles ?? {};
   const memories = options.memories ?? [];
+  const notes = options.notes ?? [];
+  const lists = options.lists ?? [];
   const calls: Llamada[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -70,18 +75,26 @@ function stubBackend(options: BackendOptions = {}) {
           turnos: detalles[conversacion.id]?.turnos ?? [],
         })),
         recuerdos: memories,
-        notas: [],
-        listas: [],
+        notas: notes,
+        listas: lists,
         avisos: [],
       });
     }
     if (url === "/api/profile/memory" && init?.method === "DELETE") {
       conversaciones.splice(0, conversaciones.length);
       memories.splice(0, memories.length);
+      notes.splice(0, notes.length);
+      lists.splice(0, lists.length);
       return new Response(null, { status: 204 });
     }
     if (url === "/api/memories") {
       return jsonResponse(memories);
+    }
+    if (url === "/api/notes") {
+      return jsonResponse(notes);
+    }
+    if (url === "/api/lists") {
+      return jsonResponse(lists);
     }
     if (url.startsWith("/api/memories/")) {
       const id = url.slice("/api/memories/".length);
@@ -139,7 +152,7 @@ function stubBackend(options: BackendOptions = {}) {
     throw new Error(`URL inesperada en la prueba: ${url}`);
   });
   vi.stubGlobal("fetch", fetchMock);
-  return { fetchMock, calls, defaults, memories };
+  return { fetchMock, calls, defaults, memories, notes, lists };
 }
 
 function llamadasA(calls: Llamada[], url: string): Llamada[] {
@@ -703,6 +716,65 @@ describe("memory panel", () => {
     });
 
     expect(await within(panel).findByText("El Usuario se llama Ana")).toBeInTheDocument();
+  });
+
+  it("reflects Notes and Lists stored after voice activity when the panel is refreshed", async () => {
+    const { notes, lists } = stubBackend({ defaults: { clave_origen: "servidor" } });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+
+    await user.click(screen.getByRole("button", { name: "Panel de memoria" }));
+    const panel = await screen.findByRole("dialog", { name: "Panel de memoria" });
+
+    await user.click(within(panel).getByRole("tab", { name: "Notas" }));
+    expect(await within(panel).findByText(/Aún no hay Notas/)).toBeInTheDocument();
+    notes.push({
+      id: "nota-voz",
+      perfil_id: perfil.id,
+      contenido: "La wifi es casa-123",
+      creado_en: momento,
+      actualizado_en: momento,
+    });
+    const socket = FakeWebSocket.instancias[FakeWebSocket.instancias.length - 1];
+    act(() => {
+      socket?.emitir({
+        type: "assistant.done",
+        turno_id: "turno-nota",
+        text: "Anotado.",
+        status: "completado",
+      });
+    });
+    expect(await within(panel).findByText("La wifi es casa-123")).toBeInTheDocument();
+
+    await user.click(within(panel).getByRole("tab", { name: "Listas" }));
+    expect(await within(panel).findByText(/Aún no hay Listas/)).toBeInTheDocument();
+    lists.push({
+      id: "lista-voz",
+      perfil_id: perfil.id,
+      nombre: "Lista de la compra",
+      creada_en: momento,
+      elementos: [
+        {
+          id: "elemento-voz",
+          lista_id: "lista-voz",
+          texto: "leche",
+          hecho: false,
+          posicion: 1,
+        },
+      ],
+    });
+    act(() => {
+      socket?.emitir({
+        type: "assistant.done",
+        turno_id: "turno-lista",
+        text: "Añadido.",
+        status: "completado",
+      });
+    });
+    expect(await within(panel).findByText("Lista de la compra")).toBeInTheDocument();
+    expect(await within(panel).findByText("leche")).toBeInTheDocument();
   });
 
   it("copies the profile id and restores another profile loading its data", async () => {

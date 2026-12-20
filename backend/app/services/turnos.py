@@ -27,6 +27,7 @@ from app.providers.runtime import (
     transcribir,
 )
 from app.services.memoria import ServicioRecuerdos
+from app.services.notas_listas import ServicioNotasListas
 from app.tools import ContextoHerramientas, RegistroHerramientas
 
 logger = logging.getLogger(LOGGER_NAME)
@@ -155,6 +156,7 @@ class SesionConversacion:
         registro: RegistroHerramientas,
         conversacion_id: uuid.UUID | None = None,
         servicio_recuerdos: ServicioRecuerdos | None = None,
+        servicio_notas_listas: ServicioNotasListas | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
         self.perfil_id = perfil_id
@@ -164,6 +166,10 @@ class SesionConversacion:
         self.registro = registro
         self.conversacion_id = conversacion_id
         self._servicio_recuerdos = servicio_recuerdos
+        self._servicio_notas_listas = servicio_notas_listas or ServicioNotasListas(
+            sessionmaker=sessionmaker,
+            perfil_id=perfil_id,
+        )
 
     async def conversacion_disponible(self, conversacion_id: uuid.UUID) -> bool:
         async with self._sessionmaker() as session:
@@ -532,6 +538,7 @@ class SesionConversacion:
                 perfil_id=self.perfil_id,
                 turno_id=turno_id,
                 servicio_recuerdos=self._servicio_recuerdos,
+                servicio_notas_listas=self._servicio_notas_listas,
             )
             try:
                 agotado = True
