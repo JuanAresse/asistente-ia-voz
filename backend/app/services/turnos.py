@@ -115,6 +115,7 @@ def construir_system_prompt(
             "as in a spoken conversation, without markdown or long lists. "
             "Use the available tools when you need current data or to perform an action; if a "
             "tool returns an error, explain it naturally without making results up. "
+            "When you use web search, briefly cite the sources it returns. "
             f"The user's current local date and time is {fecha} ({zona_horaria})."
         )
     return (
@@ -122,6 +123,7 @@ def construir_system_prompt(
         "natural, como en una conversación hablada, sin markdown ni listas largas. "
         "Usa las Herramientas disponibles cuando necesites datos actuales o realizar una acción; "
         "si una Herramienta devuelve un error, explícalo con naturalidad sin inventar resultados. "
+        "Cuando uses la búsqueda web, cita brevemente las fuentes que devuelve. "
         f"La fecha y hora local actual del Usuario es {fecha} ({zona_horaria})."
     )
 
@@ -445,6 +447,15 @@ class SesionConversacion:
                     "url": resultado.accion_navegador,
                 }
             )
+        if resultado.fuentes:
+            await emitir(
+                {
+                    "type": "web.sources",
+                    "turno_id": str(turno_id),
+                    "call_id": llamada.id,
+                    "fuentes": resultado.fuentes,
+                }
+            )
         await emitir(
             {
                 "type": "tool.activity",
@@ -458,6 +469,8 @@ class SesionConversacion:
         uso: dict[str, Any] = {"nombre": llamada.nombre, "ok": resultado.ok}
         if resultado.error is not None:
             uso["error"] = resultado.error.code
+        if resultado.fuentes:
+            uso["fuentes"] = list(resultado.fuentes)
         estado.herramientas.append(uso)
         logger.info(
             json.dumps(
@@ -543,6 +556,7 @@ class SesionConversacion:
                 idioma=self.idioma,
                 perfil_id=self.perfil_id,
                 turno_id=turno_id,
+                proveedor=self.proveedor,
                 servicio_recuerdos=self._servicio_recuerdos,
                 servicio_notas_listas=self._servicio_notas_listas,
                 servicio_avisos=self._servicio_avisos,

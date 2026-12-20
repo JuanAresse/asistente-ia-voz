@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any, cast
+from urllib.parse import urlsplit
 
 from openai import AsyncOpenAI, AsyncStream
 from openai.types.chat import (
@@ -10,6 +11,15 @@ from openai.types.chat import (
     ChatCompletionMessageParam,
     ChatCompletionToolParam,
 )
+from openai.types.responses import (
+    Response,
+    ResponseFunctionWebSearch,
+    ResponseOutputMessage,
+    ResponseOutputText,
+    ToolParam,
+)
+from openai.types.responses.response_function_web_search import ActionSearch
+from openai.types.responses.response_output_text import AnnotationURLCitation
 
 from app.config import Settings
 from app.providers.config import (
@@ -197,6 +207,104 @@ async def stream_chat_eventos(
         raise error from exc
     finally:
         await client.close()
+
+
+@dataclass(frozen=True)
+class FuenteWeb:
+    """Fuente citada por la búsqueda web nativa del Proveedor."""
+
+    titulo: str
+    url: str
+
+    def como_dict(self) -> dict[str, str]:
+        return {"titulo": self.titulo, "url": self.url}
+
+
+@dataclass(frozen=True)
+class RespuestaBusquedaWeb:
+    """Respuesta de la herramienta nativa de búsqueda web con sus fuentes citadas."""
+
+    texto: str
+    fuentes: list[FuenteWeb]
+
+
+def _es_url_web(url: str) -> bool:
+    try:
+        partes = urlsplit(url)
+    except ValueError:
+        return False
+    return partes.scheme in {"http", "https"} and bool(partes.netloc)
+
+
+def _extraer_fuentes(respuesta: Response) -> list[FuenteWeb]:
+    fuentes: list[FuenteWeb] = []
+    vistas: set[str] = set()
+
+    def agregar(titulo: object, url: object) -> None:
+        if not isinstance(url, str):
+            return
+        limpia = url.strip()
+        if not limpia or limpia in vistas or not _es_url_web(limpia):
+            return
+        vistas.add(limpia)
+        titulo_limpio = titulo.strip() if isinstance(titulo, str) else ""
+        fuentes.append(FuenteWeb(titulo=(titulo_limpio or limpia)[:300], url=limpia[:2000]))
+
+    for elemento in respuesta.output:
+        if isinstance(elemento, ResponseOutputMessage):
+            for contenido in elemento.content:
+                if not isinstance(contenido, ResponseOutputText):
+                    continue
+                for anotacion in contenido.annotations:
+                    if isinstance(anotacion, AnnotationURLCitation):
+                        agregar(anotacion.title, anotacion.url)
+    for elemento in respuesta.output:
+        if isinstance(elemento, ResponseFunctionWebSearch):
+            accion = elemento.action
+            if isinstance(accion, ActionSearch) and accion.sources:
+                for fuente in accion.sources:
+                    agregar(None, fuente.url)
+    return fuentes
+
+
+async def buscar_web_nativa(
+    proveedor: ProveedorResuelto,
+    *,
+    consulta: str,
+    idioma: str,
+    timeout_seconds: float = 60.0,
+) -> RespuestaBusquedaWeb:
+    """Ejecuta la herramienta nativa de búsqueda web con la Responses API de OpenAI."""
+    if idioma == "en":
+        instrucciones = (
+            "Search the web for the user's query and answer briefly and naturally in English, "
+            "without markdown. Base the answer only on the search results and cite the sources."
+        )
+    else:
+        instrucciones = (
+            "Busca en la web la consulta del Usuario y responde de forma breve y natural en "
+            "español, sin markdown. Basa la respuesta solo en los resultados de búsqueda y cita "
+            "las fuentes."
+        )
+    client = _cliente(proveedor, timeout_seconds)
+    try:
+        respuesta = await client.responses.create(
+            model=proveedor.modelos.chat,
+            input=consulta,
+            instructions=instrucciones,
+            tools=cast(list[ToolParam], [{"type": "web_search"}]),
+        )
+    except Exception as exc:
+        error = _como_error_proveedor(exc)
+        if error is None:
+            raise
+        raise error from exc
+    finally:
+        await client.close()
+    return RespuestaBusquedaWeb(
+        texto=(respuesta.output_text or "").strip(),
+        fuentes=_extraer_fuentes(respuesta),
+    )
 
 
 async def completar_chat(

@@ -49,6 +49,14 @@ class ChatReply:
         return re.findall(r"\S+\s*", self.texto)
 
 
+@dataclass
+class ResponsesReply:
+    """Respuesta guionizada de la Responses API con texto y fuentes citadas."""
+
+    texto: str = "Resultado de búsqueda web falso."
+    fuentes: list[dict[str, str]] = field(default_factory=list)
+
+
 ERRORES_POR_MODO: dict[str, tuple[int, dict[str, Any]]] = {
     "401": (
         401,
@@ -116,6 +124,9 @@ class FakeProvider:
         self.requests: list[dict[str, Any]] = []
         self.transcriptions: list[str] = []
         self.chat_replies: list[ChatReply] = []
+        self.responses_replies: list[ResponsesReply] = []
+        self.responses_mode: str | None = None
+        self.responses_delay_seconds = 0.0
         self.completion_replies: list[str] = []
         self.extraction_replies: list[Any] = []
         self.extraction_mode: str | None = None
@@ -212,6 +223,9 @@ class FakeProvider:
             return
         if ruta == "/v1/chat/completions":
             self._chat(handler, cuerpo_json if isinstance(cuerpo_json, dict) else {})
+            return
+        if ruta == "/v1/responses":
+            self._responses(handler, cuerpo_json if isinstance(cuerpo_json, dict) else {})
             return
         if ruta == "/v1/audio/transcriptions":
             self._transcripcion(handler)
@@ -356,6 +370,70 @@ class FakeProvider:
             handler.wfile.flush()
         except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
             return
+
+    def _responses(self, handler: BaseHTTPRequestHandler, body: dict[str, Any]) -> None:
+        modo = self.responses_mode
+        if modo is not None and modo in ERRORES_POR_MODO:
+            status, payload = ERRORES_POR_MODO[modo]
+            self._send_json(handler, status, payload)
+            return
+        if self.responses_delay_seconds > 0:
+            time.sleep(self.responses_delay_seconds)
+        with self._lock:
+            reply = self.responses_replies.pop(0) if self.responses_replies else ResponsesReply()
+        entrada = body.get("input")
+        if isinstance(entrada, str):
+            consulta = entrada
+        else:
+            consulta = json.dumps(entrada, ensure_ascii=False)[:200]
+        anotaciones: list[dict[str, Any]] = []
+        for fuente in reply.fuentes:
+            url = str(fuente.get("url") or "").strip()
+            if not url:
+                continue
+            anotaciones.append(
+                {
+                    "type": "url_citation",
+                    "url": url,
+                    "title": str(fuente.get("titulo") or url),
+                    "start_index": 0,
+                    "end_index": 0,
+                }
+            )
+        payload = {
+            "id": "resp_fake",
+            "object": "response",
+            "created_at": 0,
+            "model": str(body.get("model") or "fake-model"),
+            "status": "completed",
+            "parallel_tool_calls": True,
+            "tool_choice": "auto",
+            "tools": body.get("tools", []),
+            "top_p": 1.0,
+            "temperature": 1.0,
+            "output": [
+                {
+                    "id": "ws_fake",
+                    "type": "web_search_call",
+                    "status": "completed",
+                    "action": {"type": "search", "query": consulta},
+                },
+                {
+                    "id": "msg_fake",
+                    "type": "message",
+                    "role": "assistant",
+                    "status": "completed",
+                    "content": [
+                        {
+                            "type": "output_text",
+                            "text": reply.texto,
+                            "annotations": anotaciones,
+                        }
+                    ],
+                },
+            ],
+        }
+        self._send_json(handler, 200, payload)
 
     def _transcripcion(self, handler: BaseHTTPRequestHandler) -> None:
         with self._lock:

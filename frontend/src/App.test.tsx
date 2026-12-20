@@ -367,6 +367,60 @@ describe("cockpit", () => {
     openSpy.mockRestore();
   });
 
+  it("shows cited sources and the localized web search tool activity", async () => {
+    stubBackend({ defaults: { clave_origen: "servidor" } });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hablar" })).toBeEnabled());
+    const socket = FakeWebSocket.instancias[0];
+
+    act(() => {
+      socket?.emitir({
+        type: "tool.activity",
+        turno_id: "turno-web",
+        call_id: "call_web",
+        tool: "buscar_web",
+        phase: "start",
+      });
+      socket?.emitir({
+        type: "web.sources",
+        turno_id: "turno-web",
+        call_id: "call_web",
+        fuentes: [
+          { titulo: "Noticia de ejemplo", url: "https://example.com/noticia" },
+          { titulo: "Otra fuente", url: "https://example.org/fuente" },
+        ],
+      });
+      socket?.emitir({
+        type: "tool.activity",
+        turno_id: "turno-web",
+        call_id: "call_web",
+        tool: "buscar_web",
+        phase: "end",
+        ok: true,
+      });
+    });
+
+    expect(await screen.findByText("Búsqueda web")).toBeInTheDocument();
+    const region = screen.getByRole("region", { name: "Fuentes citadas" });
+    const lista = within(region).getByRole("list", {
+      name: "Fuentes citadas en la respuesta",
+    });
+    const enlace = within(lista).getByRole("link", { name: "Noticia de ejemplo" });
+    expect(enlace).toHaveAttribute("href", "https://example.com/noticia");
+    expect(enlace).toHaveAttribute("target", "_blank");
+    expect(enlace).toHaveAttribute("rel", "noopener noreferrer");
+    expect(within(lista).getByRole("link", { name: "Otra fuente" })).toHaveAttribute(
+      "href",
+      "https://example.org/fuente",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Cambiar a inglés" }));
+    expect(await screen.findByText("Web search")).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Cited sources" })).toBeInTheDocument();
+  });
+
   it("shows the memory tool activity with its localized name", async () => {
     stubBackend({ defaults: { clave_origen: "servidor" } });
     const user = userEvent.setup();
@@ -893,6 +947,44 @@ describe("settings", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(cuerpoDeValidacion(calls).clave).toBe("sk-actualizada-456");
     expect(window.sessionStorage.getItem(CLAVE_PROVEEDOR_CONFIG)).toContain("sk-actualizada-456");
+  });
+
+  it("lets the user disable native web search and persists it in the provider configuration", async () => {
+    guardarEnPestana();
+    const { calls } = stubBackend();
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: "Vox" });
+
+    await user.click(screen.getByRole("button", { name: "Ajustes" }));
+    const dialog = screen.getByRole("dialog", { name: "Proveedor y Clave" });
+    const casilla = within(dialog).getByLabelText("Usar la búsqueda web nativa del Proveedor");
+    expect(casilla).toBeChecked();
+    await user.click(casilla);
+    expect(casilla).not.toBeChecked();
+    await user.click(within(dialog).getByRole("button", { name: "Guardar cambios" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(cuerpoDeValidacion(calls).usar_busqueda_web_nativa).toBe(false);
+    const guardada = JSON.parse(
+      window.sessionStorage.getItem(CLAVE_PROVEEDOR_CONFIG) ?? "{}",
+    ) as ProveedorConfig;
+    expect(guardada.usar_busqueda_web_nativa).toBe(false);
+    await waitFor(() => {
+      const ultimoSocket = FakeWebSocket.instancias[FakeWebSocket.instancias.length - 1];
+      const init = JSON.parse(String(ultimoSocket?.enviados[0] ?? "{}")) as Record<
+        string,
+        unknown
+      >;
+      const proveedor = init.proveedor as Record<string, unknown> | null;
+      expect(proveedor?.usar_busqueda_web_nativa).toBe(false);
+    });
+
+    await user.click(screen.getByRole("button", { name: "Ajustes" }));
+    const dialogReabierto = await screen.findByRole("dialog", { name: "Proveedor y Clave" });
+    expect(
+      within(dialogReabierto).getByLabelText("Usar la búsqueda web nativa del Proveedor"),
+    ).not.toBeChecked();
   });
 
   it("removes the key from the device and returns to onboarding", async () => {

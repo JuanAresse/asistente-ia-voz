@@ -182,6 +182,39 @@ describe("reducir (máquina de estados de la Conversación)", () => {
     expect(repetido.accionesNavegador).toHaveLength(1);
   });
 
+  it("accumulates cited sources once per URL and clears them on a new turn or cancel", () => {
+    const estado = reducir(ESTADO_INICIAL, {
+      tipo: "fuentes_web",
+      fuentes: [
+        { titulo: "Fuente A", url: "https://a.example/noticia" },
+        { titulo: "Fuente B", url: "https://b.example/noticia" },
+      ],
+    });
+    expect(estado.fuentes).toEqual([
+      { titulo: "Fuente A", url: "https://a.example/noticia" },
+      { titulo: "Fuente B", url: "https://b.example/noticia" },
+    ]);
+
+    const repetido = reducir(estado, {
+      tipo: "fuentes_web",
+      fuentes: [
+        { titulo: "Fuente A repetida", url: "https://a.example/noticia" },
+        { titulo: "Fuente C", url: "https://c.example/noticia" },
+      ],
+    });
+    expect(repetido.fuentes.map((fuente) => fuente.url)).toEqual([
+      "https://a.example/noticia",
+      "https://b.example/noticia",
+      "https://c.example/noticia",
+    ]);
+    expect(reducir(estado, { tipo: "fuentes_web", fuentes: [] })).toBe(estado);
+
+    expect(reducir({ ...repetido, fase: "pensando" }, { tipo: "cancelar" }).fuentes).toEqual(
+      [],
+    );
+    expect(reducir(repetido, { tipo: "pulsar_hablar" }).fuentes).toEqual([]);
+  });
+
   it("clears tool activity and browser actions when a new turn starts or the turn is cancelled", () => {
     let estado = reducir(ESTADO_INICIAL, {
       tipo: "herramienta_inicio",

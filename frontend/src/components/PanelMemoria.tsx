@@ -77,6 +77,7 @@ function TarjetaTurno({ turno, indice }: { turno: Turno; indice: number }) {
   const idioma = i18n.resolvedLanguage === "en" ? "en-US" : "es-ES";
   const formatoFecha = new Intl.DateTimeFormat(idioma, { dateStyle: "medium", timeStyle: "short" });
   const claveEstado = CLAVES_ESTADO_TURNO[turno.estado];
+  const fuentesTurno = turno.herramientas.flatMap((herramienta) => herramienta.fuentes ?? []);
 
   return (
     <li className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
@@ -152,6 +153,28 @@ function TarjetaTurno({ turno, indice }: { turno: Turno; indice: number }) {
           <p className="text-[11px] text-slate-500">{t("turns.noTools")}</p>
         )}
       </div>
+      {fuentesTurno.length > 0 && (
+        <div className="mt-2">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            {t("turns.sourcesLabel")}
+          </p>
+          <ul aria-label={t("turns.sourcesLabel")} className="mt-1 space-y-1">
+            {fuentesTurno.map((fuente) => (
+              <li key={fuente.url} className="text-xs">
+                <a
+                  href={fuente.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-cyan-300 underline decoration-cyan-300/40 underline-offset-2 hover:text-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+                >
+                  {fuente.titulo}
+                </a>
+                <span className="ml-2 break-all text-[11px] text-slate-500">{fuente.url}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </li>
   );
 }

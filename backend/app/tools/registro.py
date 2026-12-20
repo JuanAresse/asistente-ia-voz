@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 if TYPE_CHECKING:
+    from app.providers.runtime import ProveedorResuelto
     from app.services.avisos import ServicioAvisos
     from app.services.memoria import ServicioRecuerdos
     from app.services.notas_listas import ServicioNotasListas
@@ -39,12 +40,22 @@ class ResultadoHerramienta:
     datos: dict[str, Any] = field(default_factory=dict)
     error: ErrorHerramienta | None = None
     accion_navegador: str | None = None
+    fuentes: list[dict[str, str]] = field(default_factory=list)
 
     @classmethod
     def exito(
-        cls, datos: dict[str, Any], *, accion_navegador: str | None = None
+        cls,
+        datos: dict[str, Any],
+        *,
+        accion_navegador: str | None = None,
+        fuentes: list[dict[str, str]] | None = None,
     ) -> ResultadoHerramienta:
-        return cls(ok=True, datos=datos, accion_navegador=accion_navegador)
+        return cls(
+            ok=True,
+            datos=datos,
+            accion_navegador=accion_navegador,
+            fuentes=list(fuentes or []),
+        )
 
     @classmethod
     def fallo(cls, code: str, message: str) -> ResultadoHerramienta:
@@ -68,6 +79,7 @@ class ContextoHerramientas:
     perfil_id: uuid.UUID | None = None
     reloj: Callable[[], datetime] | None = None
     turno_id: uuid.UUID | None = None
+    proveedor: ProveedorResuelto | None = None
     servicio_recuerdos: ServicioRecuerdos | None = None
     servicio_notas_listas: ServicioNotasListas | None = None
     servicio_avisos: ServicioAvisos | None = None

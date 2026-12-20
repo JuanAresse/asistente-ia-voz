@@ -186,6 +186,7 @@ def test_hora_fecha_returns_local_time_and_persists_tool_use(
         "listas",
         "temporizador",
         "recordatorio",
+        "buscar_web",
     ]
     assert all(tool["type"] == "function" for tool in chats[0]["tools"])
 

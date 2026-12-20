@@ -71,6 +71,11 @@
     "you": "You",
     "vox": "Vox"
   },
+  "sources": {
+    "region": "Cited sources",
+    "title": "Sources",
+    "listLabel": "Sources cited in the answer"
+  },
   "tools": {
     "activityRegion": "Tool activity",
     "names": {
@@ -81,7 +86,8 @@
       "notas": "Notes",
       "listas": "Lists",
       "temporizador": "Timer",
-      "recordatorio": "Reminder"
+      "recordatorio": "Reminder",
+      "buscar_web": "Web search"
     },
     "status": {
       "en_curso": "Running",
@@ -111,6 +117,7 @@
     "empty": "This conversation has no turns.",
     "toolsLabel": "Tools used",
     "noTools": "No tools",
+    "sourcesLabel": "Cited sources",
     "status": {
       "completado": "Completed",
       "interrumpido": "Interrupted",
@@ -296,6 +303,8 @@
     "voiceEs": "Spanish voice",
     "voiceEn": "English voice",
     "nativeSearch": "Use the provider's native web search",
+    "nativeSearchHint": "Only available with OpenAI. When disabled, Vox won't offer web search to the model.",
+    "nativeSearchCustomNote": "Native web search is only available with the OpenAI provider.",
     "persistence": "Remember the key",
     "persistenceTab": "Only this tab",
     "persistenceBrowser": "This browser",

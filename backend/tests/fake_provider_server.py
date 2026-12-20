@@ -12,7 +12,7 @@ import time
 from http.server import BaseHTTPRequestHandler
 from typing import Any
 
-from tests.fake_provider import ChatReply, FakeProvider
+from tests.fake_provider import ChatReply, FakeProvider, ResponsesReply
 
 
 def _chat_reply_desde_guion(datos: dict[str, Any]) -> ChatReply:
@@ -23,6 +23,19 @@ def _chat_reply_desde_guion(datos: dict[str, Any]) -> ChatReply:
         retraso=float(datos.get("retraso", 0.0)),
         piezas=datos.get("piezas"),
         tool_calls=tool_calls,
+    )
+
+
+def _responses_reply_desde_guion(datos: dict[str, Any]) -> ResponsesReply:
+    fuentes: list[dict[str, str]] = []
+    for fuente in datos.get("fuentes", []):
+        if isinstance(fuente, dict):
+            url = str(fuente.get("url") or "").strip()
+            if url:
+                fuentes.append({"titulo": str(fuente.get("titulo") or url), "url": url})
+    return ResponsesReply(
+        texto=str(datos.get("texto", "Resultado de búsqueda web falso.")),
+        fuentes=fuentes,
     )
 
 
@@ -60,6 +73,14 @@ class E2EProvider(FakeProvider):
                 for reply in datos.get("chat_replies", [])
                 if isinstance(reply, dict)
             ]
+            self.responses_replies = [
+                _responses_reply_desde_guion(reply)
+                for reply in datos.get("responses_replies", [])
+                if isinstance(reply, dict)
+            ]
+            responses_mode = datos.get("responses_mode")
+            self.responses_mode = str(responses_mode) if responses_mode else None
+            self.responses_delay_seconds = float(datos.get("responses_delay_seconds", 0.0))
             self.completion_replies = [str(texto) for texto in datos.get("completion_replies", [])]
             self.extraction_replies = list(datos.get("extraction_replies", []))
             self.extraction_mode = datos.get("extraction_mode")

@@ -121,6 +121,7 @@ async def conversacion(websocket: WebSocket) -> None:
             registro=crear_registro(
                 open_meteo_geocoding_url=settings.open_meteo_geocoding_url,
                 open_meteo_forecast_url=settings.open_meteo_forecast_url,
+                busqueda_web_nativa=proveedor.capacidades.busqueda_web_nativa,
             ),
             servicio_recuerdos=servicio_recuerdos,
         )

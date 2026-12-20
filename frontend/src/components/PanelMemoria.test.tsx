@@ -365,6 +365,50 @@ describe("PanelMemoria", () => {
     expect(campo).toHaveValue("");
   });
 
+  it("shows cited sources persisted in a Turno with buscar_web", async () => {
+    const usuario = userEvent.setup();
+    const detalle: ConversacionDetalle = {
+      ...conversacion,
+      turnos: [
+        {
+          id: "t-web",
+          orden: 1,
+          texto_usuario: "¿cuánto cuesta el oro hoy?",
+          texto_asistente: "El oro sube un uno por ciento.",
+          estado: "completado",
+          herramientas: [
+            {
+              nombre: "buscar_web",
+              ok: true,
+              fuentes: [
+                {
+                  titulo: "Precio del oro hoy",
+                  url: "https://example.com/oro",
+                },
+              ],
+            },
+          ],
+          creado_en: MOMENTO,
+        },
+      ],
+    };
+    montarBackend({
+      conversaciones: [conversacion],
+      detalles: { [conversacion.id]: detalle },
+    });
+    renderPanel({ pestana: "conversaciones" });
+
+    expect(await screen.findByText("Charla de gatos")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Ver Turnos" }));
+
+    const turnos = await screen.findByRole("list", { name: "Turnos de «Charla de gatos»" });
+    expect(await within(turnos).findByText("Búsqueda web")).toBeInTheDocument();
+    const fuentes = within(turnos).getByRole("list", { name: "Fuentes citadas" });
+    const enlace = within(fuentes).getByRole("link", { name: "Precio del oro hoy" });
+    expect(enlace).toHaveAttribute("href", "https://example.com/oro");
+    expect(enlace).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
   it("shows Conversations with their Turns, statuses and tools", async () => {
     const usuario = userEvent.setup();
     const detalle: ConversacionDetalle = {

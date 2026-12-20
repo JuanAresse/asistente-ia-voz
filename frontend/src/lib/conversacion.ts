@@ -1,3 +1,5 @@
+import type { FuenteWeb } from "./herramientas";
+
 export type Fase = "en_espera" | "escuchando" | "pensando" | "hablando";
 
 export type EstadoHerramienta = "en_curso" | "ok" | "error";
@@ -24,6 +26,7 @@ export type EstadoConversacion = {
   turnoTerminado: boolean;
   herramientas: ActividadHerramienta[];
   accionesNavegador: AccionNavegador[];
+  fuentes: FuenteWeb[];
 };
 
 export const ESTADO_INICIAL: EstadoConversacion = {
@@ -36,6 +39,7 @@ export const ESTADO_INICIAL: EstadoConversacion = {
   turnoTerminado: false,
   herramientas: [],
   accionesNavegador: [],
+  fuentes: [],
 };
 
 export type EventoConversacion =
@@ -50,6 +54,7 @@ export type EventoConversacion =
   | { tipo: "herramienta_inicio"; id: string; nombre: string }
   | { tipo: "herramienta_fin"; id: string; nombre: string; ok: boolean }
   | { tipo: "accion_navegador"; id: string; url: string; abierta: boolean }
+  | { tipo: "fuentes_web"; fuentes: FuenteWeb[] }
   | { tipo: "turno_terminado" }
   | { tipo: "turno_fallido" }
   | { tipo: "microfono_error" };
@@ -142,6 +147,20 @@ export function reducir(
           { id: evento.id, url: evento.url, abierta: evento.abierta },
         ],
       };
+    }
+    case "fuentes_web": {
+      const vistas = new Set(estado.fuentes.map((fuente) => fuente.url));
+      const nuevas = evento.fuentes.filter((fuente) => {
+        if (vistas.has(fuente.url)) {
+          return false;
+        }
+        vistas.add(fuente.url);
+        return true;
+      });
+      if (nuevas.length === 0) {
+        return estado;
+      }
+      return { ...estado, fuentes: [...estado.fuentes, ...nuevas] };
     }
     case "turno_terminado": {
       if (estado.fase === "en_espera") {

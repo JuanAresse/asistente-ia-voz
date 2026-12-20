@@ -14,7 +14,7 @@ import { ReproductorAvisos } from "../lib/audio";
 import type { AvisoEntrante } from "../lib/avisos";
 import { obtenerConversacion } from "../lib/conversaciones";
 import type { Fase } from "../lib/conversacion";
-import { CLAVES_NOMBRE_HERRAMIENTA } from "../lib/herramientas";
+import { CLAVES_NOMBRE_HERRAMIENTA, type FuenteWeb } from "../lib/herramientas";
 import {
   CODIGOS_ERROR_PROVEEDOR,
   proveedorEfectivo,
@@ -151,6 +151,15 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
       : (ultimoTurno?.texto_usuario ?? "");
   const textoAsistenteVisible =
     estado.textoAsistente !== "" ? estado.textoAsistente : (ultimoTurno?.texto_asistente ?? "");
+  const fuentesPersistidas: FuenteWeb[] = (ultimoTurno?.herramientas ?? []).flatMap(
+    (herramienta) => herramienta.fuentes ?? [],
+  );
+  const fuentesVisibles: FuenteWeb[] =
+    estado.fuentes.length > 0
+      ? estado.fuentes
+      : estado.turnoId === null && estado.textoAsistente === ""
+        ? fuentesPersistidas
+        : [];
 
   useEffect(() => {
     const esCampoDeTexto = (objetivo: EventTarget | null): boolean => {
@@ -342,6 +351,32 @@ export function Cockpit({ defaults }: { defaults: ProveedorDefaults }) {
           <p className="max-w-md text-balance text-sm text-slate-500 sm:text-base">
             {t("cockpit.hint")}
           </p>
+        )}
+
+        {fuentesVisibles.length > 0 && (
+          <section
+            aria-label={t("sources.region")}
+            className="w-full max-w-xl rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.04] px-4 py-3 text-left backdrop-blur"
+          >
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-200/70">
+              {t("sources.title")}
+            </h2>
+            <ul aria-label={t("sources.listLabel")} className="mt-1.5 space-y-1.5">
+              {fuentesVisibles.map((fuente) => (
+                <li key={fuente.url} className="text-sm">
+                  <a
+                    href={fuente.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-cyan-300 underline decoration-cyan-300/40 underline-offset-2 hover:text-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+                  >
+                    {fuente.titulo}
+                  </a>
+                  <span className="ml-2 break-all text-xs text-slate-500">{fuente.url}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {(estado.herramientas.length > 0 || estado.accionesNavegador.length > 0) && (

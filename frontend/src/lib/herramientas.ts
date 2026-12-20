@@ -1,3 +1,8 @@
+export type FuenteWeb = {
+  titulo: string;
+  url: string;
+};
+
 export const CLAVES_NOMBRE_HERRAMIENTA: Record<string, string> = {
   hora_fecha: "tools.names.hora_fecha",
   clima: "tools.names.clima",
@@ -7,6 +12,7 @@ export const CLAVES_NOMBRE_HERRAMIENTA: Record<string, string> = {
   listas: "tools.names.listas",
   temporizador: "tools.names.temporizador",
   recordatorio: "tools.names.recordatorio",
+  buscar_web: "tools.names.buscar_web",
 };
 
 export function esUrlWebSegura(url: string): boolean {
@@ -16,6 +22,29 @@ export function esUrlWebSegura(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Normaliza y filtra fuentes citadas recibidas del backend. */
+export function leerFuentesWeb(valor: unknown): FuenteWeb[] {
+  if (!Array.isArray(valor)) {
+    return [];
+  }
+  const vistas = new Set<string>();
+  const fuentes: FuenteWeb[] = [];
+  for (const elemento of valor as unknown[]) {
+    if (typeof elemento !== "object" || elemento === null) {
+      continue;
+    }
+    const datos = elemento as Record<string, unknown>;
+    const url = typeof datos.url === "string" ? datos.url.trim() : "";
+    if (url === "" || vistas.has(url) || !esUrlWebSegura(url)) {
+      continue;
+    }
+    const titulo = typeof datos.titulo === "string" ? datos.titulo.trim() : "";
+    vistas.add(url);
+    fuentes.push({ titulo: titulo === "" ? url : titulo, url });
+  }
+  return fuentes;
 }
 
 /** Intenta abrir la URL en una pestaña nueva; devuelve false si el navegador la bloquea. */

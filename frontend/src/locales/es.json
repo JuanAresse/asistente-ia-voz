@@ -71,6 +71,11 @@
     "you": "Tú",
     "vox": "Vox"
   },
+  "sources": {
+    "region": "Fuentes citadas",
+    "title": "Fuentes",
+    "listLabel": "Fuentes citadas en la respuesta"
+  },
   "tools": {
     "activityRegion": "Actividad de Herramientas",
     "names": {
@@ -81,7 +86,8 @@
       "notas": "Notas",
       "listas": "Listas",
       "temporizador": "Temporizador",
-      "recordatorio": "Recordatorio"
+      "recordatorio": "Recordatorio",
+      "buscar_web": "Búsqueda web"
     },
     "status": {
       "en_curso": "En curso",
@@ -111,6 +117,7 @@
     "empty": "Esta Conversación no tiene Turnos.",
     "toolsLabel": "Herramientas usadas",
     "noTools": "Sin Herramientas",
+    "sourcesLabel": "Fuentes citadas",
     "status": {
       "completado": "Completado",
       "interrumpido": "Interrumpido",
@@ -296,6 +303,8 @@
     "voiceEs": "Voz en español",
     "voiceEn": "Voz en inglés",
     "nativeSearch": "Usar la búsqueda web nativa del Proveedor",
+    "nativeSearchHint": "Solo está disponible con OpenAI. Al desactivarla, Vox no ofrecerá la búsqueda web al modelo.",
+    "nativeSearchCustomNote": "La búsqueda web nativa solo está disponible con el Proveedor OpenAI.",
     "persistence": "Guardar la Clave",
     "persistenceTab": "Solo esta pestaña",
     "persistenceBrowser": "Este navegador",

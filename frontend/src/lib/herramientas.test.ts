@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { abrirEnPestanaNueva, esUrlWebSegura } from "./herramientas";
+import { abrirEnPestanaNueva, esUrlWebSegura, leerFuentesWeb } from "./herramientas";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -18,6 +18,25 @@ describe("esUrlWebSegura", () => {
     expect(esUrlWebSegura("file:///etc/passwd")).toBe(false);
     expect(esUrlWebSegura("example.com")).toBe(false);
     expect(esUrlWebSegura("")).toBe(false);
+  });
+});
+
+describe("leerFuentesWeb", () => {
+  it("filters invalid and duplicate sources and falls back to the URL as title", () => {
+    expect(
+      leerFuentesWeb([
+        { titulo: "Ejemplo", url: "https://example.com" },
+        { titulo: "Duplicado", url: "https://example.com" },
+        { titulo: "Malo", url: "javascript:alert(1)" },
+        { titulo: 3, url: "https://example.org" },
+        null,
+        "texto",
+      ]),
+    ).toEqual([
+      { titulo: "Ejemplo", url: "https://example.com" },
+      { titulo: "https://example.org", url: "https://example.org" },
+    ]);
+    expect(leerFuentesWeb("no-es-array")).toEqual([]);
   });
 });
 

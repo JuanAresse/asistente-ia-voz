@@ -263,17 +263,29 @@ export function FormularioProveedor({
             />
           ))}
         </div>
-        {preset === "openai" && (
-          <label className="flex items-start gap-2 text-sm text-slate-300">
-            <input
-              type="checkbox"
-              checked={busquedaNativa}
-              onChange={(event) => setBusquedaNativa(event.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-cyan-300"
-              disabled={enviando}
-            />
-            {t("provider.nativeSearch")}
-          </label>
+        {preset === "openai" ? (
+          <div>
+            <label
+              htmlFor="provider-native-search"
+              className="flex items-start gap-2 text-sm text-slate-300"
+            >
+              <input
+                id="provider-native-search"
+                type="checkbox"
+                checked={busquedaNativa}
+                onChange={(event) => setBusquedaNativa(event.target.checked)}
+                aria-describedby="provider-native-search-hint"
+                className="mt-0.5 h-4 w-4 accent-cyan-300"
+                disabled={enviando}
+              />
+              <span>{t("provider.nativeSearch")}</span>
+            </label>
+            <p id="provider-native-search-hint" className="mt-1 pl-6 text-xs text-slate-500">
+              {t("provider.nativeSearchHint")}
+            </p>
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500">{t("provider.nativeSearchCustomNote")}</p>
         )}
       </fieldset>
 

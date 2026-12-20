@@ -10,7 +10,7 @@ import {
 import type { AvisoEntrante, TipoAviso } from "../lib/avisos";
 import { urlWebSocket } from "../lib/config";
 import { ESTADO_INICIAL, reducir, type EstadoConversacion } from "../lib/conversacion";
-import { abrirEnPestanaNueva } from "../lib/herramientas";
+import { abrirEnPestanaNueva, leerFuentesWeb } from "../lib/herramientas";
 import type { ProveedorConfig, ProveedorDefaults } from "../lib/proveedor";
 import { CONFIG_VAD_POR_DEFECTO, crearEstadoVad, evaluarVad } from "../lib/vad";
 import type { ModoConversacion } from "../store/preferencias";
@@ -254,6 +254,13 @@ export function useConversacion({
             typeof mensaje.call_id === "string" ? mensaje.call_id : `navegador-${url}`;
           const abierta = abrirEnPestanaNueva(url);
           despachar({ tipo: "accion_navegador", id, url, abierta });
+          break;
+        }
+        case "web.sources": {
+          const fuentes = leerFuentesWeb(mensaje.fuentes);
+          if (fuentes.length > 0) {
+            despachar({ tipo: "fuentes_web", fuentes });
+          }
           break;
         }
         case "aviso.due": {

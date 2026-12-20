@@ -14,10 +14,11 @@ def contexto(*, zona_horaria: str = "Europe/Madrid", idioma: str = "es") -> Cont
     )
 
 
-def registro() -> RegistroHerramientas:
+def registro(*, busqueda_web_nativa: bool = False) -> RegistroHerramientas:
     return crear_registro(
         open_meteo_geocoding_url="https://open-meteo.invalid/v1/search",
         open_meteo_forecast_url="https://open-meteo.invalid/v1/forecast",
+        busqueda_web_nativa=busqueda_web_nativa,
     )
 
 
@@ -182,3 +183,52 @@ async def test_abrir_web_accepts_https_and_rejects_dangerous_schemes() -> None:
     assert rechazada.error is not None
     assert rechazada.error.code == "url_invalida"
     assert rechazada.accion_navegador is None
+
+
+def test_buscar_web_is_only_registered_when_native_search_capability_is_active() -> None:
+    sin_capacidad = {d["function"]["name"] for d in registro().definiciones()}
+    con_capacidad = {
+        d["function"]["name"]: d["function"]
+        for d in registro(busqueda_web_nativa=True).definiciones()
+    }
+
+    assert "buscar_web" not in sin_capacidad
+    assert "buscar_web" in con_capacidad
+    parametros = con_capacidad["buscar_web"]["parameters"]
+    assert parametros["type"] == "object"
+    assert parametros["additionalProperties"] is False
+    assert parametros["required"] == ["consulta"]
+    assert parametros["properties"]["consulta"]["type"] == "string"
+
+
+@pytest.mark.parametrize(
+    "argumentos",
+    [
+        {},
+        {"consulta": "   "},
+        {"consulta": 42},
+        {"consulta": "algo", "extra": True},
+        "{no es json",
+    ],
+)
+async def test_buscar_web_rejects_invalid_arguments(
+    argumentos: str | dict[str, object],
+) -> None:
+    resultado = await registro(busqueda_web_nativa=True).ejecutar(
+        "buscar_web", argumentos, contexto()
+    )
+
+    assert resultado.ok is False
+    assert resultado.error is not None
+    assert resultado.error.code == "argumentos_invalidos"
+
+
+async def test_buscar_web_without_provider_returns_structured_error() -> None:
+    resultado = await registro(busqueda_web_nativa=True).ejecutar(
+        "buscar_web", {"consulta": "noticias"}, contexto()
+    )
+
+    assert resultado.ok is False
+    assert resultado.error is not None
+    assert resultado.error.code == "busqueda_no_disponible"
+    assert resultado.fuentes == []

@@ -1,9 +1,11 @@
 import { pedirConPerfil } from "./api";
+import type { FuenteWeb } from "./herramientas";
 
 export type HerramientaTurno = {
   nombre: string;
   ok: boolean;
   error?: string;
+  fuentes?: FuenteWeb[];
 };
 
 export type Turno = {
