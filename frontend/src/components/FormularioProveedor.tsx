@@ -3,7 +3,12 @@ import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../lib/api";
 import {
+  CODIGOS_ERROR_PROVEEDOR,
+  construirConfig,
   validarProveedor,
+  type CapacidadesProveedor,
+  type CodigoErrorProveedor,
+  type DeclaracionCapacidades,
   type ModelosProveedor,
   type PresetProveedor,
   type ProveedorConfig,
@@ -11,30 +16,59 @@ import {
   type VocesProveedor,
 } from "../lib/proveedor";
 import type { PersistenciaProveedor } from "../store/proveedor";
+import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO, ETIQUETA } from "./estilos";
 
 type Props = {
   defaults: ProveedorDefaults;
   configInicial?: ProveedorConfig | null;
   persistenciaInicial?: PersistenciaProveedor;
   modo: "onboarding" | "ajustes";
-  onGuardado: (config: ProveedorConfig, persistencia: PersistenciaProveedor) => void;
+  onGuardado: (
+    config: ProveedorConfig,
+    persistencia: PersistenciaProveedor,
+    capacidades: CapacidadesProveedor,
+  ) => void;
   onCancelar?: () => void;
 };
 
-const CODIGOS_CONOCIDOS: readonly string[] = [
-  "clave_invalida",
-  "sin_saldo",
-  "limite_velocidad",
-  "proveedor_no_disponible",
-  "tiempo_agotado",
-  "peticion_invalida",
-];
+type CodigoMostrado = CodigoErrorProveedor | "error_desconocido";
 
-const CAMPO =
-  "w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-cyan-300 focus:outline-none disabled:opacity-60";
-const ETIQUETA = "mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400";
-const BOTON_SECUNDARIO =
-  "rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-300 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:opacity-60";
+const DECLARACION_INICIAL: DeclaracionCapacidades = { stt: false, tts: false, embeddings: false };
+
+function esCodigoConocido(code: string): code is CodigoErrorProveedor {
+  return (CODIGOS_ERROR_PROVEEDOR as readonly string[]).includes(code);
+}
+
+function CampoTexto({
+  id,
+  etiqueta,
+  valor,
+  onCambio,
+  deshabilitado,
+}: {
+  id: string;
+  etiqueta: string;
+  valor: string;
+  onCambio: (valor: string) => void;
+  deshabilitado: boolean;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-xs text-slate-400">
+        {etiqueta}
+      </label>
+      <input
+        id={id}
+        type="text"
+        value={valor}
+        onChange={(event) => onCambio(event.target.value)}
+        className={CAMPO}
+        disabled={deshabilitado}
+        spellCheck={false}
+      />
+    </div>
+  );
+}
 
 export function FormularioProveedor({
   defaults,
@@ -49,14 +83,17 @@ export function FormularioProveedor({
   const [baseUrlCustom, setBaseUrlCustom] = useState(
     configInicial?.preset === "custom" ? (configInicial.base_url ?? "") : "",
   );
-  const [apiKey, setApiKey] = useState(configInicial?.api_key ?? "");
+  const [clave, setClave] = useState(configInicial?.clave ?? "");
   const [modelos, setModelos] = useState<ModelosProveedor>(configInicial?.modelos ?? defaults.modelos);
   const [voces, setVoces] = useState<VocesProveedor>(configInicial?.voces ?? defaults.voces);
   const [busquedaNativa, setBusquedaNativa] = useState(
     configInicial?.usar_busqueda_web_nativa ?? defaults.usar_busqueda_web_nativa,
   );
+  const [capacidadesDeclaradas, setCapacidadesDeclaradas] = useState<DeclaracionCapacidades>(
+    configInicial?.capacidades_declaradas ?? DECLARACION_INICIAL,
+  );
   const [persistencia, setPersistencia] = useState<PersistenciaProveedor>(persistenciaInicial);
-  const [errorCodigo, setErrorCodigo] = useState<string | null>(null);
+  const [errorCodigo, setErrorCodigo] = useState<CodigoMostrado | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   const cambiarModelo = (campo: keyof ModelosProveedor, valor: string) => {
@@ -67,33 +104,30 @@ export function FormularioProveedor({
     setVoces((actuales) => ({ ...actuales, [campo]: valor }));
   };
 
-  const mensajeDeError = (code: string): string =>
-    CODIGOS_CONOCIDOS.includes(code)
-      ? t(`provider.errors.${code}`)
-      : t("provider.errors.error_desconocido");
+  const cambiarDeclarada = (campo: keyof DeclaracionCapacidades, valor: boolean) => {
+    setCapacidadesDeclaradas((actuales) => ({ ...actuales, [campo]: valor }));
+  };
 
   const enviar = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorCodigo(null);
     setEnviando(true);
-    const config: ProveedorConfig = {
+    const config = construirConfig({
       preset,
-      base_url: preset === "custom" ? baseUrlCustom.trim() : null,
-      api_key: apiKey.trim(),
-      modelos: {
-        chat: modelos.chat.trim(),
-        stt: modelos.stt.trim(),
-        tts: modelos.tts.trim(),
-        embeddings: modelos.embeddings.trim(),
-      },
-      voces: { es: voces.es.trim(), en: voces.en.trim() },
-      usar_busqueda_web_nativa: preset === "openai" ? busquedaNativa : false,
-    };
+      baseUrlCustom,
+      clave,
+      modelos,
+      voces,
+      busquedaNativa,
+      capacidadesDeclaradas,
+    });
     try {
-      await validarProveedor(config);
-      onGuardado(config, persistencia);
+      const resultado = await validarProveedor(config);
+      onGuardado(config, persistencia, resultado.capacidades);
     } catch (error) {
-      setErrorCodigo(error instanceof ApiError ? error.code : "error_desconocido");
+      setErrorCodigo(
+        error instanceof ApiError && esCodigoConocido(error.code) ? error.code : "error_desconocido",
+      );
     } finally {
       setEnviando(false);
     }
@@ -147,22 +181,48 @@ export function FormularioProveedor({
         )}
       </fieldset>
 
+      {preset === "custom" && (
+        <fieldset className="space-y-2">
+          <legend className={ETIQUETA}>{t("provider.declaredCapabilities")}</legend>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {(
+              [
+                ["stt", "provider.declaredStt"],
+                ["tts", "provider.declaredTts"],
+                ["embeddings", "provider.declaredEmbeddings"],
+              ] as const
+            ).map(([campo, etiqueta]) => (
+              <label key={campo} className="flex items-center gap-2 text-sm text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={capacidadesDeclaradas[campo]}
+                  onChange={(event) => cambiarDeclarada(campo, event.target.checked)}
+                  className="h-4 w-4 accent-cyan-300"
+                  disabled={enviando}
+                />
+                {t(etiqueta)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
       <div>
-        <label htmlFor="provider-api-key" className={ETIQUETA}>
-          {t("provider.apiKey")}
+        <label htmlFor="provider-clave" className={ETIQUETA}>
+          {t("provider.clave")}
         </label>
         <input
-          id="provider-api-key"
+          id="provider-clave"
           type="password"
           autoComplete="off"
           spellCheck={false}
-          value={apiKey}
-          onChange={(event) => setApiKey(event.target.value)}
-          placeholder={t("provider.apiKeyPlaceholder")}
+          value={clave}
+          onChange={(event) => setClave(event.target.value)}
+          placeholder={t("provider.clavePlaceholder")}
           className={CAMPO}
           disabled={enviando}
         />
-        <p className="mt-1.5 text-xs text-slate-500">{t("provider.apiKeyHint")}</p>
+        <p className="mt-1.5 text-xs text-slate-500">{t("provider.claveHint")}</p>
       </div>
 
       <fieldset className="space-y-3">
@@ -176,20 +236,14 @@ export function FormularioProveedor({
               ["embeddings", "provider.modelEmbeddings"],
             ] as const
           ).map(([campo, etiqueta]) => (
-            <div key={campo}>
-              <label htmlFor={`provider-model-${campo}`} className="mb-1 block text-xs text-slate-400">
-                {t(etiqueta)}
-              </label>
-              <input
-                id={`provider-model-${campo}`}
-                type="text"
-                value={modelos[campo]}
-                onChange={(event) => cambiarModelo(campo, event.target.value)}
-                className={CAMPO}
-                disabled={enviando}
-                spellCheck={false}
-              />
-            </div>
+            <CampoTexto
+              key={campo}
+              id={`provider-model-${campo}`}
+              etiqueta={t(etiqueta)}
+              valor={modelos[campo]}
+              onCambio={(valor) => cambiarModelo(campo, valor)}
+              deshabilitado={enviando}
+            />
           ))}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -199,23 +253,14 @@ export function FormularioProveedor({
               ["en", "provider.voiceEn"],
             ] as const
           ).map(([idioma, etiqueta]) => (
-            <div key={idioma}>
-              <label
-                htmlFor={`provider-voice-${idioma}`}
-                className="mb-1 block text-xs text-slate-400"
-              >
-                {t(etiqueta)}
-              </label>
-              <input
-                id={`provider-voice-${idioma}`}
-                type="text"
-                value={voces[idioma]}
-                onChange={(event) => cambiarVoz(idioma, event.target.value)}
-                className={CAMPO}
-                disabled={enviando}
-                spellCheck={false}
-              />
-            </div>
+            <CampoTexto
+              key={idioma}
+              id={`provider-voice-${idioma}`}
+              etiqueta={t(etiqueta)}
+              valor={voces[idioma]}
+              onCambio={(valor) => cambiarVoz(idioma, valor)}
+              deshabilitado={enviando}
+            />
           ))}
         </div>
         {preset === "openai" && (
@@ -262,7 +307,9 @@ export function FormularioProveedor({
           role="alert"
           className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-sm text-rose-200"
         >
-          {mensajeDeError(errorCodigo)}
+          {errorCodigo === "error_desconocido"
+            ? t("provider.errors.error_desconocido")
+            : t(`provider.errors.${errorCodigo}`)}
         </p>
       )}
 
@@ -272,11 +319,7 @@ export function FormularioProveedor({
             {t("provider.cancel")}
           </button>
         )}
-        <button
-          type="submit"
-          disabled={enviando || apiKey.trim() === ""}
-          className="rounded-xl bg-gradient-to-r from-cyan-300 to-indigo-400 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-[0_0_30px_-8px_rgba(34,211,238,0.8)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <button type="submit" disabled={enviando || clave.trim() === ""} className={BOTON_PRIMARIO}>
           {enviando
             ? t(modo === "onboarding" ? "provider.submitting" : "provider.saving")
             : t(modo === "onboarding" ? "provider.submit" : "provider.save")}

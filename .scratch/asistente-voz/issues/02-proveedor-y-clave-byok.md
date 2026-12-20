@@ -16,4 +16,6 @@
 
 ## Comments
 
-**2026-12-20 — Completado.** Backend: `POST /api/provider/validate`, `GET /api/provider/defaults`, adaptador OpenAI con mapeo de errores, adaptador `ProveedorConfig` con `SecretStr`; tests con `FakeProvider`. Frontend: onboarding BYOK, Ajustes, store con persistencia pestaña/navegador, i18n es/en. Backend 30/30, frontend 22/22.
+**2026-12-20 — Completado.** Backend: `POST /api/provider/validate`, `GET /api/provider/defaults`, adaptador OpenAI con mapeo de errores (incluido `insufficient_quota` → `sin_saldo`), `ProveedorConfig` con `clave` como `SecretStr` y `capacidades_declaradas` para proveedores personalizados; tests con `FakeProvider`. Frontend: onboarding BYOK, Ajustes, store con persistencia pestaña/navegador y capacidades, i18n es/en. Arreglos de revisión aplicados encima.
+
+**Nota:** la **Clave** de servidor (`OPENAI_API_KEY`) se detecta aquí (`clave_origen = servidor`) pero su consumo real en las llamadas del pipeline llega en el ticket 03 (`session.init` / resolución de **Proveedor** por petición).

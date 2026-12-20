@@ -4,6 +4,8 @@ from typing import Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.providers.config import normalizar_base_url
+
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 
@@ -51,17 +53,14 @@ class Settings(BaseSettings):
     @field_validator("openai_base_url")
     @classmethod
     def _openai_base_url_must_be_http_url(cls, value: str) -> str:
-        limpio = value.strip().rstrip("/")
-        if not limpio.startswith(("http://", "https://")):
-            raise ValueError("OPENAI_BASE_URL debe empezar por http:// o https://")
-        return limpio
+        return normalizar_base_url(value)
 
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     @property
-    def server_api_key(self) -> str | None:
+    def clave_servidor(self) -> str | None:
         """Clave del servidor para autoalojamiento; None si no hay o está en blanco."""
         if self.openai_api_key is None:
             return None

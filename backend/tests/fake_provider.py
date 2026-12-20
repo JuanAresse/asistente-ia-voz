@@ -85,6 +85,19 @@ class FakeProvider:
                 },
             )
             return
+        if mode == "insufficient_quota":
+            self._send(
+                handler,
+                429,
+                {
+                    "error": {
+                        "message": "You exceeded your current quota",
+                        "type": "insufficient_quota",
+                        "code": "insufficient_quota",
+                    }
+                },
+            )
+            return
         status_by_mode = {"401": 401, "402": 402, "403": 403, "429": 429, "500": 500}
         status = status_by_mode.get(mode, 500)
         error_type = "invalid_request_error" if status < 500 else "server_error"

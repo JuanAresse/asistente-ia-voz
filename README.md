@@ -61,6 +61,9 @@ Todas tienen valores por defecto en `docker-compose.yml`; `.env.example` las doc
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` o `CRITICAL`; se valida al arrancar |
 | `OPENAI_API_KEY` | vacío | Opcional, solo autoalojamiento: si se define, la app usa la Clave del servidor y no la pide en la interfaz |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | URL base del Proveedor por defecto |
+| `DEFAULT_CHAT_MODEL`, `DEFAULT_STT_MODEL`, `DEFAULT_TTS_MODEL`, `DEFAULT_EMBEDDINGS_MODEL` | `gpt-4o-mini`, `gpt-4o-mini-transcribe`, `gpt-4o-mini-tts`, `text-embedding-3-small` | Modelos por defecto que se proponen en onboarding |
+| `DEFAULT_TTS_VOICE_ES`, `DEFAULT_TTS_VOICE_EN` | `nova`, `alloy` | Voces por defecto para español e inglés |
+| `PROVIDER_TIMEOUT_SECONDS` | `20` | Tiempo máximo de espera de la validación del Proveedor (1–120) |
 
 ## Proveedor y Clave (BYOK)
 

@@ -1,12 +1,13 @@
 import { create } from "zustand";
 
-import type { ProveedorConfig } from "../lib/proveedor";
+import type { CapacidadesProveedor, ProveedorConfig } from "../lib/proveedor";
 import { readStorage, removeStorage, writeStorage } from "../lib/storage";
 
 export type PersistenciaProveedor = "pestana" | "navegador";
 
 export const CLAVE_PROVEEDOR_CONFIG = "vox.proveedor.config";
 export const CLAVE_PROVEEDOR_PERSISTENCIA = "vox.proveedor.persistencia";
+export const CLAVE_PROVEEDOR_CAPACIDADES = "vox.proveedor.capacidades";
 
 const PERSISTENCIAS: readonly PersistenciaProveedor[] = ["pestana", "navegador"];
 
@@ -20,8 +21,8 @@ function esConfigValida(valor: unknown): valor is ProveedorConfig {
   }
   const config = valor as Partial<ProveedorConfig>;
   return (
-    typeof config.api_key === "string" &&
-    config.api_key.trim() !== "" &&
+    typeof config.clave === "string" &&
+    config.clave.trim() !== "" &&
     (config.preset === "openai" || config.preset === "custom") &&
     typeof config.modelos === "object" &&
     config.modelos !== null &&
@@ -30,22 +31,50 @@ function esConfigValida(valor: unknown): valor is ProveedorConfig {
   );
 }
 
-type ConfigGuardada = { config: ProveedorConfig; persistencia: PersistenciaProveedor };
+function esCapacidadesValidas(valor: unknown): valor is CapacidadesProveedor {
+  if (typeof valor !== "object" || valor === null) {
+    return false;
+  }
+  const capacidades = valor as Partial<CapacidadesProveedor>;
+  return (
+    typeof capacidades.chat === "boolean" &&
+    typeof capacidades.stt === "boolean" &&
+    typeof capacidades.tts === "boolean" &&
+    typeof capacidades.embeddings === "boolean" &&
+    typeof capacidades.busqueda_web_nativa === "boolean"
+  );
+}
+
+type ConfigGuardada = {
+  config: ProveedorConfig;
+  persistencia: PersistenciaProveedor;
+  capacidades: CapacidadesProveedor | null;
+};
+
+function leerJson(raw: string | null): unknown {
+  if (raw === null) {
+    return null;
+  }
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return null;
+  }
+}
 
 function leerConfigGuardada(): ConfigGuardada | null {
   for (const persistencia of PERSISTENCIAS) {
-    const raw = readStorage(CLAVE_PROVEEDOR_CONFIG, almacen(persistencia));
-    if (raw === null) {
+    const storage = almacen(persistencia);
+    const config = leerJson(readStorage(CLAVE_PROVEEDOR_CONFIG, storage));
+    if (!esConfigValida(config)) {
       continue;
     }
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (esConfigValida(parsed)) {
-        return { config: parsed, persistencia };
-      }
-    } catch {
-      // Configuración corrupta: se ignora y se sigue con el siguiente almacén.
-    }
+    const capacidades = leerJson(readStorage(CLAVE_PROVEEDOR_CAPACIDADES, storage));
+    return {
+      config,
+      persistencia,
+      capacidades: esCapacidadesValidas(capacidades) ? capacidades : null,
+    };
   }
   return null;
 }
@@ -53,30 +82,38 @@ function leerConfigGuardada(): ConfigGuardada | null {
 type EstadoProveedor = {
   hidratado: boolean;
   config: ProveedorConfig | null;
+  capacidades: CapacidadesProveedor | null;
   persistencia: PersistenciaProveedor;
   cargar: () => void;
-  guardar: (config: ProveedorConfig, persistencia: PersistenciaProveedor) => void;
+  guardar: (
+    config: ProveedorConfig,
+    persistencia: PersistenciaProveedor,
+    capacidades: CapacidadesProveedor,
+  ) => void;
   limpiar: () => void;
 };
 
 function borrarDe(storage: Storage): void {
   removeStorage(CLAVE_PROVEEDOR_CONFIG, storage);
   removeStorage(CLAVE_PROVEEDOR_PERSISTENCIA, storage);
+  removeStorage(CLAVE_PROVEEDOR_CAPACIDADES, storage);
 }
 
 export const useProveedorStore = create<EstadoProveedor>((set) => ({
   hidratado: false,
   config: null,
+  capacidades: null,
   persistencia: "pestana",
   cargar: () => {
     const guardada = leerConfigGuardada();
     set({
       hidratado: true,
       config: guardada?.config ?? null,
+      capacidades: guardada?.capacidades ?? null,
       persistencia: guardada?.persistencia ?? "pestana",
     });
   },
-  guardar: (config, persistencia) => {
+  guardar: (config, persistencia, capacidades) => {
     for (const otra of PERSISTENCIAS) {
       if (otra !== persistencia) {
         borrarDe(almacen(otra));
@@ -85,11 +122,12 @@ export const useProveedorStore = create<EstadoProveedor>((set) => ({
     const storage = almacen(persistencia);
     writeStorage(CLAVE_PROVEEDOR_CONFIG, JSON.stringify(config), storage);
     writeStorage(CLAVE_PROVEEDOR_PERSISTENCIA, persistencia, storage);
-    set({ hidratado: true, config, persistencia });
+    writeStorage(CLAVE_PROVEEDOR_CAPACIDADES, JSON.stringify(capacidades), storage);
+    set({ hidratado: true, config, capacidades, persistencia });
   },
   limpiar: () => {
     borrarDe(window.sessionStorage);
     borrarDe(window.localStorage);
-    set({ config: null, persistencia: "pestana" });
+    set({ config: null, capacidades: null, persistencia: "pestana" });
   },
 }));

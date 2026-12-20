@@ -22,7 +22,7 @@ def config_payload(**overrides: Any) -> dict[str, Any]:
     data: dict[str, Any] = {
         "preset": "openai",
         "base_url": None,
-        "api_key": CLAVE_SECRETA,
+        "clave": CLAVE_SECRETA,
         "modelos": {
             "chat": "gpt-4o-mini",
             "stt": "gpt-4o-mini-transcribe",
@@ -31,6 +31,7 @@ def config_payload(**overrides: Any) -> dict[str, Any]:
         },
         "voces": {"es": "nova", "en": "alloy"},
         "usar_busqueda_web_nativa": True,
+        "capacidades_declaradas": {"stt": False, "tts": False, "embeddings": False},
     }
     data.update(overrides)
     return data
@@ -90,9 +91,36 @@ async def test_validate_custom_provider_never_reports_native_web_search(
         )
 
     assert response.status_code == 200
-    capacidades = response.json()["capacidades"]
-    assert capacidades["chat"] is True
-    assert capacidades["busqueda_web_nativa"] is False
+    assert response.json()["capacidades"] == {
+        "chat": True,
+        "stt": False,
+        "tts": False,
+        "embeddings": False,
+        "busqueda_web_nativa": False,
+    }
+
+
+async def test_validate_custom_provider_reports_only_the_declared_capabilities(
+    fake_provider: FakeProvider,
+) -> None:
+    async with provider_app(fake_provider) as client:
+        response = await client.post(
+            "/api/provider/validate",
+            json=config_payload(
+                preset="custom",
+                base_url=fake_provider.base_url,
+                capacidades_declaradas={"stt": True, "tts": True, "embeddings": False},
+            ),
+        )
+
+    assert response.status_code == 200
+    assert response.json()["capacidades"] == {
+        "chat": True,
+        "stt": True,
+        "tts": True,
+        "embeddings": False,
+        "busqueda_web_nativa": False,
+    }
 
 
 @pytest.mark.parametrize(
@@ -100,7 +128,9 @@ async def test_validate_custom_provider_never_reports_native_web_search(
     [
         ("401", "clave_invalida"),
         ("402", "sin_saldo"),
+        ("403", "peticion_invalida"),
         ("429", "limite_velocidad"),
+        ("insufficient_quota", "sin_saldo"),
         ("500", "proveedor_no_disponible"),
         ("timeout", "tiempo_agotado"),
     ],
@@ -121,7 +151,7 @@ async def test_validate_maps_provider_failures_to_stable_codes(
 
 async def test_validate_requires_a_non_empty_key(fake_provider: FakeProvider) -> None:
     async with provider_app(fake_provider) as client:
-        response = await client.post("/api/provider/validate", json=config_payload(api_key="   "))
+        response = await client.post("/api/provider/validate", json=config_payload(clave="   "))
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "peticion_invalida"

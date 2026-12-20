@@ -28,6 +28,12 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      DEFAULT_CHAT_MODEL: ${DEFAULT_CHAT_MODEL:-gpt-4o-mini}
+      DEFAULT_STT_MODEL: ${DEFAULT_STT_MODEL:-gpt-4o-mini-transcribe}
+      DEFAULT_TTS_MODEL: ${DEFAULT_TTS_MODEL:-gpt-4o-mini-tts}
+      DEFAULT_EMBEDDINGS_MODEL: ${DEFAULT_EMBEDDINGS_MODEL:-text-embedding-3-small}
+      DEFAULT_TTS_VOICE_ES: ${DEFAULT_TTS_VOICE_ES:-nova}
+      DEFAULT_TTS_VOICE_EN: ${DEFAULT_TTS_VOICE_EN:-alloy}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:

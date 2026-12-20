@@ -146,7 +146,7 @@ Del lado del **Usuario**, las interfaces de voz actuales suelen ser o demos cerr
 - Capacidades configurables por separado: modelo de chat, modelo de transcripción, modelo y voz(es) de síntesis (voz por idioma `es`/`en`), modelo de embeddings. Valores por defecto sensatos definidos en el backend y sobreescribibles.
 - La **Clave** aportada desde la app se guarda en el navegador del **Usuario** (a elección: solo esta pestaña/sesión, o este navegador) y viaja en cada petición HTTPS; en el WebSocket se envía en el mensaje inicial `session.init` sobre TLS. El backend la mantiene solo en memoria durante la petición o la conexión, nunca la escribe en base de datos, ficheros ni logs, y la redacta en errores y trazas.
 - Alternativa autoalojada: si existe `OPENAI_API_KEY` (o equivalente) en el entorno del backend, la app usa esa **Clave** de servidor (`clave_origen = servidor`) y no la pide en la interfaz. La instancia pública desplegada no define ninguna.
-- Validación (`POST /api/provider/validate`): comprueba conectividad y credencial con una llamada mínima al modelo de chat; devuelve capacidades detectadas/declaradas: chat, stt, tts, embeddings y `busqueda_web_nativa` (activa con el preset OpenAI; desactivable por el **Usuario**; nunca para proveedores personalizados sin declararla).
+- Validación (`POST /api/provider/validate`): comprueba conectividad y credencial con una llamada mínima al modelo de chat; devuelve capacidades detectadas/declaradas: chat, stt, tts, embeddings y `busqueda_web_nativa` (activa con el preset OpenAI; desactivable por el **Usuario**; nunca para proveedores personalizados). En un proveedor personalizado, stt, tts y embeddings solo se declaran disponibles si el **Usuario** los marca explícitamente en `capacidades_declaradas` (por defecto, ninguno). El campo de la **Clave** en el contrato es `clave`.
 - Secretos: cabeceras de autorización eliminadas de logs; los errores del **Proveedor** se mapean a códigos estables (`clave_invalida`, `sin_saldo`, `limite_velocidad`, `proveedor_no_disponible`, `tiempo_agotado`, `peticion_invalida`) y mensajes traducidos en el frontend.
 
 ### 3. Protocolo de conversación en tiempo real
@@ -226,6 +226,7 @@ Del lado del **Usuario**, las interfaces de voz actuales suelen ser o demos cerr
 - Todas las rutas salvo salud y validación de proveedor requieren `X-Vox-Profile`.
 - `GET /api/health` (vivo) y `GET /api/ready` (comprueba base de datos).
 - `POST /api/provider/validate` — cuerpo con configuración de **Proveedor** y **Clave**; respuesta con capacidades o error tipificado. No persiste nada.
+- `GET /api/provider/defaults` — preset, URL base, modelos y voces por defecto del backend, y `clave_origen` (`cliente` o `servidor`) para que la app sepa si debe pedir la **Clave**.
 - `GET /api/profile` — datos del **Perfil** (se crea si no existe); `GET /api/profile/export` — exportación JSON completa; `DELETE /api/profile/memory` — borra **Memoria** (conversaciones, recuerdos, notas, listas, avisos) conservando el **Perfil**.
 - `GET /api/conversations`, `GET /api/conversations/{id}` (incluye **Turnos**), `DELETE /api/conversations/{id}`.
 - `GET /api/memories`, `PATCH /api/memories/{id}`, `DELETE /api/memories/{id}`.

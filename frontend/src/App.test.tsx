@@ -5,53 +5,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import i18n, { CLAVE_IDIOMA } from "./i18n";
 import type { ProveedorConfig, ProveedorDefaults } from "./lib/proveedor";
+import {
+  configGuardada,
+  defaultsCliente,
+  jsonResponse,
+  perfil,
+  validacionOk,
+} from "./test/fixtures";
 import { usePerfilStore } from "./store/perfil";
 import {
+  CLAVE_PROVEEDOR_CAPACIDADES,
   CLAVE_PROVEEDOR_CONFIG,
   CLAVE_PROVEEDOR_PERSISTENCIA,
   useProveedorStore,
 } from "./store/proveedor";
-
-const perfil = {
-  id: "7c1c0e1e-2a55-4d0e-9e6a-0d1f2b3c4d5e",
-  idioma_preferido: "es",
-  creado_en: "2026-12-19T00:00:00Z",
-};
-
-const defaultsCliente: ProveedorDefaults = {
-  clave_origen: "cliente",
-  preset: "openai",
-  base_url: "https://api.openai.com/v1",
-  modelos: {
-    chat: "gpt-4o-mini",
-    stt: "gpt-4o-mini-transcribe",
-    tts: "gpt-4o-mini-tts",
-    embeddings: "text-embedding-3-small",
-  },
-  voces: { es: "nova", en: "alloy" },
-  usar_busqueda_web_nativa: true,
-};
-
-const configGuardada: ProveedorConfig = {
-  preset: "openai",
-  base_url: null,
-  api_key: "sk-guardada-123",
-  modelos: { ...defaultsCliente.modelos },
-  voces: { ...defaultsCliente.voces },
-  usar_busqueda_web_nativa: true,
-};
-
-const validacionOk = {
-  valida: true,
-  capacidades: { chat: true, stt: true, tts: true, embeddings: true, busqueda_web_nativa: true },
-};
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
 
 type Llamada = { url: string; init?: RequestInit };
 
@@ -86,6 +53,11 @@ function llamadasA(calls: Llamada[], url: string): Llamada[] {
   return calls.filter((call) => call.url === url);
 }
 
+function cuerpoDeValidacion(calls: Llamada[]): ProveedorConfig {
+  const [validateCall] = llamadasA(calls, "/api/provider/validate");
+  return JSON.parse(String(validateCall?.init?.body)) as ProveedorConfig;
+}
+
 function guardarEnPestana(config: ProveedorConfig = configGuardada): void {
   window.sessionStorage.setItem(CLAVE_PROVEEDOR_CONFIG, JSON.stringify(config));
   window.sessionStorage.setItem(CLAVE_PROVEEDOR_PERSISTENCIA, "pestana");
@@ -94,7 +66,12 @@ function guardarEnPestana(config: ProveedorConfig = configGuardada): void {
 beforeEach(async () => {
   window.localStorage.clear();
   window.sessionStorage.clear();
-  useProveedorStore.setState({ hidratado: false, config: null, persistencia: "pestana" });
+  useProveedorStore.setState({
+    hidratado: false,
+    config: null,
+    capacidades: null,
+    persistencia: "pestana",
+  });
   usePerfilStore.setState({ perfilId: null });
   await i18n.changeLanguage("es");
 });
@@ -111,6 +88,7 @@ describe("cockpit", () => {
     expect(await screen.findByRole("heading", { name: "Vox" })).toBeInTheDocument();
     expect(screen.getByText("En espera")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Orbe de Vox" })).toBeInTheDocument();
+    expect(screen.getByTestId("provider-summary")).toHaveTextContent("Clave del servidor");
     expect(document.documentElement.lang).toBe("es");
   });
 
@@ -155,7 +133,7 @@ describe("cockpit", () => {
     expect(window.localStorage.getItem(CLAVE_IDIOMA)).toBe("en");
   });
 
-  it("shows the server key notice in settings without asking for a key", async () => {
+  it("shows the server key notice and capabilities in settings without asking for a key", async () => {
     stubBackend({ defaults: { clave_origen: "servidor" } });
     const user = userEvent.setup();
     render(<App />);
@@ -168,6 +146,10 @@ describe("cockpit", () => {
       within(dialog).getByText(/Este servidor usa su propia Clave configurada en el entorno/),
     ).toBeInTheDocument();
     expect(within(dialog).queryByLabelText("Clave")).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("heading", { name: "Capacidades de tu Proveedor" }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("Búsqueda web nativa")).toBeInTheDocument();
   });
 });
 
@@ -184,6 +166,19 @@ describe("onboarding BYOK", () => {
     expect(screen.queryByText("En espera")).not.toBeInTheDocument();
   });
 
+  it("speaks English in the onboarding when the interface language is English", async () => {
+    stubBackend();
+    await i18n.changeLanguage("en");
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Connect your provider" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Key")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Validate and continue" })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("en");
+  });
+
   it("validates the key, enters the cockpit and stores it only in the tab", async () => {
     const { calls } = stubBackend();
     const user = userEvent.setup();
@@ -196,15 +191,32 @@ describe("onboarding BYOK", () => {
     expect(screen.getByText("En espera")).toBeInTheDocument();
     expect(screen.getByTestId("provider-summary")).toHaveTextContent("Tu Clave");
 
-    const [validateCall] = llamadasA(calls, "/api/provider/validate");
-    const body = JSON.parse(String(validateCall?.init?.body)) as ProveedorConfig;
-    expect(body.api_key).toBe("sk-nueva-123");
+    const body = cuerpoDeValidacion(calls);
+    expect(body.clave).toBe("sk-nueva-123");
     expect(body.preset).toBe("openai");
     expect(body.base_url).toBeNull();
 
     expect(window.sessionStorage.getItem(CLAVE_PROVEEDOR_CONFIG)).toContain("sk-nueva-123");
     expect(window.sessionStorage.getItem(CLAVE_PROVEEDOR_PERSISTENCIA)).toBe("pestana");
+    expect(window.sessionStorage.getItem(CLAVE_PROVEEDOR_CAPACIDADES)).not.toBeNull();
     expect(window.localStorage.getItem(CLAVE_PROVEEDOR_CONFIG)).toBeNull();
+  });
+
+  it("shows the validated capabilities in settings after onboarding", async () => {
+    stubBackend();
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.type(await screen.findByLabelText("Clave"), "sk-nueva-123");
+    await user.click(screen.getByRole("button", { name: "Validar y continuar" }));
+    await screen.findByRole("heading", { name: "Vox" });
+    await user.click(screen.getByRole("button", { name: "Ajustes" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Proveedor y Clave" });
+    expect(
+      within(dialog).getByRole("heading", { name: "Capacidades de tu Proveedor" }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getAllByText("Disponible")).toHaveLength(5);
   });
 
   it("shows a translated error and stays on onboarding when the key is invalid", async () => {
@@ -225,7 +237,7 @@ describe("onboarding BYOK", () => {
     expect(window.sessionStorage.getItem(CLAVE_PROVEEDOR_CONFIG)).toBeNull();
   });
 
-  it("lets the user configure a custom compatible provider and translates provider failures", async () => {
+  it("lets the user configure a custom compatible provider with declared capabilities", async () => {
     const { calls } = stubBackend({
       validate: () => jsonResponse({ error: { code: "sin_saldo", message: "Sin saldo" } }, 400),
     });
@@ -234,17 +246,20 @@ describe("onboarding BYOK", () => {
 
     await user.click(await screen.findByRole("button", { name: "Compatible con OpenAI" }));
     await user.type(screen.getByLabelText("URL base"), "https://mi-proveedor.example/v1/");
+    await user.click(screen.getByLabelText("Voz a texto (STT)"));
+    await user.click(screen.getByLabelText("Texto a voz (TTS)"));
     await user.type(screen.getByLabelText("Clave"), "sk-custom");
     await user.click(screen.getByRole("button", { name: "Validar y continuar" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Tu cuenta del Proveedor no tiene saldo.",
+      "El Proveedor no tiene saldo disponible.",
     );
-    const [validateCall] = llamadasA(calls, "/api/provider/validate");
-    const body = JSON.parse(String(validateCall?.init?.body)) as ProveedorConfig;
+    const body = cuerpoDeValidacion(calls);
     expect(body.preset).toBe("custom");
     expect(body.base_url).toBe("https://mi-proveedor.example/v1/");
+    expect(body.clave).toBe("sk-custom");
     expect(body.usar_busqueda_web_nativa).toBe(false);
+    expect(body.capacidades_declaradas).toEqual({ stt: true, tts: true, embeddings: false });
   });
 
   it("remembers the key in the browser when the user chooses 'Este navegador'", async () => {
@@ -292,9 +307,7 @@ describe("settings", () => {
     await user.click(within(dialog).getByRole("button", { name: "Guardar cambios" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    const [validateCall] = llamadasA(calls, "/api/provider/validate");
-    const body = JSON.parse(String(validateCall?.init?.body)) as ProveedorConfig;
-    expect(body.api_key).toBe("sk-actualizada-456");
+    expect(cuerpoDeValidacion(calls).clave).toBe("sk-actualizada-456");
     expect(window.sessionStorage.getItem(CLAVE_PROVEEDOR_CONFIG)).toContain("sk-actualizada-456");
   });
 

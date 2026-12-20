@@ -4,6 +4,21 @@ from pydantic import BaseModel, Field, SecretStr, field_validator, model_validat
 
 PresetProveedor = Literal["openai", "custom"]
 ClaveOrigen = Literal["cliente", "servidor"]
+CodigoErrorProveedor = Literal[
+    "clave_invalida",
+    "sin_saldo",
+    "limite_velocidad",
+    "proveedor_no_disponible",
+    "tiempo_agotado",
+    "peticion_invalida",
+]
+
+
+def normalizar_base_url(valor: str) -> str:
+    limpio = valor.strip().rstrip("/")
+    if not limpio.startswith(("http://", "https://")):
+        raise ValueError("La URL base debe empezar por http:// o https://")
+    return limpio
 
 
 class ModelosProveedor(BaseModel):
@@ -18,19 +33,28 @@ class VocesProveedor(BaseModel):
     en: str = Field(min_length=1, max_length=60)
 
 
+class DeclaracionCapacidades(BaseModel):
+    """Capacidades que el Usuario declara para un Proveedor personalizado (por defecto, ninguna)."""
+
+    stt: bool = False
+    tts: bool = False
+    embeddings: bool = False
+
+
 class ProveedorConfig(BaseModel):
     """Configuración de Proveedor y Clave que aporta el Usuario (BYOK). La Clave es un secreto."""
 
     preset: PresetProveedor = "openai"
     base_url: str | None = Field(default=None, max_length=500)
-    api_key: SecretStr
+    clave: SecretStr
     modelos: ModelosProveedor
     voces: VocesProveedor
     usar_busqueda_web_nativa: bool = True
+    capacidades_declaradas: DeclaracionCapacidades = Field(default_factory=DeclaracionCapacidades)
 
-    @field_validator("api_key")
+    @field_validator("clave")
     @classmethod
-    def _api_key_no_vacia(cls, value: SecretStr) -> SecretStr:
+    def _clave_no_vacia(cls, value: SecretStr) -> SecretStr:
         if not value.get_secret_value().strip():
             raise ValueError("La Clave no puede estar vacía")
         return value
@@ -40,10 +64,7 @@ class ProveedorConfig(BaseModel):
     def _base_url_valida(cls, value: str | None) -> str | None:
         if value is None:
             return None
-        limpio = value.strip().rstrip("/")
-        if not limpio.startswith(("http://", "https://")):
-            raise ValueError("La URL base debe empezar por http:// o https://")
-        return limpio
+        return normalizar_base_url(value)
 
     @model_validator(mode="after")
     def _base_url_obligatoria_para_personalizado(self) -> "ProveedorConfig":
@@ -58,17 +79,3 @@ class CapacidadesProveedor(BaseModel):
     tts: bool
     embeddings: bool
     busqueda_web_nativa: bool
-
-
-class ValidacionProveedorOut(BaseModel):
-    valida: bool
-    capacidades: CapacidadesProveedor
-
-
-class ProveedorDefaultsOut(BaseModel):
-    clave_origen: ClaveOrigen
-    preset: PresetProveedor
-    base_url: str
-    modelos: ModelosProveedor
-    voces: VocesProveedor
-    usar_busqueda_web_nativa: bool

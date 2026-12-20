@@ -4,17 +4,17 @@ from app.config import Settings
 from app.errors import ApiError
 from app.providers.config import (
     CapacidadesProveedor,
+    CodigoErrorProveedor,
     ModelosProveedor,
     ProveedorConfig,
-    ProveedorDefaultsOut,
-    ValidacionProveedorOut,
     VocesProveedor,
 )
 from app.providers.openai_provider import ProveedorError, validar_proveedor
+from app.schemas import ProveedorDefaultsOut, ValidacionProveedorOut
 
 router = APIRouter(tags=["proveedor"])
 
-MENSAJES_ERROR = {
+MENSAJES_ERROR: dict[CodigoErrorProveedor, str] = {
     "clave_invalida": "La Clave no es válida o ha sido revocada",
     "sin_saldo": "El Proveedor rechazó la petición por falta de saldo",
     "limite_velocidad": (
@@ -28,7 +28,7 @@ MENSAJES_ERROR = {
 
 def defaults_de(settings: Settings) -> ProveedorDefaultsOut:
     return ProveedorDefaultsOut(
-        clave_origen="servidor" if settings.server_api_key else "cliente",
+        clave_origen="servidor" if settings.clave_servidor else "cliente",
         preset="openai",
         base_url=settings.openai_base_url,
         modelos=ModelosProveedor(
