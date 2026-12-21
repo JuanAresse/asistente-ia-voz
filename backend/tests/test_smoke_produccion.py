@@ -114,9 +114,9 @@ def test_script_smoke_detecta_variables_faltantes_en_env_production() -> None:
     texto_env = "DOMAIN=vox.example\n# OPENAI_API_KEY=oc_sk_x\n"
 
     assert modulo.faltan_en_env_produccion(texto_env, {"DOMAIN", "OPENAI_API_KEY"}) == []
-    assert modulo.faltan_en_env_produccion(texto_env, {"DOMAIN", "CORS_ORIGINS", "OPENAI_API_KEY"}) == [
-        "CORS_ORIGINS"
-    ]
+    assert modulo.faltan_en_env_produccion(
+        texto_env, {"DOMAIN", "CORS_ORIGINS", "OPENAI_API_KEY"}
+    ) == ["CORS_ORIGINS"]
 
 
 def test_script_smoke_rechaza_que_otro_servicio_publique_puertos() -> None:
