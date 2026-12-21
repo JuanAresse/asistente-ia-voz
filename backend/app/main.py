@@ -1,8 +1,14 @@
+from __future__ import annotations
+
 import re
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from opentelemetry.sdk.trace import TracerProvider
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -30,6 +36,7 @@ from app.logging import (
     log_event,
     reset_request_id,
 )
+from app.observability.trazas import crear_trazas
 from app.rate_limit import RateLimiter
 from app.services.avisos import HubAvisos, PlanificadorAvisos
 
@@ -68,9 +75,12 @@ def error_response(
     return JSONResponse(status_code=status_code, content={"error": error})
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, *, tracer_provider: TracerProvider | None = None
+) -> FastAPI:
     resolved = settings or get_settings()
     configure_logging(resolved.log_level)
+    trazas = crear_trazas(resolved, tracer_provider=tracer_provider)
     engine = create_engine(resolved.database_url)
     sessionmaker = create_sessionmaker(engine)
     hub_avisos = HubAvisos()
@@ -93,10 +103,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             await planificador_avisos.detener()
+            trazas.apagar()
             await engine.dispose()
 
     app = FastAPI(title=resolved.app_name, version=resolved.app_version, lifespan=lifespan)
     app.state.settings = resolved
+    app.state.trazas = trazas
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker
     app.state.hub_avisos = hub_avisos

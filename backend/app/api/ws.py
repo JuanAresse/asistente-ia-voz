@@ -101,6 +101,7 @@ async def conversacion(websocket: WebSocket) -> None:
     settings: Settings = websocket.app.state.settings
     sessionmaker = websocket.app.state.sessionmaker
     limiter = websocket.app.state.rate_limiter
+    trazas = websocket.app.state.trazas
     conexion_id = uuid.uuid4().hex
     inicio_conexion = time.perf_counter()
 
@@ -197,6 +198,7 @@ async def conversacion(websocket: WebSocket) -> None:
             top_k=settings.memory_top_k,
             presupuesto_tokens=settings.memory_context_token_budget,
             timeout_seconds=settings.provider_timeout_seconds,
+            trazas=trazas,
         )
         sesion = SesionConversacion(
             sessionmaker=sessionmaker,
@@ -212,6 +214,7 @@ async def conversacion(websocket: WebSocket) -> None:
             servicio_recuerdos=servicio_recuerdos,
             conexion_id=conexion_id,
             timeout_seconds=settings.provider_timeout_seconds,
+            trazas=trazas,
         )
         if init.conversacion_id is not None:
             if await sesion.conversacion_disponible(init.conversacion_id):

@@ -37,7 +37,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/pyproject.toml
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev,otel]"
       - name: Lint (Ruff)
         run: |
           ruff check .
