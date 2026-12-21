@@ -277,8 +277,12 @@ def test_log_event_redacts_sensitive_and_conversation_content() -> None:
             "prueba",
             clave="sk-no-debe-salir",
             authorization="Bearer sk-no-debe-salir",
+            access_token="sk-token-no-debe-salir",
             texto_usuario="texto privado",
             contenido="otro texto privado",
+            entrada_tokens=11,
+            salida_tokens=7,
+            total_tokens=18,
         )
     finally:
         logger.removeHandler(handler)
@@ -286,11 +290,16 @@ def test_log_event_redacts_sensitive_and_conversation_content() -> None:
     assert capturados
     datos = json.loads(capturados[-1])
     assert "sk-no-debe-salir" not in capturados[-1]
+    assert "sk-token-no-debe-salir" not in capturados[-1]
     assert "texto privado" not in capturados[-1]
     assert datos["clave"] == "***"
     assert datos["authorization"] == "***"
+    assert datos["access_token"] == "***"
     assert datos["texto_usuario"]["omitido"] is True
     assert datos["contenido"]["omitido"] is True
+    assert datos["entrada_tokens"] == 11
+    assert datos["salida_tokens"] == 7
+    assert datos["total_tokens"] == 18
 
 
 async def test_rest_validation_cors_security_headers_and_health_ready_are_strict(

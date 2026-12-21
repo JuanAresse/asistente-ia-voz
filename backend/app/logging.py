@@ -22,6 +22,9 @@ _CLAVES_SENSIBLES = frozenset(
         "token",
     }
 )
+# Campos numéricos de uso de tokens de las métricas propias: no son credenciales y se
+# conservan cuando su valor es numérico (o None); el resto de claves con "token" se redacta.
+_CLAVES_USO_PERMITIDAS = frozenset({"entrada_tokens", "salida_tokens", "total_tokens"})
 # Campos de contenido conversacional/audio: se sustituyen por metadatos, nunca por texto.
 _CLAVES_CONTENIDO = frozenset(
     {
@@ -62,22 +65,27 @@ def get_request_id() -> str | None:
 
 def _sanear(clave: str, valor: Any) -> Any:
     minuscula = clave.lower()
-    sensible = (
-        minuscula in _CLAVES_SENSIBLES
-        or minuscula.endswith("_clave")
-        or any(
-            parte in minuscula
-            for parte in (
-                "api_key",
-                "apikey",
-                "secret",
-                "secreto",
-                "token",
-                "authorization",
-                "password",
+    if minuscula in _CLAVES_USO_PERMITIDAS and (
+        valor is None or (isinstance(valor, (int, float)) and not isinstance(valor, bool))
+    ):
+        sensible = False
+    else:
+        sensible = (
+            minuscula in _CLAVES_SENSIBLES
+            or minuscula.endswith("_clave")
+            or any(
+                parte in minuscula
+                for parte in (
+                    "api_key",
+                    "apikey",
+                    "secret",
+                    "secreto",
+                    "token",
+                    "authorization",
+                    "password",
+                )
             )
         )
-    )
     if sensible:
         return "***"
     if minuscula in _CLAVES_CONTENIDO:
