@@ -97,3 +97,25 @@ _Avoid_: modelo, motor, API
 **Clave**:
 La credencial que conecta **Vox** con su **Proveedor**. En la demo pública la configura el propietario en el servidor (modo servidor, con créditos de OpenCode Console) y el **Usuario** no aporta ninguna; en modo BYOK la aporta el **Usuario** desde la app o desde `.env`.
 _Avoid_: API key, token, secreto
+
+### Evaluación
+
+**Evaluación de voz**:
+Medición reproducible de **Vox** sobre bancos de **Escenarios** versionados, con condiciones publicadas y resultados crudos que cualquiera puede auditar o reproducir.
+_Avoid_: benchmark, test manual
+
+**Escenario**:
+Un caso de un banco de evaluación con su entrada, sus expectativas verificables y, en **Corrida determinista**, el guion del **Proveedor falso**.
+_Avoid_: ejemplo, prueba
+
+**Proveedor falso**:
+Implementación local del **Proveedor** que responde de forma guionizada y determinista para pruebas y evaluaciones, sin red externa ni **Clave** real.
+_Avoid_: mock, stub
+
+**Corrida determinista**:
+Ejecución de una **Evaluación de voz** con el **Proveedor falso** y semilla fija, sin red externa, contra el backend y la base de datos reales; verifica el arnés y el contrato, no la calidad de un modelo.
+_Avoid_: test unitario, simulación
+
+**Corrida real**:
+Ejecución de una **Evaluación de voz** contra un **Proveedor** externo con **Clave** y presupuesto máximo, etiquetada con modo, modelos, fecha, commit y N; sus cifras miden el modelo y la red en esas condiciones.
+_Avoid_: prueba en producción, benchmark
