@@ -750,6 +750,9 @@ def ejecutar(args: argparse.Namespace) -> int:
     except SmokeError as exc:
         fallo = exc
         texto_diagnostico = diagnostico(proyecto, puerto)
+    except httpx.HTTPError as exc:
+        fallo = SmokeError(f"Error HTTP contra {origen}: {type(exc).__name__}: {exc}")
+        texto_diagnostico = diagnostico(proyecto, puerto)
     finally:
         print("  ... Limpiar stack (down -v --remove-orphans --rmi local)", end="", flush=True)
         inicio_limpieza = time.perf_counter()
