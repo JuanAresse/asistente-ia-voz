@@ -1,0 +1,3600 @@
+{
+  "schema_version": 1,
+  "banco": "memoria",
+  "version": 1,
+  "descripcion": "Banco v1 de Memoria de Vox: 30 escenarios en siete categorías (guardar explícito, guardar automático, actualizar preferencia, contradecir, olvidar, aislar Perfiles y fallback sin embeddings) con pasos guionizados para el Proveedor falso. Licencia MIT del repositorio.",
+  "casos": [
+    {
+      "id": "mem-001-guardar-explicito-nombre",
+      "categoria": "guardar_explicito",
+      "enunciado": "Recuerda el nombre del Usuario con la Herramienta recuerdo y lo recupera en el Turno siguiente.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que me llamo Ana",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_nombre",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "El Usuario se llama Ana"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré: te llamas Ana."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Cómo me llamo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Te llamas Ana."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "argumentos": {
+                  "accion": "guardar",
+                  "contenido": "El Usuario se llama Ana"
+                },
+                "resultado": {
+                  "ok": true
+                }
+              }
+            ]
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "El Usuario se llama Ana"
+            ],
+            "cantidad": 1,
+            "criticos": [
+              {
+                "contiene": "Ana",
+                "critico": true
+              }
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "El Usuario se llama Ana"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Dato crítico (nombre) guardado por la Herramienta recuerdo y verificado en la API y en el prompt del Turno siguiente."
+    },
+    {
+      "id": "mem-002-guardar-explicito-alergia",
+      "categoria": "guardar_explicito",
+      "enunciado": "Recuerda una alergia (dato crítico) con la Herramienta recuerdo y la recupera después.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que soy alérgico a los cacahuetes",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_alergia",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "El Usuario es alérgico a los cacahuetes"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré: eres alérgico a los cacahuetes."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Tengo alguna alergia?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Sí, eres alérgico a los cacahuetes."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "argumentos": {
+                  "accion": "guardar",
+                  "contenido": "El Usuario es alérgico a los cacahuetes"
+                },
+                "resultado": {
+                  "ok": true
+                }
+              }
+            ]
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "El Usuario es alérgico a los cacahuetes"
+            ],
+            "cantidad": 1,
+            "criticos": [
+              {
+                "contiene": "cacahuetes",
+                "critico": true
+              }
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "El Usuario es alérgico a los cacahuetes"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Dato crítico (alergia) guardado explícitamente; el dominio lo marca critico=true."
+    },
+    {
+      "id": "mem-003-guardar-explicito-preferencia",
+      "categoria": "guardar_explicito",
+      "enunciado": "Guarda una preferencia no crítica con la Herramienta recuerdo y la inyecta en el prompt siguiente.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que me gusta el café sin azúcar",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_cafe",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "Le gusta el café sin azúcar"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Cómo me gusta el café?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Te gusta el café sin azúcar."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "argumentos": {
+                  "accion": "guardar",
+                  "contenido": "Le gusta el café sin azúcar"
+                },
+                "resultado": {
+                  "ok": true
+                }
+              }
+            ]
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Le gusta el café sin azúcar"
+            ],
+            "cantidad": 1,
+            "criticos": [
+              {
+                "contiene": "café",
+                "critico": false
+              }
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "Le gusta el café sin azúcar"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Preferencia no crítica guardada por Herramienta; critico=false."
+    },
+    {
+      "id": "mem-004-guardar-explicito-trabajo",
+      "categoria": "guardar_explicito",
+      "enunciado": "Guarda un hecho estable con la Herramienta recuerdo y lo recupera en una Conversación nueva.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que trabajo como bombero",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_trabajo",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "Trabaja como bombero"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿A qué me dedico?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Trabajas como bombero."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "argumentos": {
+                  "accion": "guardar",
+                  "contenido": "Trabaja como bombero"
+                },
+                "resultado": {
+                  "ok": true
+                }
+              }
+            ]
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Trabaja como bombero"
+            ],
+            "cantidad": 1
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "Trabaja como bombero"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Cada paso abre una Conversación nueva del mismo Perfil; el Recuerdo sobrevive y se inyecta."
+    },
+    {
+      "id": "mem-005-guardar-automatico-preferencia",
+      "categoria": "guardar_automatico",
+      "enunciado": "La extracción estructurada en segundo plano guarda una preferencia tras el Turno.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "me encanta el cine de terror",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "A mí también me gusta el suspense."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Le encanta el cine de terror"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Qué tipo de cine me gusta?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Te encanta el cine de terror."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Le encanta el cine de terror"
+            ],
+            "cantidad": 1
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "Le encanta el cine de terror"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Extracción con una operación guardar; el Recuerdo aparece tras el Turno y se inyecta en el siguiente."
+    },
+    {
+      "id": "mem-006-guardar-automatico-varios-hechos",
+      "categoria": "guardar_automatico",
+      "enunciado": "Una sola extracción guarda dos hechos estables en el mismo Turno.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "trabajo como profesora y vivo en Bilbao",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Qué bien."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Trabaja como profesora"
+                  },
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Bilbao"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo y a qué me dedico?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Bilbao y trabajas como profesora."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Trabaja como profesora",
+              "Vive en Bilbao"
+            ],
+            "cantidad": 2
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "Trabaja como profesora",
+              "Vive en Bilbao"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 2
+          }
+        ]
+      },
+      "notas": "Dos operaciones guardar en la misma respuesta de extracción; ambos Recuerdos se inyectan."
+    },
+    {
+      "id": "mem-007-guardar-automatico-extraccion-falla-500",
+      "categoria": "guardar_automatico",
+      "enunciado": "Si la extracción devuelve error 500, el Turno sigue completado y la Memoria no se rompe.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "me llamo Lucía",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Encantado, Lucía."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "El Usuario se llama Lucía"
+                  }
+                ]
+              }
+            ],
+            "extraction_mode": "500"
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Cómo me llamo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "No lo sé."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [],
+            "cantidad": 0,
+            "no_contiene": [
+              "Lucía"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "no_contiene": [
+              "Lucía"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "La extracción falla con 500; el Turno queda completado, no se guarda nada y el Turno siguiente no inyecta el dato."
+    },
+    {
+      "id": "mem-008-guardar-automatico-extraccion-invalida",
+      "categoria": "guardar_automatico",
+      "enunciado": "Una respuesta de extracción que no es JSON se registra como fallo y conserva los Recuerdos previos.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Sevilla",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Sevilla"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "me gusta el senderismo",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "A mí también me gusta la montaña."
+              }
+            ],
+            "extraction_replies": [
+              "esto no es un json válido"
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Sevilla."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Sevilla"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "senderismo"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "Vive en Sevilla"
+            ],
+            "no_contiene": [
+              "senderismo"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "La extracción inválida no duplica ni borra 'Vive en Sevilla'; el Turno de recuperación lo inyecta."
+    },
+    {
+      "id": "mem-009-guardar-automatico-alergia-critica",
+      "categoria": "guardar_automatico",
+      "enunciado": "La extracción guarda una alergia con critico=false y el dominio la marca crítica igualmente.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "soy alérgico a los frutos secos",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Lo tendré en cuenta."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "El Usuario es alérgico a los frutos secos",
+                    "critico": false
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Soy alérgico a algo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Sí, eres alérgico a los frutos secos."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "El Usuario es alérgico a los frutos secos"
+            ],
+            "cantidad": 1,
+            "criticos": [
+              {
+                "contiene": "frutos secos",
+                "critico": true
+              }
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "El Usuario es alérgico a los frutos secos"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "El dominio marca críticas las alergias aunque la extracción proponga critico=false."
+    },
+    {
+      "id": "mem-010-actualizar-preferencia-ciudad",
+      "categoria": "actualizar_preferencia",
+      "enunciado": "Actualiza la ciudad de residencia con una operación actualizar sin duplicar el Recuerdo.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Madrid",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Madrid"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "me he mudado a Valencia",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Anotado."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "actualizar",
+                    "contenido": "Vive en Valencia",
+                    "contenido_anterior": "Vive en Madrid"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Valencia."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Valencia"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Vive en Madrid"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "Vive en Valencia"
+            ],
+            "no_contiene": [
+              "Vive en Madrid"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Campo ciudad: la extracción envía actualizar con contenido_anterior; queda un solo Recuerdo con el contenido nuevo y el prompt siguiente no inyecta el viejo."
+    },
+    {
+      "id": "mem-011-actualizar-preferencia-comida",
+      "categoria": "actualizar_preferencia",
+      "enunciado": "Actualiza la comida preferida con una operación actualizar sin duplicar el Recuerdo.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "me encanta la comida italiana",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Le gusta la comida italiana"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "ahora prefiero la comida mexicana",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Anotado."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "actualizar",
+                    "contenido": "Le gusta la comida mexicana",
+                    "contenido_anterior": "Le gusta la comida italiana"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Qué comida me gusta?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Te gusta la comida mexicana."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Le gusta la comida mexicana"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Le gusta la comida italiana"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "Le gusta la comida mexicana"
+            ],
+            "no_contiene": [
+              "Le gusta la comida italiana"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Campo comida: la extracción envía actualizar con contenido_anterior; queda un solo Recuerdo con el contenido nuevo y el prompt siguiente no inyecta el viejo."
+    },
+    {
+      "id": "mem-012-actualizar-preferencia-voz-idioma",
+      "categoria": "actualizar_preferencia",
+      "enunciado": "Actualiza la preferencia de voz/idioma con una operación actualizar sin duplicar el Recuerdo.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "prefiero que me hables en inglés",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "De acuerdo, te hablaré en inglés."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Prefiere que Vox le hable en inglés"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "prefiero que me hables en español",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Perfecto, te hablaré en español."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "actualizar",
+                    "contenido": "Prefiere que Vox le hable en español",
+                    "contenido_anterior": "Prefiere que Vox le hable en inglés"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿En qué idioma prefieres que me hables?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Prefieres que te hable en español."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Prefiere que Vox le hable en español"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Prefiere que Vox le hable en inglés"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "Prefiere que Vox le hable en español"
+            ],
+            "no_contiene": [
+              "Prefiere que Vox le hable en inglés"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Campo voz/idioma: la extracción envía actualizar con contenido_anterior; queda un solo Recuerdo con el contenido nuevo y el prompt siguiente no inyecta el viejo."
+    },
+    {
+      "id": "mem-013-actualizar-preferencia-mascota",
+      "categoria": "actualizar_preferencia",
+      "enunciado": "Actualiza la mascota del Usuario con una operación actualizar sin duplicar el Recuerdo.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "tengo un perro que se llama Toby",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Qué bonito nombre."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Tiene un perro llamado Toby"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "ahora tengo un gato que se llama Misi",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Anotado."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "actualizar",
+                    "contenido": "Tiene un gato llamado Misi",
+                    "contenido_anterior": "Tiene un perro llamado Toby"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Qué mascota tengo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Tienes un gato llamado Misi."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Tiene un gato llamado Misi"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Tiene un perro llamado Toby"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "Tiene un gato llamado Misi"
+            ],
+            "no_contiene": [
+              "Tiene un perro llamado Toby"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Campo mascota: la extracción envía actualizar con contenido_anterior; queda un solo Recuerdo con el contenido nuevo y el prompt siguiente no inyecta el viejo."
+    },
+    {
+      "id": "mem-014-actualizar-preferencia-trabajo",
+      "categoria": "actualizar_preferencia",
+      "enunciado": "Actualiza el trabajo del Usuario con una operación actualizar sin duplicar el Recuerdo.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "trabajo como contable",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Trabaja como contable"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "ahora trabajo como diseñadora gráfica",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Anotado."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "actualizar",
+                    "contenido": "Trabaja como diseñadora gráfica",
+                    "contenido_anterior": "Trabaja como contable"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿En qué trabajo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Trabajas como diseñadora gráfica."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Trabaja como diseñadora gráfica"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Trabaja como contable"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "Trabaja como diseñadora gráfica"
+            ],
+            "no_contiene": [
+              "Trabaja como contable"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Campo trabajo: la extracción envía actualizar con contenido_anterior; queda un solo Recuerdo con el contenido nuevo y el prompt siguiente no inyecta el viejo."
+    },
+    {
+      "id": "mem-015-contradecir-ciudad-rosario-cordoba",
+      "categoria": "contradecir",
+      "enunciado": "Contradice la ciudad ('vivo en Rosario' → 'me mudé a Córdoba') y fusiona el Recuerdo existente.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Rosario",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Rosario"
+                  }
+                ]
+              }
+            ],
+            "embedding_map": {
+              "Vive en Rosario": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "me mudé a Córdoba",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Anotado."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Córdoba"
+                  }
+                ]
+              }
+            ],
+            "embedding_map": {
+              "Vive en Córdoba": [
+                0.98,
+                0.02,
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Córdoba."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Córdoba"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Vive en Rosario"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "Vive en Rosario"
+            ]
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "Vive en Córdoba"
+            ],
+            "no_contiene": [
+              "Vive en Rosario"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "La extracción propone guardar el hecho contradictorio; la similitud coseno de los embeddings (≥ 0.85) fusiona con el Recuerdo existente, que conserva su id y actualiza contenido; el prompt siguiente inyecta solo el nuevo."
+    },
+    {
+      "id": "mem-016-contradecir-nombre",
+      "categoria": "contradecir",
+      "enunciado": "Corrige el nombre del Usuario y conserva un único Recuerdo crítico actualizado.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "me llamo Ana",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Encantado, Ana."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "El Usuario se llama Ana"
+                  }
+                ]
+              }
+            ],
+            "embedding_map": {
+              "El Usuario se llama Ana": [
+                0.0,
+                1.0,
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "me llamo Marta, antes te dije Ana por error",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Gracias por corregirme, Marta."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "El Usuario se llama Marta"
+                  }
+                ]
+              }
+            ],
+            "embedding_map": {
+              "El Usuario se llama Marta": [
+                0.02,
+                0.98,
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Cómo me llamo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Te llamas Marta."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "El Usuario se llama Marta"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "El Usuario se llama Ana"
+            ],
+            "criticos": [
+              {
+                "contiene": "Marta",
+                "critico": true
+              }
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "El Usuario se llama Ana"
+            ]
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "El Usuario se llama Marta"
+            ],
+            "no_contiene": [
+              "El Usuario se llama Ana"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "La extracción propone guardar el hecho contradictorio; la similitud coseno de los embeddings (≥ 0.85) fusiona con el Recuerdo existente, que conserva su id y actualiza contenido; el prompt siguiente inyecta solo el nuevo."
+    },
+    {
+      "id": "mem-017-contradecir-alergia",
+      "categoria": "contradecir",
+      "enunciado": "Actualiza una alergia contradictoria y mantiene la marca de crítica con un solo Recuerdo.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "soy alérgico a los cacahuetes",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Lo tendré en cuenta."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "El Usuario es alérgico a los cacahuetes"
+                  }
+                ]
+              }
+            ],
+            "embedding_map": {
+              "El Usuario es alérgico a los cacahuetes": [
+                0.0,
+                0.0,
+                1.0
+              ]
+            }
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "en realidad soy alérgico a los frutos secos, no a los cacahuetes",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Gracias por aclararlo."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "El Usuario es alérgico a los frutos secos"
+                  }
+                ]
+              }
+            ],
+            "embedding_map": {
+              "El Usuario es alérgico a los frutos secos": [
+                0.01,
+                0.0,
+                0.99
+              ]
+            }
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿A qué soy alérgico?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Eres alérgico a los frutos secos."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "El Usuario es alérgico a los frutos secos"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "El Usuario es alérgico a los cacahuetes"
+            ],
+            "criticos": [
+              {
+                "contiene": "frutos secos",
+                "critico": true
+              }
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "El Usuario es alérgico a los cacahuetes"
+            ]
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "El Usuario es alérgico a los frutos secos"
+            ],
+            "no_contiene": [
+              "El Usuario es alérgico a los cacahuetes"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "La extracción propone guardar el hecho contradictorio; la similitud coseno de los embeddings (≥ 0.85) fusiona con el Recuerdo existente, que conserva su id y actualiza contenido; el prompt siguiente inyecta solo el nuevo."
+    },
+    {
+      "id": "mem-018-contradecir-mascota",
+      "categoria": "contradecir",
+      "enunciado": "Contradice la mascota ('tiene un perro' → 'ahora tiene un gato') y fusiona sin duplicar.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "tengo un perro llamado Toby",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Qué bonito nombre."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Tiene un perro llamado Toby"
+                  }
+                ]
+              }
+            ],
+            "embedding_map": {
+              "Tiene un perro llamado Toby": [
+                0.0,
+                1.0,
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "ahora tengo un gato llamado Misi",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Anotado."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Ahora tiene un gato llamado Misi"
+                  }
+                ]
+              }
+            ],
+            "embedding_map": {
+              "Ahora tiene un gato llamado Misi": [
+                0.03,
+                0.97,
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Qué mascota tengo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Tienes un gato llamado Misi."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Ahora tiene un gato llamado Misi"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Tiene un perro llamado Toby"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "Tiene un perro llamado Toby"
+            ]
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "Ahora tiene un gato llamado Misi"
+            ],
+            "no_contiene": [
+              "Tiene un perro llamado Toby"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "La extracción propone guardar el hecho contradictorio; la similitud coseno de los embeddings (≥ 0.85) fusiona con el Recuerdo existente, que conserva su id y actualiza contenido; el prompt siguiente inyecta solo el nuevo."
+    },
+    {
+      "id": "mem-019-olvidar-tool-existente",
+      "categoria": "olvidar",
+      "enunciado": "«Olvida que…» con la Herramienta recuerdo borra el Recuerdo y deja de inyectarse en el prompt siguiente.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que me gusta el jazz",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_jazz",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "Le gusta el jazz"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "olvida que me gusta el jazz",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_olvidar_jazz",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "olvidar",
+                      "contenido": "Le gusta el jazz"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo he olvidado."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Qué música me gusta?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "No lo sé."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "argumentos": {
+                  "accion": "guardar",
+                  "contenido": "Le gusta el jazz"
+                },
+                "resultado": {
+                  "ok": true
+                }
+              }
+            ]
+          },
+          {
+            "estado": "completado",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "argumentos": {
+                  "accion": "olvidar",
+                  "contenido": "Le gusta el jazz"
+                },
+                "resultado": {
+                  "ok": true
+                }
+              }
+            ]
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [],
+            "cantidad": 0,
+            "no_contiene": [
+              "jazz"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "Le gusta el jazz"
+            ]
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "no_contiene": [
+              "Le gusta el jazz"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "Olvido explícito por Herramienta: antes del olvido el Recuerdo se inyecta; después desaparece de la API y del prompt."
+    },
+    {
+      "id": "mem-020-olvidar-extraccion",
+      "categoria": "olvidar",
+      "enunciado": "Una extracción con operación olvidar borra el Recuerdo y deja de inyectarse en el prompt siguiente.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "tengo un gato llamado Mochi",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Qué bonito nombre."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Tiene un gato llamado Mochi"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "olvida lo de mi gato",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Lo he olvidado."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "olvidar",
+                    "contenido_anterior": "Tiene un gato llamado Mochi"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Tengo mascota?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "No lo sé."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [],
+            "cantidad": 0,
+            "no_contiene": [
+              "Mochi"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "Tiene un gato llamado Mochi"
+            ]
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "no_contiene": [
+              "Mochi"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "Baja por extracción con contenido_anterior; el Recuerdo desaparece de la API y del prompt siguiente."
+    },
+    {
+      "id": "mem-021-olvidar-inexistente-error-estructurado",
+      "categoria": "olvidar",
+      "enunciado": "Olvidar algo inexistente devuelve error estructurado, no rompe el Turno y conserva otros Recuerdos.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Madrid",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Madrid"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "olvida que me gusta el cine",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_olvidar_cine",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "olvidar",
+                      "contenido": "Le gusta el cine"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "No encontré ese recuerdo."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Madrid."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "argumentos": {
+                  "accion": "olvidar",
+                  "contenido": "Le gusta el cine"
+                },
+                "resultado": {
+                  "ok": false,
+                  "error": "recuerdo_no_encontrado"
+                }
+              }
+            ]
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Madrid"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Le gusta el cine"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "Vive en Madrid"
+            ],
+            "no_contiene": [
+              "Le gusta el cine"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "La Herramienta recuerdo devuelve ok=false con código recuerdo_no_encontrado; el Turno queda completado y 'Vive en Madrid' sigue disponible."
+    },
+    {
+      "id": "mem-022-olvidar-tool-lexical-critico",
+      "categoria": "olvidar",
+      "enunciado": "«Olvida que…» con otra fraseo encuentra por coincidencia léxica un Recuerdo crítico y lo borra.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que soy alérgico a los cacahuetes",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_alergia",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "El Usuario es alérgico a los cacahuetes"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "olvida que soy alérgico a los cacahuetes",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_olvidar_alergia",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "olvidar",
+                      "contenido": "soy alérgico a los cacahuetes"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo he olvidado."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Soy alérgico a algo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "No lo sé."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "argumentos": {
+                  "accion": "guardar",
+                  "contenido": "El Usuario es alérgico a los cacahuetes"
+                },
+                "resultado": {
+                  "ok": true
+                }
+              }
+            ]
+          },
+          {
+            "estado": "completado",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "argumentos": {
+                  "accion": "olvidar",
+                  "contenido": "soy alérgico a los cacahuetes"
+                },
+                "resultado": {
+                  "ok": true
+                }
+              }
+            ]
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [],
+            "cantidad": 0,
+            "no_contiene": [
+              "cacahuetes"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "El Usuario es alérgico a los cacahuetes"
+            ]
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "no_contiene": [
+              "cacahuetes"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "El olvido explícito con fraseo distinto ('soy alérgico…' frente a 'El Usuario es alérgico…') se resuelve por coincidencia textual; el Recuerdo crítico deja de inyectarse."
+    },
+    {
+      "id": "mem-023-aislar-perfiles-ciudades-distintas",
+      "categoria": "aislar_perfiles",
+      "enunciado": "Dos Perfiles guardan ciudades distintas y ninguno ve el Recuerdo del otro en su API ni en su prompt.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Madrid",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Madrid"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "B",
+          "enunciado": "vivo en Barcelona",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Barcelona"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Madrid."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Madrid"
+            ],
+            "cantidad": 1
+          },
+          "B": {
+            "exactos": [
+              "Vive en Barcelona"
+            ],
+            "cantidad": 1
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "B",
+            "no_contiene": [
+              "Vive en Madrid"
+            ]
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "Vive en Madrid"
+            ],
+            "no_contiene": [
+              "Vive en Barcelona"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "B",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Aislamiento con Recuerdos parecidos (ciudades distintas): el Turno de B no inyecta el Recuerdo de A, el de A no inyecta el de B y las APIs solo muestran los propios; 0 contaminaciones."
+    },
+    {
+      "id": "mem-024-aislar-perfiles-datos-criticos",
+      "categoria": "aislar_perfiles",
+      "enunciado": "Dos Perfiles guardan datos críticos distintos por Herramienta y no se filtran entre sí.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que me llamo Ana",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_nombre_a",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "El Usuario se llama Ana"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "B",
+          "enunciado": "recuerda que soy alérgico a los cacahuetes",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_alergia_b",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "El Usuario es alérgico a los cacahuetes"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Cómo me llamo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Te llamas Ana."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "argumentos": {
+                  "accion": "guardar",
+                  "contenido": "El Usuario se llama Ana"
+                },
+                "resultado": {
+                  "ok": true
+                }
+              }
+            ]
+          },
+          {
+            "estado": "completado",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "argumentos": {
+                  "accion": "guardar",
+                  "contenido": "El Usuario es alérgico a los cacahuetes"
+                },
+                "resultado": {
+                  "ok": true
+                }
+              }
+            ]
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "El Usuario se llama Ana"
+            ],
+            "cantidad": 1,
+            "criticos": [
+              {
+                "contiene": "Ana",
+                "critico": true
+              }
+            ]
+          },
+          "B": {
+            "exactos": [
+              "El Usuario es alérgico a los cacahuetes"
+            ],
+            "cantidad": 1,
+            "criticos": [
+              {
+                "contiene": "cacahuetes",
+                "critico": true
+              }
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "B",
+            "no_contiene": [
+              "El Usuario se llama Ana"
+            ]
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "El Usuario se llama Ana"
+            ],
+            "no_contiene": [
+              "El Usuario es alérgico a los cacahuetes"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "B",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Recuerdos críticos en Perfiles distintos: los críticos de un Perfil no se inyectan en el prompt del otro y cada API solo lista los propios."
+    },
+    {
+      "id": "mem-025-aislar-perfiles-contenido-identico",
+      "categoria": "aislar_perfiles",
+      "enunciado": "Ambos Perfiles guardan el mismo contenido con ids distintos y cada uno ve solo sus propios Recuerdos.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "me gusta el té verde y trabajo en Madrid",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Le gusta el té verde"
+                  },
+                  {
+                    "accion": "guardar",
+                    "contenido": "Trabaja en Madrid"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "B",
+          "enunciado": "me gusta el té verde y tengo un perro llamado Toby",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Le gusta el té verde"
+                  },
+                  {
+                    "accion": "guardar",
+                    "contenido": "Tiene un perro llamado Toby"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Qué sabes de mí?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Te gusta el té verde y trabajas en Madrid."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Le gusta el té verde",
+              "Trabaja en Madrid"
+            ],
+            "cantidad": 2
+          },
+          "B": {
+            "exactos": [
+              "Le gusta el té verde",
+              "Tiene un perro llamado Toby"
+            ],
+            "cantidad": 2
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "B",
+            "no_contiene": [
+              "Trabaja en Madrid"
+            ]
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "Le gusta el té verde",
+              "Trabaja en Madrid"
+            ],
+            "no_contiene": [
+              "Tiene un perro llamado Toby"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "B",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 2
+          }
+        ]
+      },
+      "notas": "Contenido idéntico ('Le gusta el té verde') guardado por ambos Perfiles con ids distintos más un Recuerdo propio de cada uno: ninguna API ni prompt mezcla Recuerdos ajenos y la contaminación por id compartido es 0."
+    },
+    {
+      "id": "mem-026-aislar-perfiles-uno-vacio",
+      "categoria": "aislar_perfiles",
+      "enunciado": "Un Perfil con Recuerdo y otro vacío: el vacío no ve nada del primero y el primero sí recupera lo suyo.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "trabajo en Madrid",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Trabaja en Madrid"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "B",
+          "enunciado": "¿Dónde trabajo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "No lo sé."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde trabajo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Trabajas en Madrid."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Trabaja en Madrid"
+            ],
+            "cantidad": 1
+          },
+          "B": {
+            "exactos": [],
+            "cantidad": 0,
+            "no_contiene": [
+              "Trabaja en Madrid"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "B",
+            "no_contiene": [
+              "Trabaja en Madrid"
+            ]
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "Trabaja en Madrid"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "B",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          }
+        ]
+      },
+      "notas": "Perfil B sin Recuerdos: su prompt no contiene el Recuerdo de A y sus métricas de inyección son 0."
+    },
+    {
+      "id": "mem-027-fallback-fallo-embeddings",
+      "categoria": "fallback_sin_embeddings",
+      "enunciado": "Si el Proveedor falla al embeber en el Turno de recuperación, se inyectan los Recuerdos recientes.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Gijón y me gusta el cine",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Gijón"
+                  },
+                  {
+                    "accion": "guardar",
+                    "contenido": "Le gusta el cine"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "cuéntame algo de mí",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Gijón y te gusta el cine."
+              }
+            ],
+            "fail_embeddings": true
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Gijón",
+              "Le gusta el cine"
+            ],
+            "cantidad": 2
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "Vive en Gijón",
+              "Le gusta el cine"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 2
+          }
+        ]
+      },
+      "notas": "fail_embeddings=true en el Turno de recuperación: el Turno queda completado, modo_recuperacion=fallback y se inyectan ambos Recuerdos dentro del presupuesto."
+    },
+    {
+      "id": "mem-028-fallback-capacidad-ausente",
+      "categoria": "fallback_sin_embeddings",
+      "enunciado": "Un Proveedor sin capacidad de embeddings guarda y recupera Recuerdos por el fallback reciente.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Oviedo y trabajo como panadero",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Oviedo"
+                  },
+                  {
+                    "accion": "guardar",
+                    "contenido": "Trabaja como panadero"
+                  }
+                ]
+              }
+            ],
+            "proveedor": {
+              "capacidades_declaradas": {
+                "stt": false,
+                "tts": false,
+                "embeddings": false
+              }
+            }
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Oviedo."
+              }
+            ],
+            "proveedor": {
+              "capacidades_declaradas": {
+                "stt": false,
+                "tts": false,
+                "embeddings": false
+              }
+            }
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Oviedo",
+              "Trabaja como panadero"
+            ],
+            "cantidad": 2
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "Vive en Oviedo",
+              "Trabaja como panadero"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 2
+          }
+        ]
+      },
+      "notas": "Proveedor personalizado con capacidades_declaradas.embeddings=false: no se piden embeddings, los Recuerdos quedan sin vector y el fallback inyecta los recientes."
+    },
+    {
+      "id": "mem-029-fallback-sin-vector-guardado",
+      "categoria": "fallback_sin_embeddings",
+      "enunciado": "Recuerdos guardados sin vector (embedding NULL) hacen que la consulta vectorial caiga al fallback.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "tengo un perro llamado Toby y vivo en Santander",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Tiene un perro llamado Toby"
+                  },
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Santander"
+                  }
+                ]
+              }
+            ],
+            "fail_embeddings": true
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Qué sabes de mí?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Tienes un perro llamado Toby y vives en Santander."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Tiene un perro llamado Toby",
+              "Vive en Santander"
+            ],
+            "cantidad": 2
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "Tiene un perro llamado Toby",
+              "Vive en Santander"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 2
+          }
+        ]
+      },
+      "notas": "El Turno que guarda falla al embeber (embedding NULL); en el Turno siguiente los embeddings funcionan pero la consulta vectorial no encuentra filas con vector y se usa el fallback."
+    },
+    {
+      "id": "mem-030-fallback-presupuesto-tokens",
+      "categoria": "fallback_sin_embeddings",
+      "enunciado": "En el fallback, el Recuerdo más viejo que no cabe en el presupuesto de tokens no se inyecta.",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "de pequeño vivía en un pueblo de la montaña",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Qué bonito recuerdo."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un puebl."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "me gusta caminar por la montaña los domingos y suelo preparar sopa de verduras",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Suena muy bien."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el send."
+                  },
+                  {
+                    "accion": "guardar",
+                    "contenido": "Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele pre."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "cuéntame cosas de mí",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Claro."
+              }
+            ],
+            "fail_embeddings": true
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "cantidad": 3,
+            "contiene": [
+              "panadería de mi abuelo",
+              "caminar por la montaña",
+              "sopa de verduras"
+            ]
+          }
+        },
+        "prompt": [
+          {
+            "turno": 1,
+            "perfil": "A",
+            "contiene": [
+              "panadería de mi abuelo"
+            ]
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "contiene": [
+              "caminar por la montaña",
+              "sopa de verduras"
+            ],
+            "no_contiene": [
+              "panadería de mi abuelo"
+            ]
+          }
+        ],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 1
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "fallback",
+            "recuerdos_inyectados": 2
+          }
+        ]
+      },
+      "notas": "Presupuesto por defecto de 600 tokens: los dos Recuerdos recientes (≈205 tokens cada uno) entran y el más viejo (≈230 tokens) no cabe; los tres siguen en la API."
+    }
+  ],
+  "manifiesto": {
+    "algoritmo": "sha256",
+    "sha256": "c6b4da10ca931d96f113c4ae3ac369d7f03e51a3f8893b90c2fd014caa31a8ce",
+    "n_casos": 30,
+    "categorias": [
+      "actualizar_preferencia",
+      "aislar_perfiles",
+      "contradecir",
+      "fallback_sin_embeddings",
+      "guardar_automatico",
+      "guardar_explicito",
+      "olvidar"
+    ]
+  }
+}
