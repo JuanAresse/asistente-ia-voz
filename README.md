@@ -123,6 +123,12 @@ Todas las variables del backend están validadas al arrancar (`app/config.py`) y
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Ventana deslizante en segundos del límite de tasa por IP (1–3600) |
 | `RATE_LIMIT_WS_CONNECTIONS` | `60` | Conexiones WebSocket permitidas por IP y ventana (0 desactiva el límite) |
 | `RATE_LIMIT_TURNS` | `120` | Turnos nuevos permitidos por IP y ventana (0 desactiva el límite) |
+| `OTEL_SERVICE_NAME` | `vox-backend` | Trazas OpenTelemetry opcionales (extra `[otel]`): nombre del servicio en el resource OTel |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | vacío | Endpoint base OTLP HTTP/protobuf (p. ej. `http://localhost:4318`); vacío deja las trazas en no-op. Se le agrega `/v1/traces` |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | vacío | Endpoint completo de trazas OTLP (tiene prioridad sobre el base) |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` | Protocolo OTLP; solo se admite `http/protobuf` |
+| `OTEL_SDK_DISABLED` | `false` | `true` desactiva por completo la instrumentación OTel (no-op) |
+| `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` | `NO_CONTENT` | Privacidad: único valor soportado; la captura de contenido GenAI no está implementada |
 | `VITE_API_URL` | vacío (URL relativa por proxy) | URL pública de la API para el build de producción del frontend |
 | `VITE_WS_URL` | vacío (mismo origen) | URL pública del WebSocket (`wss://…`) para el build de producción |
 
