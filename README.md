@@ -287,7 +287,7 @@ Para reproducir el vídeo de muestra con el **Proveedor falso** local sin creden
 │   ├── nginx.conf           servidor estático + proxy /api y /ws
 │   └── Dockerfile
 ├── docs/
-│   ├── adr/                 decisiones de arquitectura (0001–0007)
+│   ├── adr/                 decisiones de arquitectura (0001–0008)
 │   ├── demo/                guion, portada/arquitectura y vídeo de muestra con subtítulos
 │   ├── agents/              configuración de skills de ingeniería
 │   ├── deploy.md            guía de despliegue público y checklist de activación
@@ -320,7 +320,8 @@ Antes de activar, el stack de producción se puede verificar en local sin creden
 - [Descripción corta para CV/LinkedIn](docs/portafolio.md)
 - [Guion, storyboard y subtítulos del vídeo de muestra](docs/demo/guion.md)
 - [Glosario del dominio](GLOSSARY.md)
-- ADRs: [pipeline de voz](docs/adr/0001-pipeline-de-voz-en-backend.md) · [BYOK sin demo](docs/adr/0002-sin-modo-demo-byok.md) · [despliegue público](docs/adr/0003-despliegue-publico-gestionado.md) · [FastAPI + React](docs/adr/0004-fastapi-react.md) · [Perfil anónimo](docs/adr/0005-perfil-anonimo-por-navegador.md) · [demo pública con clave del servidor en OpenCode Console](docs/adr/0006-demo-publica-clave-servidor-opencode.md) · [despliegue en DonWeb con Docker Compose y Caddy](docs/adr/0007-despliegue-donweb-docker.md)
+- [Arnés de evals de voz](backend/evals/README.md)
+- ADRs: [pipeline de voz](docs/adr/0001-pipeline-de-voz-en-backend.md) · [BYOK sin demo](docs/adr/0002-sin-modo-demo-byok.md) · [despliegue público](docs/adr/0003-despliegue-publico-gestionado.md) · [FastAPI + React](docs/adr/0004-fastapi-react.md) · [Perfil anónimo](docs/adr/0005-perfil-anonimo-por-navegador.md) · [demo pública con clave del servidor en OpenCode Console](docs/adr/0006-demo-publica-clave-servidor-opencode.md) · [despliegue en DonWeb con Docker Compose y Caddy](docs/adr/0007-despliegue-donweb-docker.md) · [evaluación de voz con Proveedor falso y corridas reales](docs/adr/0008-evaluacion-de-voz-con-proveedor-falso-y-corridas-reales.md)
 - [Especificación del sistema](.scratch/asistente-voz/spec.md)
 - [Tickets](.scratch/asistente-voz/issues/)
 

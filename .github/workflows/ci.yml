@@ -43,11 +43,15 @@ jobs:
           ruff check .
           ruff format --check .
       - name: Type check (mypy)
-        run: mypy app tests alembic
+        run: mypy app evals tests alembic
       - name: Migrations (Alembic)
         run: alembic upgrade head
       - name: Tests (pytest)
         run: pytest -q
+      - name: Evals deterministas (validar y tracer bullet)
+        run: |
+          python -m evals validar
+          python -m evals run --banco tool_calling --modo fake --no-guardar
 
   frontend:
     name: Frontend (lint, tipos, tests, build)
