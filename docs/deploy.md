@@ -189,29 +189,29 @@ Opciones: `--proyecto` (por defecto `vox-smoke-t11`), `--puerto` (por defecto un
 
 **Resultado (21/12/2026)**
 
-- Commit ejecutado: `d63f002` (rama `feat/p2-11-smoke`, basada en `feat/vox-evals`).
+- Commit ejecutado: `9d15f5b` (rama `feat/p2-11-smoke`, basada en `feat/vox-evals`).
 - Condiciones: Windows 11 Pro, Docker 29.1.3, Docker Compose v2.40.3-desktop.1, Python 3.13 (venv del backend), con caché de BuildKit; **Proveedor falso** determinista, sin red externa ni claves reales.
-- Resultado: **12/12 verificaciones OK**, código de salida 0, 63,7 s (la primera ejecución, con construcción de imágenes sin caché de capas, tardó 133,2 s: 80,3 s de build). Proyecto `vox-smoke-t11` eliminado por completo al final (0 contenedores, redes, volúmenes e imágenes restantes; los contenedores de otros proyectos siguieron intactos).
+- Resultado: **12/12 verificaciones OK**, código de salida 0, 62,8 s (la primera ejecución, con construcción de imágenes sin caché de capas, tardó 133,2 s: 80,3 s de build). Proyecto `vox-smoke-t11` eliminado por completo al final (0 contenedores, redes, volúmenes e imágenes restantes; los contenedores de otros proyectos siguieron intactos).
 
 ```text
-Smoke local de producción de Vox (proyecto=vox-smoke-t11, origen=http://127.0.0.1:50845)
+Smoke local de producción de Vox (proyecto=vox-smoke-t11, origen=http://127.0.0.1:56686)
 Validaciones estáticas:
-  ... Cobertura de variables de .env.production.example OK (0.36 s)
-  ... docker compose config de producción (solo Caddy publica 80/443) OK (0.60 s)
-  ... docker compose config con override de smoke (solo Caddy en loopback) OK (0.73 s)
+  ... Cobertura de variables de .env.production.example OK (0.39 s)
+  ... docker compose config de producción (solo Caddy publica 80/443) OK (0.64 s)
+  ... docker compose config con override de smoke (solo Caddy en loopback) OK (0.69 s)
 Stack de producción aislado:
-  ... Construir imágenes (puede tardar la primera vez) OK (14.48 s)
-  ... Levantar contenedores (up -d --wait) OK (24.88 s)
-  ... Esperar /api/ready OK (0.70 s)
-  ... GET / sirve la SPA con cabeceras de seguridad OK (0.53 s)
-  ... GET /api/health responde 200 OK (0.54 s)
-  ... GET /api/ready responde 200 OK (0.52 s)
-  ... GET /api/provider/defaults en modo servidor OK (0.52 s)
-  ... POST /api/provider/validate responde 403 OK (0.49 s)
-  ... Turno completo por WebSocket sin Clave del visitante OK (1.48 s)
-  ... Limpiar stack (down -v --remove-orphans --rmi local) OK (17.45 s)
+  ... Construir imágenes (puede tardar la primera vez) OK (14.34 s)
+  ... Levantar contenedores (up -d --wait) OK (23.69 s)
+  ... Esperar /api/ready OK (0.71 s)
+  ... GET / sirve la SPA con cabeceras de seguridad OK (0.57 s)
+  ... GET /api/health responde 200 OK (0.59 s)
+  ... GET /api/ready responde 200 OK (0.65 s)
+  ... GET /api/provider/defaults en modo servidor OK (0.51 s)
+  ... POST /api/provider/validate responde 403 OK (0.53 s)
+  ... Turno completo por WebSocket sin Clave del visitante OK (1.56 s)
+  ... Limpiar stack (down -v --remove-orphans --rmi local) OK (17.53 s)
 
-Smoke OK: 12 verificaciones en 63.7 s; proyecto vox-smoke-t11 limpio.
+Smoke OK: 12 verificaciones en 62.8 s; proyecto vox-smoke-t11 limpio.
 ```
 
 **Ajustes aplicados para el smoke**
@@ -232,7 +232,7 @@ Smoke OK: 12 verificaciones en 63.7 s; proyecto vox-smoke-t11 limpio.
 - [x] Artefactos de despliegue en el repositorio: `docker-compose.prod.yml` (db pgvector, backend, frontend, Caddy; solo 80/443 públicos; healthchecks; volúmenes; rotación de logs; clave del servidor y configuración de OpenCode Console; límites de tasa), `deploy/donweb/Caddyfile` (HTTPS automático y reverse proxy), `.env.production.example`, workflow `.github/workflows/deploy.yml` por SSH a DonWeb con smoke test público, ADR 0007 y guía completa en este archivo. Se retiraron `render.yaml` y `frontend/vercel.json`.
 - [x] Modo demo con clave del servidor implementado y probado: el frontend omite el onboarding si `clave_origen=servidor`, `POST /api/provider/validate` queda bloqueado en modo servidor, `buscar_web` usa la API HTTP de OpenCode Console cuando `WEB_SEARCH_PROVIDER=opencode` y las peticiones llevan `x-opencode-session`.
 - [x] CI documentado y verificado localmente en el repositorio (backend, frontend, E2E y build de imágenes según `.github/workflows/ci.yml`); el CD se omite sin fallar mientras `DEPLOY_ENABLED` no sea `true`.
-- [x] Smoke local de producción ejecutado contra el stack real en local (21/12/2026, commit `d63f002`): compose de producción y override de smoke, SPA, cabeceras de seguridad, salud, modo servidor y **Turno** completo por WebSocket con **Proveedor falso**, con limpieza total del proyecto aislado (sección 8). No cubre TLS/ACME, DNS, firewall, proveedor real ni navegador.
+- [x] Smoke local de producción ejecutado contra el stack real en local (21/12/2026, commit `9d15f5b`): compose de producción y override de smoke, SPA, cabeceras de seguridad, salud, modo servidor y **Turno** completo por WebSocket con **Proveedor falso**, con limpieza total del proyecto aislado (sección 8). No cubre TLS/ACME, DNS, firewall, proveedor real ni navegador.
 - [ ] Contratar y pagar el Cloud Server / Docker Hosting Cloud en DonWeb (4 vCPU / 4 GB / 20 GB recomendado) con Ubuntu/Debian + Docker, y el dominio — **bloqueado: requiere pago y credenciales del propietario**.
 - [ ] Crear la cuenta de OpenCode Console con saldo, fijar presupuesto/límite de gasto y crear la clave de servicio `oc_sk_...` con permisos «Models only» — **bloqueado: requiere pago y credenciales del propietario**.
 - [ ] Configurar DNS (registro A al servidor), Firewall Virtual (80/443 público, SSH solo IP del administrador) y preparar el servidor (llaves SSH, UFW, `/opt/vox`, `.env.production`) — **bloqueado: requiere el servidor activo**.
