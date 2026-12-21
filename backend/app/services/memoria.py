@@ -23,6 +23,7 @@ from app.domain.recuerdos import (
 from app.logging import log_event
 from app.models import Recuerdo
 from app.observability.metricas import MetricasTurno
+from app.observability.trazas import TRAZAS_NOOP, Trazas
 from app.providers.openai_provider import ProveedorError
 from app.providers.runtime import (
     ProveedorResuelto,
@@ -282,6 +283,7 @@ class ServicioRecuerdos:
         top_k: int,
         presupuesto_tokens: int,
         timeout_seconds: float = 60.0,
+        trazas: Trazas | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
         self._perfil_id = perfil_id
@@ -290,6 +292,7 @@ class ServicioRecuerdos:
         self._top_k = top_k
         self._presupuesto_tokens = presupuesto_tokens
         self._timeout_seconds = timeout_seconds
+        self._trazas = trazas if trazas is not None else TRAZAS_NOOP
 
     async def _embeber_textos(
         self, textos: list[str], *, metricas: MetricasTurno | None = None
@@ -546,6 +549,7 @@ class ServicioRecuerdos:
         texto_asistente: str,
         idioma: str,
         metricas: MetricasTurno | None = None,
+        conversacion_id: str | None = None,
     ) -> None:
         """Tarea en segundo plano: extrae y aplica cambios; nunca propaga fallos al Turno."""
         if not (texto_usuario.strip() or texto_asistente.strip()):
@@ -567,6 +571,8 @@ class ServicioRecuerdos:
                 timeout_seconds=self._timeout_seconds,
                 metricas=metricas,
                 operacion="extraccion",
+                trazas=self._trazas,
+                conversacion_id=conversacion_id,
             )
             operaciones = parsear_operaciones(bruto)
             if operaciones:

@@ -97,6 +97,8 @@ docker compose up --build
 
 Todas las variables del backend están validadas al arrancar (`app/config.py`) y documentadas en [`.env.example`](.env.example), que es la plantilla recomendada. `docker-compose.yml` pasa las variables al backend con valores por defecto; si defines `DATABASE_URL`, tiene prioridad sobre la cadena derivada de `POSTGRES_*`.
 
+Las trazas OpenTelemetry son opcionales y están apagadas por defecto: instala el extra `pip install -e ".[otel]"` en el backend y define `OTEL_EXPORTER_OTLP_ENDPOINT` (o `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). Sin endpoint o sin el extra, la instrumentación de Vox es no-op y no importa el SDK.
+
 | Variable | Por defecto | Uso |
 |---|---|---|
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `vox` | Credenciales de PostgreSQL |

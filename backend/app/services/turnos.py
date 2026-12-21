@@ -18,6 +18,15 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.logging import log_event
 from app.models import Conversacion, Turno
 from app.observability.metricas import EstadoTurno, MetricasTurno
+from app.observability.trazas import (
+    OPERACION_HERRAMIENTA,
+    OPERACION_TURNO,
+    SPAN_TURNO,
+    TRAZAS_NOOP,
+    SpanVox,
+    Trazas,
+    nombre_proveedor_genai,
+)
 from app.providers.openai_provider import ProveedorError
 from app.providers.runtime import (
     DeltaTexto,
@@ -176,6 +185,7 @@ class SesionConversacion:
         servicio_avisos: ServicioAvisos | None = None,
         conexion_id: str | None = None,
         timeout_seconds: float = 60.0,
+        trazas: Trazas | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
         self.perfil_id = perfil_id
@@ -186,6 +196,7 @@ class SesionConversacion:
         self.conversacion_id = conversacion_id
         self.conexion_id = conexion_id
         self._timeout_seconds = timeout_seconds
+        self._trazas = trazas if trazas is not None else TRAZAS_NOOP
         self.cancelacion_por_desconexion = False
         self._servicio_recuerdos = servicio_recuerdos
         self._servicio_notas_listas = servicio_notas_listas or ServicioNotasListas(
@@ -201,6 +212,9 @@ class SesionConversacion:
         async with self._sessionmaker() as session:
             conversacion = await session.get(Conversacion, conversacion_id)
             return conversacion is not None and conversacion.perfil_id == self.perfil_id
+
+    def _conversacion_id_str(self) -> str | None:
+        return str(self.conversacion_id) if self.conversacion_id is not None else None
 
     async def asegurar_conversacion(self) -> uuid.UUID:
         if self.conversacion_id is not None:
@@ -259,6 +273,8 @@ class SesionConversacion:
             timeout_seconds=self._timeout_seconds,
             metricas=metricas,
             operacion="resumen",
+            trazas=self._trazas,
+            conversacion_id=self._conversacion_id_str(),
         )
 
     async def _resumen_actualizado(
@@ -440,35 +456,45 @@ class SesionConversacion:
         """Un paso de streaming del modelo: emite texto/TTS y devuelve las llamadas pedidas."""
         texto = ""
         llamadas: list[LlamadaHerramienta] = []
-        async for evento in stream_chat_eventos(
-            self.proveedor,
-            mensajes,
-            herramientas=herramientas,
-            timeout_seconds=self._timeout_seconds,
-            metricas=metricas,
-        ):
-            if isinstance(evento, DeltaTexto):
-                metricas.marcar("primer_delta_llm")
-                texto += evento.texto
-                estado.texto_asistente += evento.texto
-                await emitir(
-                    {"type": "assistant.delta", "turno_id": str(turno_id), "delta": evento.texto}
-                )
-                for frase in troceador.agregar(evento.texto):
-                    metricas.marcar("tts_inicio")
-                    audio_frase = await sintetizar(
-                        self.proveedor,
-                        texto=frase,
-                        idioma=self.idioma,
-                        timeout_seconds=self._timeout_seconds,
-                        metricas=metricas,
+        async with contextlib.aclosing(
+            stream_chat_eventos(
+                self.proveedor,
+                mensajes,
+                herramientas=herramientas,
+                timeout_seconds=self._timeout_seconds,
+                metricas=metricas,
+                trazas=self._trazas,
+                conversacion_id=self._conversacion_id_str(),
+            )
+        ) as eventos:
+            async for evento in eventos:
+                if isinstance(evento, DeltaTexto):
+                    metricas.marcar("primer_delta_llm")
+                    texto += evento.texto
+                    estado.texto_asistente += evento.texto
+                    await emitir(
+                        {
+                            "type": "assistant.delta",
+                            "turno_id": str(turno_id),
+                            "delta": evento.texto,
+                        }
                     )
-                    metricas.marcar("tts_listo")
-                    await emitir(_evento_audio(turno_id, estado.secuencia, audio_frase))
-                    metricas.marcar("primer_audio")
-                    estado.secuencia += 1
-            else:
-                llamadas.append(evento)
+                    for frase in troceador.agregar(evento.texto):
+                        metricas.marcar("tts_inicio")
+                        audio_frase = await sintetizar(
+                            self.proveedor,
+                            texto=frase,
+                            idioma=self.idioma,
+                            timeout_seconds=self._timeout_seconds,
+                            metricas=metricas,
+                            trazas=self._trazas,
+                        )
+                        metricas.marcar("tts_listo")
+                        await emitir(_evento_audio(turno_id, estado.secuencia, audio_frase))
+                        metricas.marcar("primer_audio")
+                        estado.secuencia += 1
+                else:
+                    llamadas.append(evento)
         return texto, llamadas
 
     async def _ejecutar_herramienta(
@@ -492,12 +518,37 @@ class SesionConversacion:
             }
         )
         metricas.iniciar_herramienta(call_id=llamada.id, nombre=llamada.nombre)
-        resultado = await self.registro.ejecutar(llamada.nombre, llamada.argumentos, contexto)
-        metricas.finalizar_herramienta(
-            call_id=llamada.id,
-            ok=resultado.ok,
-            error=resultado.error.code if resultado.error is not None else None,
-        )
+        with self._trazas.abrir_span(
+            f"execute_tool {llamada.nombre}",
+            atributos={
+                "gen_ai.operation.name": OPERACION_HERRAMIENTA,
+                "gen_ai.tool.name": llamada.nombre,
+                "gen_ai.tool.call.id": llamada.id,
+                "gen_ai.tool.type": "function",
+                "gen_ai.conversation.id": self._conversacion_id_str(),
+            },
+            tipo="interno",
+        ) as span_tool:
+            try:
+                resultado = await self.registro.ejecutar(
+                    llamada.nombre, llamada.argumentos, contexto
+                )
+            except Exception:
+                metricas.finalizar_herramienta(call_id=llamada.id, ok=False, error="error_interno")
+                span_tool.poner("vox.tool.ok", False)
+                span_tool.poner_duracion("vox.tool.duracion_ms")
+                span_tool.marcar_error("error_interno")
+                raise
+            error_herramienta = resultado.error.code if resultado.error is not None else None
+            metricas.finalizar_herramienta(
+                call_id=llamada.id,
+                ok=resultado.ok,
+                error=error_herramienta,
+            )
+            span_tool.poner("vox.tool.ok", resultado.ok)
+            span_tool.poner_duracion("vox.tool.duracion_ms")
+            if not resultado.ok:
+                span_tool.marcar_error(error_herramienta or "error_interno")
         if resultado.accion_navegador is not None:
             await emitir(
                 {
@@ -562,6 +613,7 @@ class SesionConversacion:
                 idioma=self.idioma,
                 timeout_seconds=self._timeout_seconds,
                 metricas=metricas,
+                trazas=self._trazas,
             )
             metricas.marcar("tts_listo")
             await emitir(_evento_audio(turno_id, estado.secuencia, audio_frase))
@@ -583,6 +635,7 @@ class SesionConversacion:
                 texto_usuario=texto_usuario,
                 texto_asistente=texto_asistente,
                 idioma=self.idioma,
+                conversacion_id=self._conversacion_id_str(),
             )
         )
         _TAREAS_EXTRACCION.add(tarea)
@@ -597,7 +650,12 @@ class SesionConversacion:
         inicio: float,
         metricas: MetricasTurno,
         error_code: str | None = None,
+        span_turno: SpanVox | None = None,
     ) -> None:
+        if span_turno is not None:
+            span_turno.poner("vox.turn.status", estado_turno)
+            if estado_turno == "fallido":
+                span_turno.marcar_error(error_code or "error_interno")
         herramientas = [
             {
                 "nombre": herramienta.get("nombre"),
@@ -639,6 +697,53 @@ class SesionConversacion:
         mime: str,
         emitir: Emitir,
     ) -> None:
+        atributos: dict[str, Any] = {
+            "gen_ai.operation.name": OPERACION_TURNO,
+            "gen_ai.agent.name": "vox",
+            "gen_ai.provider.name": nombre_proveedor_genai(
+                self.proveedor.modelos.chat, self.proveedor.base_url
+            ),
+            "gen_ai.request.model": self.proveedor.modelos.chat,
+            "gen_ai.conversation.id": self._conversacion_id_str(),
+            "vox.turno_id": str(turno_id),
+            "vox.idioma": self.idioma,
+        }
+        with self._trazas.abrir_span(SPAN_TURNO, atributos=atributos, tipo="interno") as span_turno:
+            try:
+                await self._procesar_audio_interno(
+                    turno_id=turno_id,
+                    audio=audio,
+                    mime=mime,
+                    emitir=emitir,
+                    span_turno=span_turno,
+                )
+            except asyncio.CancelledError:
+                if span_turno.estado_turno is None:
+                    if self.cancelacion_por_desconexion:
+                        span_turno.poner("vox.turn.status", "fallido")
+                        span_turno.marcar_error("conexion_perdida")
+                    else:
+                        span_turno.poner("vox.turn.status", "interrumpido")
+                raise
+            except Exception:
+                if span_turno.estado_turno is None:
+                    span_turno.poner("vox.turn.status", "fallido")
+                    span_turno.marcar_error("error_interno")
+                raise
+            finally:
+                if span_turno.estado_turno is None:
+                    span_turno.poner("vox.turn.status", "fallido")
+                    span_turno.marcar_error("error_interno")
+
+    async def _procesar_audio_interno(
+        self,
+        *,
+        turno_id: uuid.UUID,
+        audio: bytes,
+        mime: str,
+        emitir: Emitir,
+        span_turno: SpanVox,
+    ) -> None:
         texto_usuario = ""
         estado = _EstadoTurno()
         metricas = MetricasTurno()
@@ -653,6 +758,7 @@ class SesionConversacion:
                     idioma=self.idioma,
                     timeout_seconds=self._timeout_seconds,
                     metricas=metricas,
+                    trazas=self._trazas,
                 )
             except ProveedorError as exc:
                 await self._persistir_fallido(turno_id, "", "")
@@ -665,6 +771,7 @@ class SesionConversacion:
                     inicio=inicio,
                     metricas=metricas,
                     error_code=exc.code,
+                    span_turno=span_turno,
                 )
                 return
             metricas.marcar("stt_fin")
@@ -679,6 +786,7 @@ class SesionConversacion:
                     inicio=inicio,
                     metricas=metricas,
                     error_code="sin_voz",
+                    span_turno=span_turno,
                 )
                 return
 
@@ -783,6 +891,7 @@ class SesionConversacion:
                         idioma=self.idioma,
                         timeout_seconds=self._timeout_seconds,
                         metricas=metricas,
+                        trazas=self._trazas,
                     )
                     metricas.marcar("tts_listo")
                     await emitir(_evento_audio(turno_id, estado.secuencia, audio_resto))
@@ -801,6 +910,7 @@ class SesionConversacion:
                     inicio=inicio,
                     metricas=metricas,
                     error_code=exc.code,
+                    span_turno=span_turno,
                 )
                 return
 
@@ -818,6 +928,7 @@ class SesionConversacion:
                 estado_turno="completado",
                 inicio=inicio,
                 metricas=metricas,
+                span_turno=span_turno,
             )
             await emitir(
                 {
@@ -852,6 +963,7 @@ class SesionConversacion:
                     inicio=inicio,
                     metricas=metricas,
                     error_code="conexion_perdida" if self.cancelacion_por_desconexion else None,
+                    span_turno=span_turno,
                 )
                 if not self.cancelacion_por_desconexion:
                     with contextlib.suppress(Exception):
@@ -901,6 +1013,7 @@ class SesionConversacion:
                     inicio=inicio,
                     metricas=metricas,
                     error_code="error_interno",
+                    span_turno=span_turno,
                 )
                 return
             self._registrar_turno(
@@ -910,6 +1023,7 @@ class SesionConversacion:
                 inicio=inicio,
                 metricas=metricas,
                 error_code="error_interno",
+                span_turno=span_turno,
             )
             with contextlib.suppress(Exception):
                 await emitir(_evento_turn_failed(turno_id, "error_desconocido"))
