@@ -12,7 +12,7 @@ import time
 from http.server import BaseHTTPRequestHandler
 from typing import Any
 
-from tests.fake_provider import ChatReply, FakeProvider, ResponsesReply, _wav_de_prueba
+from tests.fake_provider import ChatReply, FakeProvider, ResponsesReply, UsoFake, _wav_de_prueba
 
 
 def _chat_reply_desde_guion(datos: dict[str, Any]) -> ChatReply:
@@ -107,6 +107,24 @@ class E2EProvider(FakeProvider):
                 if isinstance(vector, list)
             }
             self.fail_embeddings = bool(datos.get("fail_embeddings", False))
+            if "usage" in datos:
+                uso = datos.get("usage")
+                if isinstance(uso, dict):
+                    total = uso.get("total_tokens")
+                    self.usage = UsoFake(
+                        entrada_tokens=int(uso.get("entrada_tokens", 11)),
+                        salida_tokens=int(uso.get("salida_tokens", 7)),
+                        total_tokens=int(total) if total is not None else None,
+                    )
+                elif uso is None:
+                    self.usage = None
+            if "transcription_usage" in datos:
+                crudo = datos.get("transcription_usage")
+                self.transcription_usage = (
+                    {str(clave): int(valor) for clave, valor in crudo.items()}
+                    if isinstance(crudo, dict)
+                    else None
+                )
         self._send_json(handler, 200, {"ok": True})
 
 

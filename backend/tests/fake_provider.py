@@ -28,6 +28,32 @@ def _wav_de_prueba(frecuencia: float = 440.0, duracion: float = 0.15, tasa: int 
     return buffer.getvalue()
 
 
+@dataclass(frozen=True)
+class UsoFake:
+    """Uso determinista que el Proveedor falso reporta en chat.
+
+    Por defecto: 11 tokens de entrada, 7 de salida y 18 en total. El total se puede fijar
+    a mano con `total_tokens`; `FakeProvider.usage = None` simula un Proveedor que no
+    reporta uso (ni en chat ni en embeddings).
+    """
+
+    entrada_tokens: int = 11
+    salida_tokens: int = 7
+    total_tokens: int | None = None
+
+    def como_openai(self) -> dict[str, int]:
+        total = (
+            self.entrada_tokens + self.salida_tokens
+            if self.total_tokens is None
+            else self.total_tokens
+        )
+        return {
+            "prompt_tokens": self.entrada_tokens,
+            "completion_tokens": self.salida_tokens,
+            "total_tokens": total,
+        }
+
+
 @dataclass
 class ChatReply:
     """Respuesta guionizada del chat: texto, retraso entre fragmentos y llamadas a herramientas.
@@ -116,12 +142,21 @@ ERRORES_POR_MODO: dict[str, tuple[int, dict[str, Any]]] = {
 
 
 class FakeProvider:
-    """Imita los endpoints de OpenAI que usa Vox y registra cada petición recibida."""
+    """Imita los endpoints de OpenAI que usa Vox y registra cada petición recibida.
+
+    Uso determinista: `usage` (por defecto `UsoFake(11, 7)` → 11/7/18) se emite como chunk
+    final con `choices: []` en chat streaming solo si la petición trae
+    `stream_options.include_usage`, y en las respuestas no streaming de chat. Embeddings
+    reporta `prompt_tokens` y `total_tokens` iguales al número de entradas. `usage = None`
+    omite el uso en chat y embeddings; STT no reporta uso salvo `transcription_usage`.
+    """
 
     def __init__(self, port: int = 0) -> None:
         self.mode = "ok"
         self.mode_por_ruta: dict[str, str] = {}
         self.delay_seconds = 0.0
+        self.usage: UsoFake | None = UsoFake()
+        self.transcription_usage: dict[str, int] | None = None
         self.requests: list[dict[str, Any]] = []
         self.transcriptions: list[str] = []
         self.chat_replies: list[ChatReply] = []
@@ -297,33 +332,31 @@ class FakeProvider:
                 "/v1/chat/completions/extraction"
             )
             if estructurado and modo_extraccion in ERRORES_POR_MODO:
-                status, payload = ERRORES_POR_MODO[modo_extraccion]
+                status, payload_error = ERRORES_POR_MODO[modo_extraccion]
                 headers = {"Retry-After": "7"} if status == 429 else None
-                self._send_json(handler, status, payload, headers=headers)
+                self._send_json(handler, status, payload_error, headers=headers)
                 return
             with self._lock:
                 if estructurado:
                     texto = self._tomar_extraccion()
                 else:
                     texto = self.completion_replies.pop(0) if self.completion_replies else "ok"
-            self._send_json(
-                handler,
-                200,
-                {
-                    "id": "chatcmpl-fake",
-                    "object": "chat.completion",
-                    "created": 0,
-                    "model": "fake-model",
-                    "choices": [
-                        {
-                            "index": 0,
-                            "message": {"role": "assistant", "content": texto},
-                            "finish_reason": "stop",
-                        }
-                    ],
-                    "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
-                },
-            )
+            payload: dict[str, Any] = {
+                "id": "chatcmpl-fake",
+                "object": "chat.completion",
+                "created": 0,
+                "model": "fake-model",
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": texto},
+                        "finish_reason": "stop",
+                    }
+                ],
+            }
+            if self.usage is not None:
+                payload["usage"] = self.usage.como_openai()
+            self._send_json(handler, 200, payload)
             return
         with self._lock:
             reply = self.chat_replies.pop(0) if self.chat_replies else ChatReply()
@@ -378,8 +411,15 @@ class FakeProvider:
                 )
         finish_reason = "tool_calls" if reply.tool_calls else "stop"
         self._chunk(handler, {}, finish_reason)
-        handler.wfile.write(b"data: [DONE]\n\n")
-        handler.wfile.flush()
+        stream_options = body.get("stream_options")
+        incluir_uso = isinstance(stream_options, dict) and bool(stream_options.get("include_usage"))
+        if incluir_uso and self.usage is not None:
+            self._chunk_uso(handler, self.usage.como_openai())
+        try:
+            handler.wfile.write(b"data: [DONE]\n\n")
+            handler.wfile.flush()
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            return
 
     def _chunk(
         self, handler: BaseHTTPRequestHandler, delta: dict[str, Any], finish_reason: str | None
@@ -391,6 +431,21 @@ class FakeProvider:
             "model": "fake-model",
             "choices": [{"index": 0, "delta": delta, "finish_reason": finish_reason}],
         }
+        self._escribir_sse(handler, data)
+
+    def _chunk_uso(self, handler: BaseHTTPRequestHandler, usage: dict[str, int]) -> None:
+        data = {
+            "id": "chatcmpl-fake",
+            "object": "chat.completion.chunk",
+            "created": 0,
+            "model": "fake-model",
+            "choices": [],
+            "usage": usage,
+        }
+        self._escribir_sse(handler, data)
+
+    @staticmethod
+    def _escribir_sse(handler: BaseHTTPRequestHandler, data: dict[str, Any]) -> None:
         try:
             handler.wfile.write(f"data: {json.dumps(data)}\n\n".encode())
             handler.wfile.flush()
@@ -471,7 +526,10 @@ class FakeProvider:
     def _transcripcion(self, handler: BaseHTTPRequestHandler) -> None:
         with self._lock:
             texto = self.transcriptions.pop(0) if self.transcriptions else ""
-        self._send_json(handler, 200, {"text": texto})
+        payload: dict[str, Any] = {"text": texto}
+        if self.transcription_usage is not None:
+            payload["usage"] = dict(self.transcription_usage)
+        self._send_json(handler, 200, payload)
 
     def _speech(self, handler: BaseHTTPRequestHandler) -> None:
         if self.speech_delay_seconds > 0:
@@ -535,13 +593,11 @@ class FakeProvider:
                         "embedding": self._ajustar_dimension(vector, dimensiones),
                     }
                 )
-        self._send_json(
-            handler,
-            200,
-            {
-                "object": "list",
-                "data": datos,
-                "model": str(body.get("model") or "fake-embeddings"),
-                "usage": {"prompt_tokens": len(textos), "total_tokens": len(textos)},
-            },
-        )
+        payload: dict[str, Any] = {
+            "object": "list",
+            "data": datos,
+            "model": str(body.get("model") or "fake-embeddings"),
+        }
+        if self.usage is not None:
+            payload["usage"] = {"prompt_tokens": len(textos), "total_tokens": len(textos)}
+        self._send_json(handler, 200, payload)
