@@ -151,7 +151,7 @@ class FakeProvider:
     omite el uso en chat y embeddings; STT no reporta uso salvo `transcription_usage`.
     """
 
-    def __init__(self, port: int = 0) -> None:
+    def __init__(self, port: int = 0, host: str = "127.0.0.1") -> None:
         self.mode = "ok"
         self.mode_por_ruta: dict[str, str] = {}
         self.delay_seconds = 0.0
@@ -185,7 +185,7 @@ class FakeProvider:
                 raw = self.rfile.read(length) if length else b""
                 fake._handle(self, raw)
 
-        self._server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self._server = ThreadingHTTPServer((host, port), Handler)
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
         self._thread.start()
 

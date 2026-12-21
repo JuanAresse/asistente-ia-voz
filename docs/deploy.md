@@ -2,7 +2,7 @@
 
 Arquitectura: un **Cloud Server / Docker Hosting Cloud de DonWeb** (Ubuntu o Debian con Docker y Docker Compose) ejecuta todo el sistema con [`docker-compose.prod.yml`](../docker-compose.prod.yml): PostgreSQL 17 + pgvector, backend FastAPI, frontend Nginx y **Caddy** como proxy reverso con HTTPS automático de Let's Encrypt. Reemplaza a Vercel + Render + Neon (ver [ADR 0007](adr/0007-despliegue-donweb-docker.md)). La instancia pública funciona en **modo demo con clave del servidor**: el propietario configura una clave de **OpenCode Console (créditos, pago por uso)** en `/opt/vox/.env.production` y el visitante solo entra a la URL y prueba Vox sin introducir ninguna **Clave** (decisión en [ADR 0006](adr/0006-demo-publica-clave-servidor-opencode.md)). Si no se define `OPENAI_API_KEY`, la app muestra el onboarding BYOK.
 
-> **Estado de la activación (2026-12-20):** los artefactos de despliegue (`docker-compose.prod.yml`, `deploy/donweb/Caddyfile`, `.env.production.example`, `.github/workflows/deploy.yml`), el modo demo con clave del servidor y la búsqueda web por la API HTTP de OpenCode Console están listos en el repositorio, pero la activación pública está **pendiente de los servicios pagados y las credenciales del propietario** (Cloud Server y dominio en DonWeb + cuenta de OpenCode Console con saldo y clave de servicio). No hay ninguna URL pública verificada todavía: `vox.tudominio.com` es un **ejemplo/placeholder**, no una dirección activa. El workflow `Deploy` se omite mientras `DEPLOY_ENABLED` no sea `true`. Consulta el checklist final en la sección 8.
+> **Estado de la activación (2026-12-20):** los artefactos de despliegue (`docker-compose.prod.yml`, `deploy/donweb/Caddyfile`, `.env.production.example`, `.github/workflows/deploy.yml`), el modo demo con clave del servidor y la búsqueda web por la API HTTP de OpenCode Console están listos en el repositorio, pero la activación pública está **pendiente de los servicios pagados y las credenciales del propietario** (Cloud Server y dominio en DonWeb + cuenta de OpenCode Console con saldo y clave de servicio). No hay ninguna URL pública verificada todavía: `vox.tudominio.com` es un **ejemplo/placeholder**, no una dirección activa. El workflow `Deploy` se omite mientras `DEPLOY_ENABLED` no sea `true`. Consulta el checklist final en la sección 9.
 
 ## 0. Proveedor de IA (OpenCode Console, créditos)
 
@@ -166,11 +166,73 @@ La clave de OpenCode Console **no** se guarda en GitHub: vive solo en `/opt/vox/
 - **Rollback de datos:** restaurá el snapshot desde el panel de DonWeb o el volcado con `gunzip -c backups/vox-AAAA-MM-DD.sql.gz | docker compose --env-file .env.production -f docker-compose.prod.yml exec -T db psql -U vox -d vox`. Nunca uses `docker compose down -v`: `-v` borra el volumen `vox_pgdata`.
 - **Seguridad:** dejá solo 80/443 públicos y SSH restringido a tu IP en el Firewall Virtual; usá llaves SSH (sin contraseña) y deshabilitá el login por contraseña si es posible; `.env.production` con `chmod 600`; no publiques puertos de `db`, `backend` ni `frontend`; mantené el sistema actualizado (`apt upgrade`, reconstruir imágenes ante cambios de dependencias) y revisá logs con `docker compose ... logs`.
 
-## 8. Checklist final de activación (2026-12-20)
+## 8. Smoke local de producción
+
+Script reproducible cross-platform (Python del venv del backend, sin dependencias nuevas): [`scripts/smoke_produccion.py`](../scripts/smoke_produccion.py). Usa el compose real [`docker-compose.prod.yml`](../docker-compose.prod.yml) con un override versionado de smoke ([`deploy/smoke/docker-compose.smoke.yml`](../deploy/smoke/docker-compose.smoke.yml)) y la plantilla [`.env.production.example`](../.env.production.example), siempre en un proyecto Compose aislado (`vox-smoke-t11`).
+
+```bash
+# Desde la raíz del repositorio
+backend/.venv/Scripts/python.exe scripts/smoke_produccion.py      # Windows
+backend/.venv/bin/python scripts/smoke_produccion.py              # Linux/macOS
+# Solo validaciones estáticas (no levanta el stack ni necesita el daemon):
+backend/.venv/Scripts/python.exe scripts/smoke_produccion.py --solo-validar
+```
+
+Opciones: `--proyecto` (por defecto `vox-smoke-t11`), `--puerto` (por defecto uno libre) y `--espera` (segundos máximos de espera, por defecto 300). Requiere Docker con Compose v2; si faltan el comando `docker`, el plugin Compose o el daemon no responde, termina con código 2 y un mensaje claro (sin traza).
+
+**Qué verifica**
+
+1. Estático: que `.env.production.example` documente todas las variables que exige `Settings` del backend (más `DOMAIN`, `POSTGRES_PASSWORD`, `CORS_ORIGINS` y `OPENAI_API_KEY`, que pide el compose); que `docker compose --env-file .env.production.example -f docker-compose.prod.yml config --quiet` sea válido; que `docker compose config --format json` muestre que en producción solo **Caddy** publica puertos (80/443) y que `db`, `backend` y `frontend` quedan internos; y que el override combinado sea válido, publique solo Caddy en `127.0.0.1:<puerto>` (con `!override` en `ports`), use el `Caddyfile` real con `DOMAIN=http://127.0.0.1:<puerto>` (HTTP local, sin ACME) y fije `OPENAI_API_KEY=sk-smoke-fake`, `OPENAI_BASE_URL=http://fake-provider:8787/v1`, `WEB_SEARCH_PROVIDER=none` y `CORS_ORIGINS=http://127.0.0.1:<puerto>`.
+2. Stack real levantado con `docker compose ... -p vox-smoke-t11 up -d --wait`: PostgreSQL 17 + pgvector, backend con migraciones Alembic al arrancar, frontend Nginx y Caddy con el `Caddyfile` real. El servicio `fake-provider` del override usa la imagen del backend y monta `backend/tests` en solo lectura para ejecutar `python -m tests.fake_provider_server` (el **Proveedor falso**) dentro de la red Compose con `FAKE_PROVIDER_HOST=0.0.0.0`.
+3. Comportamiento a través del mismo origen (Caddy → Nginx → backend): `GET /` → 200 con HTML de la SPA; cabeceras de seguridad de Nginx presentes en `/` y `/api/health`; `/api/health` y `/api/ready` → 200; `/api/provider/defaults` → `clave_origen=servidor`, búsqueda web nativa desactivada y `base_url` del Proveedor falso sin exponer la **Clave**; `POST /api/provider/validate` → 403 (`peticion_invalida`); y un **Turno** completo por WebSocket `/ws/conversation`: `session.init` con perfil UUID nuevo, idioma `es`, zona `Europe/Madrid` y **sin** `proveedor` (el visitante no aporta **Clave**) → `session.ready` con `clave_origen=servidor`; `utterance` + WAV corto en binario → `turn.accepted`, `transcript.user` («hola vox»), `assistant.delta`, `assistant.audio` (WAV válido en base64), `assistant.done` con estado `completado` y texto «Hola, soy Vox.».
+4. Limpieza garantizada en `finally`: `docker compose ... down -v --remove-orphans --rmi local` y comprobación de que no queden contenedores, redes, volúmenes ni imágenes etiquetados con el proyecto de smoke. No toca `.env`, `.env.local` ni contenedores de otros proyectos.
+
+**Resultado (21/12/2026)**
+
+- Commit ejecutado: `9d15f5b` (rama `feat/p2-11-smoke`, basada en `feat/vox-evals`).
+- Condiciones: Windows 11 Pro, Docker 29.1.3, Docker Compose v2.40.3-desktop.1, Python 3.13 (venv del backend), con caché de BuildKit; **Proveedor falso** determinista, sin red externa ni claves reales.
+- Resultado: **12/12 verificaciones OK**, código de salida 0, 62,8 s (la primera ejecución, con construcción de imágenes sin caché de capas, tardó 133,2 s: 80,3 s de build). Proyecto `vox-smoke-t11` eliminado por completo al final (0 contenedores, redes, volúmenes e imágenes restantes; los contenedores de otros proyectos siguieron intactos).
+
+```text
+Smoke local de producción de Vox (proyecto=vox-smoke-t11, origen=http://127.0.0.1:56686)
+Validaciones estáticas:
+  ... Cobertura de variables de .env.production.example OK (0.39 s)
+  ... docker compose config de producción (solo Caddy publica 80/443) OK (0.64 s)
+  ... docker compose config con override de smoke (solo Caddy en loopback) OK (0.69 s)
+Stack de producción aislado:
+  ... Construir imágenes (puede tardar la primera vez) OK (14.34 s)
+  ... Levantar contenedores (up -d --wait) OK (23.69 s)
+  ... Esperar /api/ready OK (0.71 s)
+  ... GET / sirve la SPA con cabeceras de seguridad OK (0.57 s)
+  ... GET /api/health responde 200 OK (0.59 s)
+  ... GET /api/ready responde 200 OK (0.65 s)
+  ... GET /api/provider/defaults en modo servidor OK (0.51 s)
+  ... POST /api/provider/validate responde 403 OK (0.53 s)
+  ... Turno completo por WebSocket sin Clave del visitante OK (1.56 s)
+  ... Limpiar stack (down -v --remove-orphans --rmi local) OK (17.53 s)
+
+Smoke OK: 12 verificaciones en 62.8 s; proyecto vox-smoke-t11 limpio.
+```
+
+**Ajustes aplicados para el smoke**
+
+- `.env.production.example`: se documentaron `DATABASE_URL` (derivada por el compose) y `OPEN_METEO_GEOCODING_URL`/`OPEN_METEO_FORECAST_URL`, que faltaban para cubrir todas las variables de `Settings`; el test de documentación lo comprueba.
+- `backend/tests/fake_provider.py` y `fake_provider_server.py`: host configurable (`FAKE_PROVIDER_HOST`, por defecto `127.0.0.1` como antes) para que el **Proveedor falso** escuche en la red Compose.
+- No hizo falta cambiar `docker-compose.prod.yml` ni `deploy/donweb/Caddyfile`: el `Caddyfile` real funciona con `DOMAIN=http://127.0.0.1:<puerto>` (HTTP explícito, sin ACME).
+
+**Límites de esta verificación**
+
+- No cubre emisión/renovación de certificados TLS de Let's Encrypt (ACME), DNS, firewall de DonWeb, SSH, GitHub Actions ni la URL pública real: el smoke usa HTTP local en loopback y la activación sigue **pendiente de los servicios pagados y las credenciales del propietario** (sección 9).
+- No usa OpenCode Console real (la **Clave** es ficticia y el upstream es el **Proveedor falso**): no valida saldo, modelos, voces ni búsqueda web reales.
+- No abre un navegador: verifica el contrato HTTP/WebSocket; la UI, el micrófono y la reproducción de audio en navegador siguen cubiertos por las pruebas E2E y por la verificación manual de la sección 6.
+- Se ejecutó en Windows 11 con Docker Desktop; el script es Python estándar y se apoya en `docker compose` v2 (`!override` requiere Compose ≥ 2.24), pero no se corrió en Linux/macOS en esta fecha.
+
+## 9. Checklist final de activación (2026-12-20)
 
 - [x] Artefactos de despliegue en el repositorio: `docker-compose.prod.yml` (db pgvector, backend, frontend, Caddy; solo 80/443 públicos; healthchecks; volúmenes; rotación de logs; clave del servidor y configuración de OpenCode Console; límites de tasa), `deploy/donweb/Caddyfile` (HTTPS automático y reverse proxy), `.env.production.example`, workflow `.github/workflows/deploy.yml` por SSH a DonWeb con smoke test público, ADR 0007 y guía completa en este archivo. Se retiraron `render.yaml` y `frontend/vercel.json`.
 - [x] Modo demo con clave del servidor implementado y probado: el frontend omite el onboarding si `clave_origen=servidor`, `POST /api/provider/validate` queda bloqueado en modo servidor, `buscar_web` usa la API HTTP de OpenCode Console cuando `WEB_SEARCH_PROVIDER=opencode` y las peticiones llevan `x-opencode-session`.
 - [x] CI documentado y verificado localmente en el repositorio (backend, frontend, E2E y build de imágenes según `.github/workflows/ci.yml`); el CD se omite sin fallar mientras `DEPLOY_ENABLED` no sea `true`.
+- [x] Smoke local de producción ejecutado contra el stack real en local (21/12/2026, commit `9d15f5b`): compose de producción y override de smoke, SPA, cabeceras de seguridad, salud, modo servidor y **Turno** completo por WebSocket con **Proveedor falso**, con limpieza total del proyecto aislado (sección 8). No cubre TLS/ACME, DNS, firewall, proveedor real ni navegador.
 - [ ] Contratar y pagar el Cloud Server / Docker Hosting Cloud en DonWeb (4 vCPU / 4 GB / 20 GB recomendado) con Ubuntu/Debian + Docker, y el dominio — **bloqueado: requiere pago y credenciales del propietario**.
 - [ ] Crear la cuenta de OpenCode Console con saldo, fijar presupuesto/límite de gasto y crear la clave de servicio `oc_sk_...` con permisos «Models only» — **bloqueado: requiere pago y credenciales del propietario**.
 - [ ] Configurar DNS (registro A al servidor), Firewall Virtual (80/443 público, SSH solo IP del administrador) y preparar el servidor (llaves SSH, UFW, `/opt/vox`, `.env.production`) — **bloqueado: requiere el servidor activo**.
