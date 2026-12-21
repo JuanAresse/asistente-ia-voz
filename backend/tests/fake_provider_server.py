@@ -111,8 +111,9 @@ class E2EProvider(FakeProvider):
 
 
 def main() -> None:
+    host = os.environ.get("FAKE_PROVIDER_HOST", "127.0.0.1")
     puerto = int(os.environ.get("FAKE_PROVIDER_PORT", "8787"))
-    proveedor = E2EProvider(port=puerto)
+    proveedor = E2EProvider(port=puerto, host=host)
     print(f"Proveedor falso escuchando en {proveedor.base_url}", flush=True)
     try:
         while True:
