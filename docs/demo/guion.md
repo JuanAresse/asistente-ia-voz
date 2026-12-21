@@ -11,13 +11,13 @@
 
 ## Decisión de grabación (2026-12-20)
 
-El vídeo es una **grabación real y reproducible de la aplicación** ejecutándose en local con el **Proveedor falso** incluido en el repositorio para pruebas/E2E (`backend/tests/fake_provider_server.py` y stub local de Open-Meteo), sin credenciales externas. No se ha inventado un vídeo ni se ha simulado una URL pública: la demo pública sigue pendiente de activación por el propietario (Vercel + Render + Neon; ver [`../deploy.md`](../deploy.md)).
+El vídeo es una **grabación real y reproducible de la aplicación** ejecutándose en local con el **Proveedor falso** incluido en el repositorio para pruebas/E2E (`backend/tests/fake_provider_server.py` y stub local de Open-Meteo), sin credenciales externas. No se ha inventado un vídeo ni se ha simulado una URL pública: la demo pública sigue pendiente de activación por el propietario (Cloud Server de DonWeb con Docker Compose + Caddy; ver [`../deploy.md`](../deploy.md)).
 
 - **Voz:** voz sintetizada en español con el sintetizador SAPI de Windows (`Microsoft Helena Desktop`) leyendo el guion aprobado, para que el vídeo sea reproducible sin depender de una grabación humana. El guion queda listo para sustituir la voz por una locución humana si se desea.
 - **Subtítulos:** incrustados en la imagen y exportados como `vox-demo.es.vtt` / `vox-demo.es.srt`.
 - **Contenido mostrado:** la app real (onboarding BYOK, **Pulsar para hablar**, **Manos libres** con **Interrupción** usando un WAV de entrada con voz y silencios en el micrófono falso de Chromium, **Herramientas**, **Memoria** y **Panel de memoria**, cambio de idioma y diapositiva de arquitectura). Las respuestas del asistente son las guionizadas por el Proveedor falso; en la interfaz se ve la URL base local del Proveedor y el pie «Tu Clave».
 - **Transparencia:** la portada, la diapositiva de arquitectura y este documento indican que la grabación usa el Proveedor falso local. El vídeo no aparenta ser una sesión contra OpenAI real ni una demo pública activa.
-- **Bloqueo externo restante:** la demo pública real en Vercel + Render + Neon y su verificación manual con una **Clave** real de visitante no pueden hacerse sin las credenciales del propietario; quedan documentadas como pendientes en [`../deploy.md`](../deploy.md) y en el ticket 15.
+- **Bloqueo externo restante:** la demo pública real en DonWeb y su verificación manual con la **Clave** del servidor de OpenCode Console no pueden hacerse sin los servicios pagos y las credenciales del propietario; quedan documentadas como pendientes en [`../deploy.md`](../deploy.md) y en el ticket 15.
 
 ## Guion aprobado y storyboard
 

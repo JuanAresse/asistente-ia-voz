@@ -86,12 +86,13 @@ def _error(
 
 
 def _resolver_proveedor(
-    init: SessionInit, settings: Settings
+    init: SessionInit, settings: Settings, *, conexion_id: str
 ) -> tuple[ProveedorResuelto, str] | None:
     if init.proveedor is not None:
         return resolver_desde_cliente(init.proveedor, settings), "cliente"
     if settings.clave_servidor is not None:
-        return resolver_desde_servidor(settings), "servidor"
+        session_id = f"vox-{init.perfil_id}-{init.conversacion_id or conexion_id}"
+        return resolver_desde_servidor(settings, session_id=session_id), "servidor"
     return None
 
 
@@ -171,7 +172,7 @@ async def conversacion(websocket: WebSocket) -> None:
             return
 
         perfil_id = init.perfil_id
-        resuelto = _resolver_proveedor(init, settings)
+        resuelto = _resolver_proveedor(init, settings, conexion_id=conexion_id)
         if resuelto is None:
             await emitir(_error("clave_requerida", "Configura tu Proveedor y Clave en la app"))
             await websocket.close(code=1008)
@@ -234,6 +235,7 @@ async def conversacion(websocket: WebSocket) -> None:
             idioma=init.idioma,
             clave_origen=clave_origen,
             busqueda_web_nativa=proveedor.capacidades.busqueda_web_nativa,
+            busqueda_web_modo=proveedor.busqueda_web_modo,
         )
 
         conexion_aviso = ConexionAvisos(

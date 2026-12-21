@@ -711,7 +711,7 @@ describe("cockpit", () => {
     expect(
       within(dialog).getByRole("heading", { name: "Capacidades de tu Proveedor" }),
     ).toBeInTheDocument();
-    expect(within(dialog).getByText("Búsqueda web nativa")).toBeInTheDocument();
+    expect(within(dialog).getByText("Búsqueda web")).toBeInTheDocument();
   });
 });
 

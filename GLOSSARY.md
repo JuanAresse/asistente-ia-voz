@@ -95,5 +95,5 @@ El servicio externo que aporta a **Vox** la escucha, el razonamiento y la voz.
 _Avoid_: modelo, motor, API
 
 **Clave**:
-La credencial que el **Usuario** aporta para conectar **Vox** con su **Proveedor**, ya sea desde la app o desde `.env`.
+La credencial que conecta **Vox** con su **Proveedor**. En la demo pública la configura el propietario en el servidor (modo servidor, con créditos de OpenCode Console) y el **Usuario** no aporta ninguna; en modo BYOK la aporta el **Usuario** desde la app o desde `.env`.
 _Avoid_: API key, token, secreto

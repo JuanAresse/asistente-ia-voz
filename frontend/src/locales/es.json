@@ -340,7 +340,7 @@
     "capStt": "Voz a texto (STT)",
     "capTts": "Texto a voz (TTS)",
     "capEmbeddings": "Embeddings",
-    "capNativeSearch": "Búsqueda web nativa",
+    "capNativeSearch": "Búsqueda web",
     "capAvailable": "Disponible",
     "capUnavailable": "No disponible",
     "summaryLabel": "Proveedor",

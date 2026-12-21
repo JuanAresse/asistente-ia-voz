@@ -128,6 +128,8 @@ class FakeProvider:
         self.responses_replies: list[ResponsesReply] = []
         self.responses_mode: str | None = None
         self.responses_delay_seconds = 0.0
+        self.web_search_replies: list[list[dict[str, Any]]] = []
+        self.web_search_delay_seconds = 0.0
         self.completion_replies: list[str] = []
         self.extraction_replies: list[Any] = []
         self.extraction_mode: str | None = None
@@ -153,13 +155,21 @@ class FakeProvider:
         self._thread.start()
 
     @property
-    def base_url(self) -> str:
+    def origin(self) -> str:
         address = self._server.server_address
         host = address[0]
         port = address[1]
         if not isinstance(host, str):
             raise TypeError("El Proveedor falso debe escuchar en una dirección de texto")
-        return f"http://{host}:{port}/v1"
+        return f"http://{host}:{port}"
+
+    @property
+    def base_url(self) -> str:
+        return f"{self.origin}/v1"
+
+    @property
+    def web_search_url(self) -> str:
+        return f"{self.origin}/console/api/websearch"
 
     def close(self) -> None:
         self._server.shutdown()
@@ -244,6 +254,9 @@ class FakeProvider:
             return
         if ruta == "/v1/embeddings":
             self._embeddings(handler, cuerpo_json if isinstance(cuerpo_json, dict) else {})
+            return
+        if ruta == "/console/api/websearch":
+            self._web_search(handler)
             return
         self._send_json(
             handler,
@@ -447,6 +460,13 @@ class FakeProvider:
             ],
         }
         self._send_json(handler, 200, payload)
+
+    def _web_search(self, handler: BaseHTTPRequestHandler) -> None:
+        if self.web_search_delay_seconds > 0:
+            time.sleep(self.web_search_delay_seconds)
+        with self._lock:
+            resultados = self.web_search_replies.pop(0) if self.web_search_replies else []
+        self._send_json(handler, 200, {"providerID": "opencode", "results": resultados})
 
     def _transcripcion(self, handler: BaseHTTPRequestHandler) -> None:
         with self._lock:

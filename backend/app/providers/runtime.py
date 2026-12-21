@@ -2,9 +2,10 @@
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any, Literal, cast
 from urllib.parse import urlsplit
 
+import httpx
 from openai import AsyncOpenAI, AsyncStream
 from openai.types.chat import (
     ChatCompletionChunk,
@@ -24,6 +25,7 @@ from openai.types.responses.response_output_text import AnnotationURLCitation
 from app.config import Settings
 from app.providers.config import (
     CapacidadesProveedor,
+    CodigoErrorProveedor,
     ModelosProveedor,
     ProveedorConfig,
     VocesProveedor,
@@ -35,6 +37,14 @@ from app.providers.openai_provider import (
     resolver_base_url,
 )
 
+BusquedaWebModo = Literal["nativa", "opencode", "ninguna"]
+
+_MODO_BUSQUEDA_WEB_SERVIDOR: dict[str, BusquedaWebModo] = {
+    "openai": "nativa",
+    "opencode": "opencode",
+    "none": "ninguna",
+}
+
 
 @dataclass(frozen=True)
 class ProveedorResuelto:
@@ -44,23 +54,31 @@ class ProveedorResuelto:
     voces: VocesProveedor
     capacidades: CapacidadesProveedor
     dimensiones_embeddings: int = 1536
+    busqueda_web_modo: BusquedaWebModo = "nativa"
+    web_search_url: str | None = None
+    session_id: str | None = None
 
 
 def resolver_desde_cliente(config: ProveedorConfig, settings: Settings) -> ProveedorResuelto:
+    capacidades = capacidades_de(config)
     return ProveedorResuelto(
         base_url=resolver_base_url(config, settings.openai_base_url),
         clave=config.clave.get_secret_value().strip(),
         modelos=config.modelos,
         voces=config.voces,
-        capacidades=capacidades_de(config),
+        capacidades=capacidades,
         dimensiones_embeddings=settings.embeddings_dimension,
+        busqueda_web_modo="nativa" if capacidades.busqueda_web_nativa else "ninguna",
     )
 
 
-def resolver_desde_servidor(settings: Settings) -> ProveedorResuelto:
+def resolver_desde_servidor(
+    settings: Settings, *, session_id: str | None = None
+) -> ProveedorResuelto:
     clave = settings.clave_servidor
     if clave is None:
         raise ValueError("El servidor no tiene Clave configurada")
+    modo_busqueda = _MODO_BUSQUEDA_WEB_SERVIDOR[settings.web_search_provider]
     return ProveedorResuelto(
         base_url=settings.openai_base_url,
         clave=clave,
@@ -72,18 +90,27 @@ def resolver_desde_servidor(settings: Settings) -> ProveedorResuelto:
         ),
         voces=VocesProveedor(es=settings.default_tts_voice_es, en=settings.default_tts_voice_en),
         capacidades=CapacidadesProveedor(
-            chat=True, stt=True, tts=True, embeddings=True, busqueda_web_nativa=True
+            chat=True,
+            stt=True,
+            tts=True,
+            embeddings=True,
+            busqueda_web_nativa=modo_busqueda != "ninguna",
         ),
         dimensiones_embeddings=settings.embeddings_dimension,
+        busqueda_web_modo=modo_busqueda,
+        web_search_url=settings.opencode_web_search_url if modo_busqueda == "opencode" else None,
+        session_id=session_id,
     )
 
 
 def _cliente(proveedor: ProveedorResuelto, timeout_seconds: float) -> AsyncOpenAI:
+    default_headers = {"x-opencode-session": proveedor.session_id} if proveedor.session_id else None
     return AsyncOpenAI(
         api_key=proveedor.clave,
         base_url=proveedor.base_url,
         timeout=timeout_seconds,
         max_retries=0,
+        default_headers=default_headers,
     )
 
 
@@ -289,6 +316,102 @@ async def buscar_web_nativa(
         texto=(respuesta.output_text or "").strip(),
         fuentes=_extraer_fuentes(respuesta),
     )
+
+
+MAX_RESULTADOS_BUSQUEDA_OPENCODE = 8
+MAX_CARACTERES_POR_RESULTADO = 1000
+
+
+def _codigo_error_busqueda_http(status_code: int) -> CodigoErrorProveedor:
+    if status_code == 401:
+        return "clave_invalida"
+    if status_code == 402:
+        return "sin_saldo"
+    if status_code == 429:
+        return "limite_velocidad"
+    if status_code >= 500:
+        return "proveedor_no_disponible"
+    return "peticion_invalida"
+
+
+def _retry_after_busqueda(valor: str | None) -> int:
+    try:
+        segundos = int(float((valor or "").strip()))
+    except ValueError:
+        return 5
+    return max(1, min(segundos, 3600))
+
+
+async def buscar_web_opencode(
+    proveedor: ProveedorResuelto,
+    *,
+    consulta: str,
+    idioma: str,
+    timeout_seconds: float = 60.0,
+) -> RespuestaBusquedaWeb:
+    """Ejecuta una búsqueda web con la API HTTP de OpenCode Console."""
+    del idioma  # La API de OpenCode busca igual en cualquier idioma; el modelo responde en el suyo.
+    if not proveedor.web_search_url:
+        raise ProveedorError("peticion_invalida")
+    headers = {
+        "Authorization": f"Bearer {proveedor.clave}",
+        "Content-Type": "application/json",
+    }
+    if proveedor.session_id:
+        headers["x-opencode-session"] = proveedor.session_id
+    try:
+        async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+            response = await client.post(
+                proveedor.web_search_url,
+                headers=headers,
+                json={"query": consulta},
+            )
+    except httpx.TimeoutException as exc:
+        raise ProveedorError("tiempo_agotado") from exc
+    except httpx.HTTPError as exc:
+        raise ProveedorError("proveedor_no_disponible") from exc
+    if response.status_code != 200:
+        codigo = _codigo_error_busqueda_http(response.status_code)
+        retry_after = (
+            _retry_after_busqueda(response.headers.get("retry-after"))
+            if codigo == "limite_velocidad"
+            else None
+        )
+        raise ProveedorError(codigo, retry_after=retry_after)
+    try:
+        datos = response.json()
+    except ValueError as exc:
+        raise ProveedorError("peticion_invalida") from exc
+    if not isinstance(datos, dict) or not isinstance(datos.get("results"), list):
+        return RespuestaBusquedaWeb(texto="", fuentes=[])
+    fuentes: list[FuenteWeb] = []
+    bloques: list[str] = []
+    vistas: set[str] = set()
+    for elemento in datos["results"]:
+        if len(fuentes) >= MAX_RESULTADOS_BUSQUEDA_OPENCODE:
+            break
+        if not isinstance(elemento, dict):
+            continue
+        url_bruta = elemento.get("url")
+        if not isinstance(url_bruta, str):
+            continue
+        url = url_bruta.strip()
+        if not url or url in vistas or not _es_url_web(url):
+            continue
+        titulo_bruto = elemento.get("title")
+        titulo = " ".join(titulo_bruto.split()) if isinstance(titulo_bruto, str) else ""
+        titulo = (titulo or url)[:300]
+        contenido_bruto = elemento.get("content")
+        contenido = " ".join(contenido_bruto.split()) if isinstance(contenido_bruto, str) else ""
+        if len(contenido) > MAX_CARACTERES_POR_RESULTADO:
+            contenido = contenido[:MAX_CARACTERES_POR_RESULTADO].rstrip() + "…"
+        vistas.add(url)
+        fuentes.append(FuenteWeb(titulo=titulo, url=url[:2000]))
+        bloque = f"[{len(fuentes)}] {titulo}\n{url}"
+        if contenido:
+            bloque = f"{bloque}\n{contenido}"
+        bloques.append(bloque)
+    return RespuestaBusquedaWeb(texto="\n\n".join(bloques), fuentes=fuentes)
 
 
 async def completar_chat(

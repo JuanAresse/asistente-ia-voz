@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.providers.config import normalizar_base_url
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+WebSearchProvider = Literal["openai", "opencode", "none"]
 
 
 class Settings(BaseSettings):
@@ -20,8 +21,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:8080,http://localhost:5173"
     log_level: LogLevel = "INFO"
 
-    # Proveedor por defecto. La Clave en el entorno es opcional y solo para autoalojamiento:
-    # la instancia pública funciona con BYOK (cada visitante aporta su Clave desde la app).
+    # Proveedor por defecto. Si hay Clave en el entorno, la app funciona en modo servidor
+    # (demo pública: el visitante no introduce ninguna). Sin Clave, se usa BYOK desde la app.
     openai_api_key: SecretStr | None = None
     openai_base_url: str = "https://api.openai.com/v1"
     default_chat_model: str = "gpt-4o-mini"
@@ -31,6 +32,11 @@ class Settings(BaseSettings):
     default_tts_voice_es: str = "nova"
     default_tts_voice_en: str = "alloy"
     provider_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
+
+    # Búsqueda web del modo servidor: "openai" (herramienta nativa de Responses),
+    # "opencode" (API HTTP de OpenCode Console) o "none" (desactivada).
+    web_search_provider: WebSearchProvider = "openai"
+    opencode_web_search_url: str = "https://opencode.ai/console/api/websearch"
 
     # Open-Meteo para la Herramienta clima (URLs configurables para pruebas con un stub local).
     open_meteo_geocoding_url: str = "https://geocoding-api.open-meteo.com/v1/search"
@@ -80,6 +86,11 @@ class Settings(BaseSettings):
         if not limpia.startswith(("http://", "https://")):
             raise ValueError("Las URLs de Open-Meteo deben empezar por http:// o https://")
         return limpia
+
+    @field_validator("opencode_web_search_url")
+    @classmethod
+    def _opencode_web_search_url_must_be_http_url(cls, value: str) -> str:
+        return normalizar_base_url(value)
 
     @property
     def cors_origins_list(self) -> list[str]:

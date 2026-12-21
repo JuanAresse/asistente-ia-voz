@@ -1,4 +1,4 @@
-"""Herramienta `buscar_web`: búsqueda web nativa del Proveedor mediante la Responses API."""
+"""Herramienta `buscar_web`: búsqueda web del Proveedor (Responses API u OpenCode Console)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Any, cast
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.providers.openai_provider import ProveedorError
-from app.providers.runtime import buscar_web_nativa
+from app.providers.runtime import buscar_web_nativa, buscar_web_opencode
 from app.tools.registro import ContextoHerramientas, Herramienta, ResultadoHerramienta
 
 MENSAJES_ERROR_ES: dict[str, str] = {
@@ -58,16 +58,28 @@ def _mensaje_error(codigo: str, idioma: str) -> str:
 
 async def _ejecutar(contexto: ContextoHerramientas, argumentos: Any) -> ResultadoHerramienta:
     args = cast(ArgsBuscarWeb, argumentos)
-    if contexto.proveedor is None or not contexto.proveedor.capacidades.busqueda_web_nativa:
+    proveedor = contexto.proveedor
+    if proveedor is None or not proveedor.capacidades.busqueda_web_nativa:
         return ResultadoHerramienta.fallo(
             "busqueda_no_disponible", _mensaje_error("busqueda_no_disponible", contexto.idioma)
         )
     try:
-        respuesta = await buscar_web_nativa(
-            contexto.proveedor,
-            consulta=args.consulta,
-            idioma=contexto.idioma,
-        )
+        if proveedor.busqueda_web_modo == "nativa":
+            respuesta = await buscar_web_nativa(
+                proveedor,
+                consulta=args.consulta,
+                idioma=contexto.idioma,
+            )
+        elif proveedor.busqueda_web_modo == "opencode":
+            respuesta = await buscar_web_opencode(
+                proveedor,
+                consulta=args.consulta,
+                idioma=contexto.idioma,
+            )
+        else:
+            return ResultadoHerramienta.fallo(
+                "busqueda_no_disponible", _mensaje_error("busqueda_no_disponible", contexto.idioma)
+            )
     except ProveedorError as exc:
         return ResultadoHerramienta.fallo(exc.code, _mensaje_error(exc.code, contexto.idioma))
     if not respuesta.texto and not respuesta.fuentes:
@@ -88,8 +100,8 @@ async def _ejecutar(contexto: ContextoHerramientas, argumentos: Any) -> Resultad
 HERRAMIENTA_BUSCAR_WEB = Herramienta(
     nombre="buscar_web",
     descripcion=(
-        "Busca información actual en la web usando la búsqueda web nativa del Proveedor. "
-        "Devuelve un resumen de la respuesta y las fuentes citadas con su título y URL. "
+        "Busca información actual en la web usando la búsqueda web del Proveedor. "
+        "Devuelve resultados con las fuentes citadas y su título y URL. "
         "Úsala cuando el Usuario pregunte por información actual o noticias. "
         "Parámetro: consulta (pregunta o tema a buscar)."
     ),

@@ -35,6 +35,8 @@ services:
       DEFAULT_TTS_VOICE_ES: ${DEFAULT_TTS_VOICE_ES:-nova}
       DEFAULT_TTS_VOICE_EN: ${DEFAULT_TTS_VOICE_EN:-alloy}
       PROVIDER_TIMEOUT_SECONDS: ${PROVIDER_TIMEOUT_SECONDS:-20}
+      WEB_SEARCH_PROVIDER: ${WEB_SEARCH_PROVIDER:-openai}
+      OPENCODE_WEB_SEARCH_URL: ${OPENCODE_WEB_SEARCH_URL:-https://opencode.ai/console/api/websearch}
       OPEN_METEO_GEOCODING_URL: ${OPEN_METEO_GEOCODING_URL:-https://geocoding-api.open-meteo.com/v1/search}
       OPEN_METEO_FORECAST_URL: ${OPEN_METEO_FORECAST_URL:-https://api.open-meteo.com/v1/forecast}
       EMBEDDINGS_DIMENSION: ${EMBEDDINGS_DIMENSION:-1536}

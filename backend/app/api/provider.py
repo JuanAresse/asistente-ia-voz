@@ -38,7 +38,7 @@ def defaults_de(settings: Settings) -> ProveedorDefaultsOut:
             embeddings=settings.default_embeddings_model,
         ),
         voces=VocesProveedor(es=settings.default_tts_voice_es, en=settings.default_tts_voice_en),
-        usar_busqueda_web_nativa=True,
+        usar_busqueda_web_nativa=settings.web_search_provider != "none",
     )
 
 
@@ -51,6 +51,12 @@ async def provider_defaults(request: Request) -> ProveedorDefaultsOut:
 @router.post("/provider/validate", response_model=ValidacionProveedorOut)
 async def provider_validate(config: ProveedorConfig, request: Request) -> ValidacionProveedorOut:
     settings: Settings = request.app.state.settings
+    if settings.clave_servidor is not None:
+        raise ApiError(
+            403,
+            "peticion_invalida",
+            "El servidor usa su propia Clave y no admite validar otros Proveedores",
+        )
     try:
         capacidades: CapacidadesProveedor = await validar_proveedor(
             config,

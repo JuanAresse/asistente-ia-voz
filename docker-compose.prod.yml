@@ -1,0 +1,119 @@
+name: vox
+
+# Compose de produccion para un Cloud Server / Docker Hosting Cloud de DonWeb.
+# Uso en el servidor: docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+# Solo Caddy publica 80/443. La base de datos, el backend y el frontend quedan en la red interna.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vox}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env.production}
+      POSTGRES_DB: ${POSTGRES_DB:-vox}
+    volumes:
+      - vox_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-vox} -d ${POSTGRES_DB:-vox}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-vox}:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env.production}@db:5432/${POSTGRES_DB:-vox}
+      CORS_ORIGINS: ${CORS_ORIGINS:?Define CORS_ORIGINS (https://tu-dominio) en .env.production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Define OPENAI_API_KEY (clave de OpenCode Console) en .env.production}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://opencode.ai/inference/openai/v1}
+      DEFAULT_CHAT_MODEL: ${DEFAULT_CHAT_MODEL:-deepseek-v4.1-flash}
+      DEFAULT_STT_MODEL: ${DEFAULT_STT_MODEL:-whisper-large-v3-turbo}
+      DEFAULT_TTS_MODEL: ${DEFAULT_TTS_MODEL:-kokoro-82m}
+      DEFAULT_EMBEDDINGS_MODEL: ${DEFAULT_EMBEDDINGS_MODEL:-text-embedding-3-small}
+      DEFAULT_TTS_VOICE_ES: ${DEFAULT_TTS_VOICE_ES:-ef_dora}
+      DEFAULT_TTS_VOICE_EN: ${DEFAULT_TTS_VOICE_EN:-af_heart}
+      PROVIDER_TIMEOUT_SECONDS: ${PROVIDER_TIMEOUT_SECONDS:-20}
+      OPEN_METEO_GEOCODING_URL: ${OPEN_METEO_GEOCODING_URL:-https://geocoding-api.open-meteo.com/v1/search}
+      OPEN_METEO_FORECAST_URL: ${OPEN_METEO_FORECAST_URL:-https://api.open-meteo.com/v1/forecast}
+      EMBEDDINGS_DIMENSION: ${EMBEDDINGS_DIMENSION:-1536}
+      MEMORY_SIMILARITY_THRESHOLD: ${MEMORY_SIMILARITY_THRESHOLD:-0.85}
+      MEMORY_TOP_K: ${MEMORY_TOP_K:-8}
+      MEMORY_CONTEXT_TOKEN_BUDGET: ${MEMORY_CONTEXT_TOKEN_BUDGET:-600}
+      AVISOS_SCHEDULER_INTERVAL_SECONDS: ${AVISOS_SCHEDULER_INTERVAL_SECONDS:-0.25}
+      WEB_SEARCH_PROVIDER: ${WEB_SEARCH_PROVIDER:-opencode}
+      OPENCODE_WEB_SEARCH_URL: ${OPENCODE_WEB_SEARCH_URL:-https://opencode.ai/console/api/websearch}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+      RATE_LIMIT_WS_CONNECTIONS: ${RATE_LIMIT_WS_CONNECTIONS:-12}
+      RATE_LIMIT_TURNS: ${RATE_LIMIT_TURNS:-30}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/ready', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    expose:
+      - "80"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Define DOMAIN (tu dominio sin https://) en .env.production}
+    volumes:
+      - ./deploy/donweb/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  vox_pgdata:
+  caddy_data:
+  caddy_config:

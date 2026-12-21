@@ -17,6 +17,8 @@ def test_settings_accept_valid_defaults() -> None:
     assert settings.rate_limit_window_seconds == 60.0
     assert settings.rate_limit_ws_connections == 60
     assert settings.rate_limit_turns == 120
+    assert settings.web_search_provider == "openai"
+    assert settings.opencode_web_search_url == "https://opencode.ai/console/api/websearch"
 
 
 def test_settings_validate_memory_limits() -> None:
@@ -89,3 +91,20 @@ def test_settings_reject_open_meteo_url_without_http_scheme() -> None:
         Settings(open_meteo_forecast_url="api.open-meteo.com/v1/forecast")
     with pytest.raises(ValidationError):
         Settings(open_meteo_geocoding_url="ftp://geocoding.example/v1/search")
+
+
+def test_settings_accept_opencode_web_search_configuration() -> None:
+    settings = Settings(
+        web_search_provider="opencode",
+        opencode_web_search_url="https://opencode.ai/console/api/websearch/",
+    )
+
+    assert settings.web_search_provider == "opencode"
+    assert settings.opencode_web_search_url == "https://opencode.ai/console/api/websearch"
+
+
+def test_settings_reject_invalid_web_search_configuration() -> None:
+    with pytest.raises(ValidationError):
+        Settings.model_validate({"web_search_provider": "otro"})
+    with pytest.raises(ValidationError):
+        Settings(opencode_web_search_url="opencode.ai/console/api/websearch")

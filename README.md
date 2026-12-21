@@ -6,29 +6,29 @@
 
 ▶️ **[Ver vídeo de muestra (MP4, ~3 min)](docs/demo/vox-demo.mp4)** · [Guion y storyboard](docs/demo/guion.md) · [Subtítulos WebVTT](docs/demo/vox-demo.es.vtt) · [Descripción para CV/LinkedIn](docs/portafolio.md)
 
-> **Estado de la demo pública:** el despliegue público (Vercel + Render + Neon) está **pendiente de activación por el propietario** porque requiere sus cuentas y credenciales externas. No hay todavía una URL pública verificada; los artefactos y la guía paso a paso están en [`docs/deploy.md`](docs/deploy.md) y [`render.yaml`](render.yaml) / [`frontend/vercel.json`](frontend/vercel.json) / [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
+> **Estado de la demo pública:** el despliegue público en un **Cloud Server / Docker Hosting Cloud de DonWeb** (Docker Compose + Caddy con HTTPS automático) está **pendiente de activación por el propietario** porque requiere contratar el servidor y el dominio y tener la cuenta de OpenCode Console con saldo y clave de servicio. El modo demo pública está preparado para funcionar con una **clave del servidor de OpenCode Console (créditos)** configurada en `.env.production` del servidor: el visitante solo entra a la URL y prueba Vox sin aportar ninguna **Clave** (ver [ADR 0006](docs/adr/0006-demo-publica-clave-servidor-opencode.md) y [ADR 0007](docs/adr/0007-despliegue-donweb-docker.md)). No hay todavía una URL pública verificada; los artefactos y la guía paso a paso están en [`docs/deploy.md`](docs/deploy.md), [`docker-compose.prod.yml`](docker-compose.prod.yml), [`deploy/donweb/Caddyfile`](deploy/donweb/Caddyfile), [`.env.production.example`](.env.production.example) y [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
 >
 > **Sobre el vídeo:** es una grabación real y reproducible de la aplicación ejecutándose en local con el **Proveedor falso** incluido para pruebas/E2E (sin credenciales externas), con voz sintetizada en español y subtítulos incrustados. Se usa para mostrar el producto y los flujos sin exponer una **Clave**; el guion, el storyboard y el procedimiento de grabación están en [`docs/demo/guion.md`](docs/demo/guion.md) y `frontend/scripts/grabar-demo.mjs`.
 
 ## Estado del proyecto
 
-- **Tickets 01–15 completados:** fundación ejecutable, BYOK, **Turno** de voz en **Pulsar para hablar**, **Manos libres** con VAD e **Interrupción**, conversaciones con resumen rodante, **Herramientas** base, **Memoria** con pgvector, **Panel de memoria**, **Notas** y **Listas**, **Avisos** (Temporizadores y Recordatorios), búsqueda web nativa, acabado bilingüe y accesible, y endurecimiento de errores, reconexión, seguridad y observabilidad. El cierre del ticket 04 incorpora **Silero VAD real** (modelo ONNX incluido localmente) en un **Web Worker** con **ONNX Runtime Web** sobre PCM 16 kHz de **AudioWorklet**, y E2E de **Manos libres** e **Interrupción** con un WAV de voz real y silencios. El cierre del ticket 06 añade el E2E Playwright de **Conversaciones**: abrir una anterior, cambiar entre **Conversaciones** y retomarla con un **Turno** nuevo por voz.
+- **Tickets 01–15 completados y modo demo pública listo:** fundación ejecutable, **Turno** de voz en **Pulsar para hablar**, **Manos libres** con VAD e **Interrupción**, conversaciones con resumen rodante, **Herramientas** base, **Memoria** con pgvector, **Panel de memoria**, **Notas** y **Listas**, **Avisos** (Temporizadores y Recordatorios), búsqueda web, acabado bilingüe y accesible, y endurecimiento de errores, reconexión, seguridad y observabilidad. El cierre del ticket 04 incorpora **Silero VAD real** (modelo ONNX incluido localmente) en un **Web Worker** con **ONNX Runtime Web** sobre PCM 16 kHz de **AudioWorklet**, y E2E de **Manos libres** e **Interrupción** con un WAV de voz real y silencios. El cierre del ticket 06 añade el E2E Playwright de **Conversaciones**: abrir una anterior, cambiar entre **Conversaciones** y retomarla con un **Turno** nuevo por voz. Además, la demo pública queda preparada para usar una **clave del servidor de OpenCode Console (créditos)** con búsqueda web por su API HTTP: el visitante no aporta **Clave**; BYOK sigue disponible para autoalojamiento sin clave de servidor (ADR 0006).
 - **Ticket 15 (portafolio):** documentación, guion y vídeo reproducible, `.env.example` verificado, licencia, descripción para CV/LinkedIn y checklist final completados; la activación pública y la verificación manual en la URL pública siguen **pendientes de credenciales del propietario** (ver [`docs/deploy.md`](docs/deploy.md) y el ticket [`.scratch/asistente-voz/issues/15-video-readme-cierre-portafolio.md`](.scratch/asistente-voz/issues/15-video-readme-cierre-portafolio.md)).
-- **Límites conocidos y transparentes:** el despliegue público sigue pendiente de activación por las credenciales del propietario. Todo lo demás, incluidos los E2E de **Conversaciones** (abrir, cambiar y retomar), **Manos libres** con Silero VAD/ONNX Runtime Web e **Interrupción**, está implementado y probado.
+- **Límites conocidos y transparentes:** el despliegue público sigue pendiente de activación por el propietario (Cloud Server y dominio pagos en DonWeb, más saldo y clave de servicio de OpenCode Console). Todo lo demás, incluidos los E2E de **Conversaciones** (abrir, cambiar y retomar), **Manos libres** con Silero VAD/ONNX Runtime Web e **Interrupción**, está implementado y probado.
 
 ## Funcionalidades
 
 - **Voz real y bilingüe:** captura de micrófono en el navegador con **AudioWorklet** a PCM mono 16 kHz y **Silero VAD** (ONNX Runtime Web) en un **Web Worker**, STT → modelo → TTS por frases en streaming detrás de adaptadores compatibles con la API de OpenAI; **Pulsar para hablar** (botón o barra espaciadora), **Manos libres** con **Silencio de cierre** configurable, **Interrupción**, **Transcripción** en vivo, estados En espera / Escuchando / Pensando / Hablando y reproducción fluida con Web Audio.
 - **Conversaciones:** historial por **Perfil**, retomar o crear una nueva, título automático, contexto reciente y resumen rodante en conversaciones largas, persistencia de **Turnos** (incluidos interrumpidos y fallidos).
-- **Proveedor y Clave (BYOK):** onboarding en español e inglés con OpenAI o cualquier **Proveedor** compatible, validación previa, modelos y voces configurables, persistencia de la **Clave** solo en la pestaña o en el navegador, y alternativa de autoalojamiento con `OPENAI_API_KEY` en el servidor. La **Clave** nunca se persiste en base de datos, ficheros ni logs y se redacta en errores y trazas.
-- **Herramientas:** `hora_fecha`, `clima` (Open-Meteo), `abrir_web` (**Acción de navegador** con validación `http`/`https`), `temporizador`, `recordatorio`, `notas`, `listas`, `recuerdo` y `buscar_web` (búsqueda web nativa del **Proveedor** con fuentes citadas). Bucle de tool calling acotado a 5 iteraciones con argumentos validados con Pydantic y errores estructurados que no rompen el **Turno**.
+- **Proveedor y Clave (demo con clave del servidor o BYOK):** por defecto el backend puede funcionar con una **Clave del servidor** (`OPENAI_API_KEY` en `.env.production` o entorno) para que el visitante entre a la URL y pruebe sin configurar nada; la guía de despliegue usa **OpenCode Console (créditos)** como proveedor compatible con OpenAI. Si no hay clave de servidor, la app muestra el onboarding BYOK en español e inglés con OpenAI o cualquier **Proveedor** compatible, validación previa, modelos y voces configurables y persistencia de la **Clave** solo en la pestaña o en el navegador. La **Clave** nunca se persiste en base de datos, ficheros ni logs y se redacta en errores y trazas.
+- **Herramientas:** `hora_fecha`, `clima` (Open-Meteo), `abrir_web` (**Acción de navegador** con validación `http`/`https`), `temporizador`, `recordatorio`, `notas`, `listas`, `recuerdo` y `buscar_web` (búsqueda web del **Proveedor** con fuentes citadas: nativa de OpenAI o API HTTP de OpenCode Console en modo servidor). Bucle de tool calling acotado a 5 iteraciones con argumentos validados con Pydantic y errores estructurados que no rompen el **Turno**.
 - **Memoria:** extracción automática de **Recuerdos** tras cada **Turno** con salida estructurada, fusión/deduplicación por embeddings en pgvector, recuperación top-k más críticos, **Recuerdos** explícitos («recuerda que…» / «olvida que…»), **Notas**, **Listas** y **Avisos**.
 - **Panel de memoria:** pestañas de **Recuerdos**, **Conversaciones** (con **Turnos**, estados, **Herramientas** y fuentes), **Notas**, **Listas** y **Avisos**; editar, borrar, crear/cancelar, copiar y restaurar el identificador de **Perfil**, exportar toda la **Memoria** en JSON y borrarla por completo con confirmación.
 - **Avisos:** **Temporizadores** y **Recordatorios** persistidos, planificador de un solo proceso con reclamación atómica (`FOR UPDATE SKIP LOCKED`), entrega única vía `aviso.due` con audio TTS o tono de respaldo, toast accesible y entrega de pendientes al reconectar.
-- **Búsqueda web nativa:** `buscar_web` se ofrece solo si la capacidad `busqueda_web_nativa` está activa; con OpenAI usa la Responses API y la **Clave** del **Usuario**, muestra las fuentes citadas y las conserva en el **Turno**.
+- **Búsqueda web:** `buscar_web` se ofrece solo si la capacidad `busqueda_web_nativa` está activa; con OpenAI usa la Responses API y la **Clave** del **Usuario**, y en el modo servidor con `WEB_SEARCH_PROVIDER=opencode` usa la API HTTP de OpenCode Console (`$0,01/búsqueda`) con la **Clave** del servidor. En ambos casos muestra las fuentes citadas y las conserva en el **Turno**; los errores de búsqueda vuelven al modelo como error estructurado sin romper el **Turno**.
 - **Bilingüe y accesible:** interfaz y conversación en español e inglés con idioma de conversación independiente del de la interfaz, catálogos completos, `Intl`, navegación por teclado, `aria-live`, contraste AA, `prefers-reduced-motion`, diseño responsive y auditoría automática con axe.
 - **Endurecimiento y observabilidad:** errores del **Proveedor** estables y traducidos, reconexión automática del WebSocket con espera exponencial y reanudación, límites de tasa por IP configurables, cabeceras de seguridad/CORS/`Origin`, validación estricta, logs JSON con `request_id` sin secretos ni texto completo, y `/api/health` + `/api/ready` con comprobación real de base de datos.
-- **Operación:** Docker Compose para local (PostgreSQL + pgvector, backend con migraciones Alembic y frontend Nginx con proxy `/api` y `/ws`), CI en GitHub Actions con lint, tipos, pruebas unitarias/integración, E2E, build y build de imágenes, y CD preparado para Vercel + Render + Neon.
+- **Operación:** Docker Compose para local y para producción en un Cloud Server de DonWeb (PostgreSQL + pgvector, backend con migraciones Alembic, frontend Nginx con proxy `/api` y `/ws`, y Caddy con HTTPS automático), CI en GitHub Actions con lint, tipos, pruebas unitarias/integración, E2E, build y build de imágenes, y CD preparado por SSH hacia DonWeb.
 
 ## Stack
 
@@ -38,7 +38,7 @@
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Zustand, TanStack Query, i18next |
 | Voz y audio | AudioWorklet (PCM 16 kHz) + Silero VAD (ONNX Runtime Web en Web Worker) + Web Audio API, reproducción en cola |
 | Pruebas | pytest + httpx/Starlette (backend), Vitest + Testing Library (frontend), Playwright + axe (E2E) |
-| Operación | Docker multi-stage, Docker Compose, GitHub Actions, Vercel + Render + Neon (blueprint listo) |
+| Operación | Docker multi-stage, Docker Compose, GitHub Actions, Cloud Server DonWeb + Caddy (listo para activar) |
 | Calidad | Ruff, mypy (estricto), ESLint, TypeScript estricto, pruebas de documentación |
 
 ## Arquitectura
@@ -52,8 +52,7 @@
                                 │ HTTPS /api/*   +   WSS /ws/conversation
                                 ▼
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ Nginx (Docker local) / Vercel (frontend estático)                            │
-│   proxy /api y /ws → backend FastAPI                                         │
+│ Caddy (HTTPS automático) → Nginx frontend · proxy /api y /ws → backend       │
 └───────────────────────────────┬──────────────────────────────────────────────┘
                                 │
                                 ▼
@@ -67,10 +66,10 @@
                 │                                   │
                 ▼                                   ▼
    PostgreSQL 17 + pgvector              Proveedor compatible con OpenAI
-   (Neon en producción)                  (OpenAI por defecto u otro)
+   (contenedor en DonWeb)                (OpenCode Console en la demo pública)
    Perfiles, Conversaciones, Turnos,      Chat · STT · TTS · embeddings
-   Recuerdos, Notas, Listas, Avisos       + búsqueda web nativa (OpenAI)
-                                          ▲ Clave del Usuario (BYOK), solo en memoria
+   Recuerdos, Notas, Listas, Avisos       + búsqueda web (OpenCode Console / OpenAI)
+                                          ▲ Clave del servidor (demo) o BYOK, solo en memoria
                 │
                 └──► Open-Meteo (Herramienta clima; URL configurables para pruebas)
 ```
@@ -92,7 +91,7 @@ docker compose up --build
 - Backend: <http://localhost:8000/api/health> y <http://localhost:8000/api/ready>
 - Documentación interactiva de la API: <http://localhost:8000/docs>
 
-`docker compose up` levanta PostgreSQL con pgvector (con volumen y healthcheck), espera a que la base esté sana, aplica las migraciones de Alembic al arrancar el backend y sirve el frontend con Nginx, que hace proxy de `/api` y `/ws` al backend. La primera vez descarga las imágenes base y las construye. Para un arranque limpio no hace falta ninguna **Clave**: al abrir la app se muestra el onboarding BYOK y puedes introducir la tuya; si prefieres autoalojamiento, define `OPENAI_API_KEY` en `.env` y la interfaz usará la **Clave** del servidor.
+`docker compose up` levanta PostgreSQL con pgvector (con volumen y healthcheck), espera a que la base esté sana, aplica las migraciones de Alembic al arrancar el backend y sirve el frontend con Nginx, que hace proxy de `/api` y `/ws` al backend. La primera vez descarga las imágenes base y las construye. Para un arranque limpio no hace falta ninguna **Clave**: al abrir la app se muestra el onboarding BYOK y puedes introducir la tuya. Si quieres el modo demo con **Clave del servidor** (el visitante no introduce ninguna), define `OPENAI_API_KEY` en `.env` (por ejemplo con una clave `oc_sk_...` de OpenCode Console) junto con `OPENAI_BASE_URL`, los modelos/voces y `WEB_SEARCH_PROVIDER=opencode`; la interfaz usará esa **Clave** del servidor.
 
 ### Variables de entorno
 
@@ -107,10 +106,12 @@ Todas las variables del backend están validadas al arrancar (`app/config.py`) y
 | `FRONTEND_PORT` | `8080` | Puerto del host para la app |
 | `CORS_ORIGINS` | `http://localhost:8080` | Orígenes permitidos, separados por comas y con esquema `http(s)://` |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` o `CRITICAL`; se valida al arrancar |
-| `OPENAI_API_KEY` | vacío | Opcional, solo autoalojamiento: si se define, la app usa la Clave del servidor y no la pide en la interfaz |
-| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | URL base del Proveedor por defecto |
-| `DEFAULT_CHAT_MODEL`, `DEFAULT_STT_MODEL`, `DEFAULT_TTS_MODEL`, `DEFAULT_EMBEDDINGS_MODEL` | `gpt-4o-mini`, `gpt-4o-mini-transcribe`, `gpt-4o-mini-tts`, `text-embedding-3-small` | Modelos por defecto que se proponen en onboarding |
-| `DEFAULT_TTS_VOICE_ES`, `DEFAULT_TTS_VOICE_EN` | `nova`, `alloy` | Voces por defecto para español e inglés |
+| `OPENAI_API_KEY` | vacío | Modo demo pública: si se define (p. ej. clave `oc_sk_...` de OpenCode Console en `.env.production` del servidor DonWeb), la app usa la Clave del servidor y el visitante no introduce ninguna. Si está vacío, se activa el onboarding BYOK |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | URL base del Proveedor por defecto; en la demo con OpenCode Console: `https://opencode.ai/inference/openai/v1` |
+| `DEFAULT_CHAT_MODEL`, `DEFAULT_STT_MODEL`, `DEFAULT_TTS_MODEL`, `DEFAULT_EMBEDDINGS_MODEL` | `gpt-4o-mini`, `gpt-4o-mini-transcribe`, `gpt-4o-mini-tts`, `text-embedding-3-small` | Modelos por defecto en modo servidor y propuestos en onboarding; para OpenCode Console: `deepseek-v4.1-flash`, `whisper-large-v3-turbo`, `kokoro-82m`, `text-embedding-3-small` |
+| `DEFAULT_TTS_VOICE_ES`, `DEFAULT_TTS_VOICE_EN` | `nova`, `alloy` | Voces por defecto para español e inglés; con Kokoro en OpenCode Console: `ef_dora`, `af_heart` |
+| `WEB_SEARCH_PROVIDER` | `openai` | Búsqueda web del modo servidor: `openai` (Responses nativa), `opencode` (API HTTP de OpenCode Console) o `none` |
+| `OPENCODE_WEB_SEARCH_URL` | `https://opencode.ai/console/api/websearch` | URL de la API HTTP de búsqueda web de OpenCode Console |
 | `PROVIDER_TIMEOUT_SECONDS` | `20` | Tiempo máximo de espera de la validación del Proveedor (1–120) |
 | `OPEN_METEO_GEOCODING_URL` | `https://geocoding-api.open-meteo.com/v1/search` | Geocodificación de Open-Meteo para la Herramienta `clima` (configurable para pruebas) |
 | `OPEN_METEO_FORECAST_URL` | `https://api.open-meteo.com/v1/forecast` | Previsión actual de Open-Meteo para la Herramienta `clima` (configurable para pruebas) |
@@ -125,16 +126,18 @@ Todas las variables del backend están validadas al arrancar (`app/config.py`) y
 | `VITE_API_URL` | vacío (URL relativa por proxy) | URL pública de la API para el build de producción del frontend |
 | `VITE_WS_URL` | vacío (mismo origen) | URL pública del WebSocket (`wss://…`) para el build de producción |
 
-## Proveedor y Clave (BYOK)
+## Proveedor y Clave (demo con clave del servidor o BYOK)
 
-Vox no incluye ninguna Clave. Al abrir la app por primera vez, un asistente de configuración pide:
+La demo pública usa el **modo servidor**: el propietario configura una **Clave** en el entorno del servidor DonWeb (`OPENAI_API_KEY`, en la guía una clave de servicio de OpenCode Console con créditos) y el visitante solo abre la URL, da permiso al micrófono y habla; no necesita ninguna **Clave**. En ese modo **Ajustes** muestra el proveedor y las capacidades en solo lectura, y `POST /api/provider/validate` queda bloqueado para evitar validar otros proveedores desde un servidor público.
+
+Si no hay `OPENAI_API_KEY` en el servidor (autoalojamiento o desarrollo local), Vox funciona en **BYOK**: no incluye ninguna **Clave** y, al abrir la app por primera vez, un asistente de configuración pide:
 
 - **Proveedor**: OpenAI (por defecto) o uno compatible con OpenAI (URL base propia) con capacidades declaradas opcionales (STT, TTS, embeddings).
 - **Clave**: se valida contra el Proveedor con una llamada mínima antes de continuar y se muestra un error traducido si falla (clave inválida, sin saldo, límite de velocidad, tiempo agotado, Proveedor no disponible, petición inválida).
 - **Modelos y voces** por idioma, con valores por defecto razonables, y ajuste de búsqueda web nativa para OpenAI.
 - **Persistencia**: guardar la Clave solo en esta pestaña (`sessionStorage`) o en este navegador (`localStorage`).
 
-La Clave nunca se escribe en la base de datos ni en los logs: viaja por HTTPS en cada petición y el backend la usa solo en memoria. Desde **Ajustes** se puede cambiar el Proveedor, los modelos o la Clave, o eliminarla del dispositivo. Si el servidor define `OPENAI_API_KEY`, la interfaz no pide Clave y usa la del servidor.
+La Clave nunca se escribe en la base de datos ni en los logs: viaja por HTTPS en cada petición y el backend la usa solo en memoria. En modo BYOK, desde **Ajustes** se puede cambiar el Proveedor, los modelos o la Clave, o eliminarla del dispositivo. Si el servidor define `OPENAI_API_KEY`, la interfaz no pide Clave y usa la del servidor (y las peticiones del modo servidor llevan la cabecera `x-opencode-session` estable para OpenCode Console). La decisión de usar OpenCode Console (créditos, pago por uso) en lugar de BYOK para la demo pública está en el [ADR 0006](docs/adr/0006-demo-publica-clave-servidor-opencode.md).
 
 ## Voz y conversación
 
@@ -155,15 +158,15 @@ Vox ejecuta un bucle de tool calling acotado (hasta 5 iteraciones) en el backend
 - `listas`: crear, borrar y listar **Listas** (nombre único por **Perfil** sin distinguir mayúsculas) y añadir, quitar, marcar/desmarcar y listar elementos.
 - `temporizador`: crear (duración en segundos y etiqueta opcional), listar y cancelar **Temporizadores**.
 - `recordatorio`: crear (texto y fecha/hora absoluta ISO 8601 en la zona del **Usuario** o duración relativa), listar y cancelar **Recordatorios**; rechaza fechas pasadas con un error explicable.
-- `buscar_web`: solo se registra y se ofrece al modelo si la capacidad `busqueda_web_nativa` del **Proveedor** está activa; usa la herramienta nativa de búsqueda web mediante la Responses API y devuelve un resumen con las fuentes citadas.
+- `buscar_web`: solo se registra y se ofrece al modelo si la capacidad `busqueda_web_nativa` del **Proveedor** está activa; en modo OpenAI usa la herramienta nativa de búsqueda web mediante la Responses API y en modo servidor con `WEB_SEARCH_PROVIDER=opencode` usa la API HTTP de OpenCode Console. Devuelve resultados y las fuentes citadas.
 
-## Búsqueda web nativa del Proveedor
+## Búsqueda web del Proveedor
 
-- **Capacidad y ajuste**: `buscar_web` solo se registra y se expone al modelo cuando `busqueda_web_nativa` está activa. Con el preset OpenAI viene activa por defecto y puede activarse o desactivarse desde el formulario de **Proveedor** (onboarding y **Ajustes**), quedando persistida junto al resto de la configuración en la pestaña o el navegador. En proveedores personalizados queda desactivada y no se ofrece al modelo.
-- **Responses API con la Clave del Usuario**: al ejecutarse `buscar_web`, el backend llama a `POST /v1/responses` con el modelo de chat configurado y la herramienta nativa `web_search`, autenticando con la **Clave** del **Usuario** (o la del servidor en autoalojamiento). La petición convive con el resto de **Herramientas** de función del bucle de tool calling del **Turno**.
+- **Capacidad y ajuste**: `buscar_web` solo se registra y se expone al modelo cuando `busqueda_web_nativa` está activa. En modo BYOK con el preset OpenAI viene activa por defecto y puede activarse o desactivarse desde el formulario de **Proveedor** (onboarding y **Ajustes**), quedando persistida junto al resto de la configuración en la pestaña o el navegador; en proveedores personalizados queda desactivada y no se ofrece al modelo. En modo servidor se elige con `WEB_SEARCH_PROVIDER`: `openai` (Responses API nativa), `opencode` (API HTTP `POST {OPENCODE_WEB_SEARCH_URL}` con la **Clave** del servidor, `$0,01/búsqueda`, devuelve hasta 8 resultados con título, URL y extracto que se pasan al modelo para que responda citando las fuentes) o `none` (desactivada). La demo pública usa `opencode`.
+- **Responses API con OpenAI o API HTTP de OpenCode Console**: con `WEB_SEARCH_PROVIDER=openai` (o en BYOK con preset OpenAI) el backend llama a `POST /v1/responses` con el modelo de chat configurado y la herramienta nativa `web_search`, autenticando con la **Clave** del **Usuario** o del servidor. Con `WEB_SEARCH_PROVIDER=opencode` el backend llama a `POST https://opencode.ai/console/api/websearch` con la **Clave** del servidor (`oc_sk_...`), un cuerpo `{"query": ...}` y la cabecera `x-opencode-session`, y pasa hasta 8 resultados (título, URL y extracto acotado a 1.000 caracteres) al modelo para que responda citando las fuentes. La petición convive con el resto de **Herramientas** de función del bucle de tool calling del **Turno**.
 - **Fuentes citadas en la UI**: la respuesta se devuelve al modelo como resultado estructurado (`respuesta` y `fuentes`) y el backend emite el evento `web.sources` con los enlaces citados; además las fuentes se conservan en el campo `herramientas` del **Turno** sin migración ni ruptura de **Turnos** previos. La cabina y el Panel de memoria muestran las fuentes como enlaces accesibles en español e inglés.
-- **Errores sin romper el Turno**: un fallo del **Proveedor** al buscar (`clave_invalida`, `sin_saldo`, `limite_velocidad`, `proveedor_no_disponible`, `tiempo_agotado`, `peticion_invalida`), una respuesta vacía o argumentos inválidos vuelven al modelo como error estructurado de la **Herramienta**; el **Turno** se completa y Vox lo comunica con naturalidad. La **Clave** nunca se persiste ni aparece en logs, eventos o errores.
-- **Proveedor falso**: implementa `/v1/responses` con respuestas guionizables (`responses_replies` con texto y fuentes) y errores inyectables (`responses_mode`) para las pruebas de costura 1 y E2E.
+- **Errores sin romper el Turno**: un fallo del **Proveedor** al buscar (`clave_invalida`, `sin_saldo`, `limite_velocidad`, `proveedor_no_disponible`, `tiempo_agotado`, `peticion_invalida`, también en la API HTTP de OpenCode con `401/402/403/429/5xx`), una respuesta vacía o argumentos inválidos vuelven al modelo como error estructurado de la **Herramienta**; el **Turno** se completa y Vox lo comunica con naturalidad. La **Clave** nunca se persiste ni aparece en logs, eventos o errores.
+- **Proveedor falso**: implementa `/v1/responses` con respuestas guionizables (`responses_replies` con texto y fuentes), `/console/api/websearch` con resultados guionizables y errores inyectables (`responses_mode`, `mode_por_ruta`) para las pruebas de costura 1 y E2E.
 
 ## Bilingüe y accesible
 
@@ -178,7 +181,7 @@ Vox ejecuta un bucle de tool calling acotado (hasta 5 iteraciones) en el backend
 - **Errores del Proveedor estables y traducidos**: todos los fallos del **Proveedor** se mapean a `clave_invalida`, `sin_saldo`, `limite_velocidad` (con `retry_after` indicado en segundos), `tiempo_agotado`, `proveedor_no_disponible` o `peticion_invalida`. La interfaz muestra el mensaje traducido en español e inglés; con `clave_invalida` ofrece un botón directo **Abrir Ajustes**. Un error durante un **Turno** lo persiste como `fallido` (incluso si se corta la conexión a mitad del **Turno**) sin perder **Turnos** ni **Recuerdos** previos, y las respuestas, eventos y errores nunca exponen la **Clave** ni detalles internos del **Proveedor**.
 - **Reconexión automática del WebSocket**: el cliente reconecta con espera exponencial (1 s, 2 s, 4 s, 8 s, hasta 15 s), muestra el estado `Reconectando…` en la cabecera, evita conexiones duplicadas y limpia los temporizadores al desmontar o cambiar de sesión. Al reconectar reenvía `session.init` con el **Perfil**, idioma y **Conversación** activa (incluida la creada en el primer **Turno**), y el backend entrega los **Avisos** pendientes una sola vez según el contrato existente. Los cortes a mitad de **Turno** lo dejan `fallido` en la **Conversación**.
 - **Límite de tasa por IP configurable**: ventana deslizante en memoria por IP para conexiones WebSocket y **Turnos** nuevos (`RATE_LIMIT_WINDOW_SECONDS`, `RATE_LIMIT_WS_CONNECTIONS`, `RATE_LIMIT_TURNS`; `0` desactiva el cupo). Al superar el límite WebSocket se emite un evento `error` con código `limite_velocidad`, `retry_after` y cierre `1008`; al superar el de **Turnos** se emite `turn.failed` con `limite_velocidad` y `retry_after` sin crear el **Turno**. Respeta `X-Forwarded-For` detrás de proxy inverso.
-- **Seguridad**: cabeceras habituales en backend y frontend (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `X-Permitted-Cross-Domain-Policies`, `Strict-Transport-Security`); CORS restringido a los orígenes configurados con métodos y cabeceras permitidas acotados (`GET/POST/PATCH/DELETE/OPTIONS`, `Accept`, `Content-Type`, `X-Vox-Profile`, `X-Request-ID`); comprobación de `Origin` en el WebSocket contra la lista de CORS; validación estricta Pydantic (`extra="forbid"`, tipos y límites) en REST, `session.init`, `utterance`, `cancel`, `ping` y configuración del **Proveedor**; `X-Request-ID` saneado o regenerado.
+- **Seguridad**: cabeceras habituales en backend y frontend (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `X-Permitted-Cross-Domain-Policies`, `Strict-Transport-Security`); CORS restringido a los orígenes configurados con métodos y cabeceras permitidas acotados (`GET/POST/PATCH/DELETE/OPTIONS`, `Accept`, `Content-Type`, `X-Vox-Profile`, `X-Request-ID`); comprobación de `Origin` en el WebSocket contra la lista de CORS; validación estricta Pydantic (`extra="forbid"`, tipos y límites) en REST, `session.init`, `utterance`, `cancel`, `ping` y configuración del **Proveedor**; `X-Request-ID` saneado o regenerado. En modo servidor (`OPENAI_API_KEY` definida) `POST /api/provider/validate` responde `403` para no validar otros proveedores desde un servidor público y los límites de tasa de `docker-compose.prod.yml` se endurecen para la demo.
 - **Logs JSON y secretos**: cada evento de la aplicación es una línea JSON con `request_id`/`connection_id`, `turno_id`, `duration_ms`, herramientas (nombre, `ok` y código de error), estado y códigos de error; los campos sensibles se redactan y no se registran **Clave**, audio ni texto completo de **Conversaciones** (solo metadatos). Una prueba de costura 1 recorre validación, **Turnos** y errores inyectados y comprueba que la **Clave** no aparece en ninguna tabla de base de datos, en los logs capturados ni en respuestas/eventos de error.
 - **Salud y preparación**: `GET /api/health` responde vivo con versión sin tocar la base de datos; `GET /api/ready` ejecuta una comprobación real (`SELECT 1`) y responde `200 {"status": "ready"}` o `503` con el sobre de error `base_de_datos_no_disponible` y cabeceras de seguridad.
 - **Pruebas**: costura 1 para cada error del **Proveedor**, fallo de chat/TTS, corte de WebSocket a mitad de **Turno**, límites de tasa y expiración de ventana, reconexión con **Avisos** pendientes, validación estricta, CORS/Origin/cabeceras, logs sin secretos y health/ready; Vitest para mensajes traducidos, acceso a Ajustes, espera indicada, estado de reconexión, backoff exponencial, reanudación de sesión, deduplicación de avisos y limpieza de temporizadores; y E2E Playwright de caída y recuperación del WebSocket (reconexión visible, **Conversación** reanudada y aviso pendiente entregado) y de error de clave con apertura de Ajustes.
@@ -266,7 +269,7 @@ Para reproducir el vídeo de muestra con el **Proveedor falso** local sin creden
 ## CI/CD
 
 - **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): en cada push y pull request ejecuta cuatro jobs: `backend` (Ruff, `ruff format --check`, mypy estricto, migraciones Alembic y pytest contra PostgreSQL con pgvector), `frontend` (ESLint, `tsc`, Vitest y build de Vite), `e2e` (stack real con **Proveedor falso** + PostgreSQL y Playwright, subiendo el informe si falla) y `docker` (build de las imágenes del backend y del frontend).
-- **CD** ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)): en cada push a `main` y manualmente, cuando la variable `DEPLOY_ENABLED=true` y los secretos del propietario están configurados, dispara el deploy hook de Render (migraciones `alembic upgrade head` al arrancar + smoke test de `/api/ready` con reintentos), despliega el frontend en Vercel con `VITE_API_URL`/`VITE_WS_URL` y ejecuta un smoke test público del frontend, `/api/health` y `/api/ready`. Mientras `DEPLOY_ENABLED` no sea `true`, los jobs se omiten sin fallar. Pasos y secretos en [`docs/deploy.md`](docs/deploy.md).
+- **CD** ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)): en cada push a `main` y manualmente, cuando la variable `DEPLOY_ENABLED=true` y los secretos de DonWeb están configurados, entra por SSH al Cloud Server (`DONWEB_HOST`, `DONWEB_PORT`, `DONWEB_USER`, `DONWEB_SSH_PRIVATE_KEY`), hace `git pull --ff-only` en `/opt/vox`, reconstruye y levanta `docker-compose.prod.yml` (Caddy, frontend, backend con migraciones `alembic upgrade head` al arrancar y PostgreSQL), reinicia `frontend` para refrescar la resolución interna y ejecuta un smoke test público contra `PUBLIC_URL`, `/api/health` y `/api/ready`. Mientras `DEPLOY_ENABLED` no sea `true`, el job se omite sin fallar. Pasos, secretos y guía de DonWeb en [`docs/deploy.md`](docs/deploy.md).
 
 ## Estructura del repositorio
 
@@ -284,17 +287,19 @@ Para reproducir el vídeo de muestra con el **Proveedor falso** local sin creden
 │   ├── nginx.conf           servidor estático + proxy /api y /ws
 │   └── Dockerfile
 ├── docs/
-│   ├── adr/                 decisiones de arquitectura (0001–0005)
+│   ├── adr/                 decisiones de arquitectura (0001–0007)
 │   ├── demo/                guion, portada/arquitectura y vídeo de muestra con subtítulos
 │   ├── agents/              configuración de skills de ingeniería
 │   ├── deploy.md            guía de despliegue público y checklist de activación
 │   └── portafolio.md        descripción corta para CV/LinkedIn
 ├── scripts/demo/            servicios falsos locales para grabar la demo (sin credenciales)
+├── deploy/donweb/           Caddyfile de producción para DonWeb (HTTPS automático)
 ├── .scratch/asistente-voz/  especificación y tickets
-├── .github/workflows/       CI y CD
-├── .env.example             plantilla de variables de entorno
+├── .github/workflows/       CI y CD (deploy por SSH a DonWeb)
+├── .env.example             plantilla de variables de entorno para local
+├── .env.production.example  plantilla de variables para producción en DonWeb
 ├── docker-compose.yml       PostgreSQL + backend + frontend para local
-├── render.yaml              blueprint de Render para el backend
+├── docker-compose.prod.yml  PostgreSQL + backend + frontend + Caddy para DonWeb
 ├── LICENSE                  licencia MIT
 ├── GLOSSARY.md              vocabulario canónico del dominio
 └── AGENTS.md
@@ -302,9 +307,9 @@ Para reproducir el vídeo de muestra con el **Proveedor falso** local sin creden
 
 ## Despliegue público
 
-La instancia pública está pensada para desplegarse en **Vercel** (frontend), **Render** (backend Docker con migraciones al arrancar) y **Neon** (PostgreSQL + pgvector), sin ninguna **Clave** del dueño: cada visitante usa la suya (BYOK). Los artefactos están en el repositorio: [`render.yaml`](render.yaml), [`frontend/vercel.json`](frontend/vercel.json) y [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
+La instancia pública está pensada para desplegarse en un **Cloud Server / Docker Hosting Cloud de DonWeb** (4 vCPU / 4 GB / 20 GB recomendado, Ubuntu/Debian con Docker) con una **Clave del servidor** de **OpenCode Console (créditos)** en `.env.production`: el visitante solo entra a la URL y prueba Vox sin aportar ninguna **Clave** (BYOK sigue disponible si no se define `OPENAI_API_KEY`). Todo el stack corre en ese host con [`docker-compose.prod.yml`](docker-compose.prod.yml): PostgreSQL 17 + pgvector, backend FastAPI (migraciones al arrancar), frontend Nginx y **Caddy** con HTTPS automático de Let's Encrypt; solo se publican los puertos 80/443 y el frontend, el backend y la base de datos quedan en la red interna. El compose ya fija la URL base compatible con OpenAI de OpenCode (`https://opencode.ai/inference/openai/v1`), los modelos económicos (`deepseek-v4.1-flash`, `whisper-large-v3-turbo`, `kokoro-82m`, `text-embedding-3-small`), las voces Kokoro es/en, `WEB_SEARCH_PROVIDER=opencode` y límites de tasa para la demo. Los artefactos están en el repositorio: [`docker-compose.prod.yml`](docker-compose.prod.yml), [`deploy/donweb/Caddyfile`](deploy/donweb/Caddyfile), [`.env.production.example`](.env.production.example), [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) y la guía completa en [`docs/deploy.md`](docs/deploy.md) (decisión en [ADR 0007](docs/adr/0007-despliegue-donweb-docker.md)).
 
-**Estado actual (2026-12-20):** la activación sigue **pendiente de las cuentas y credenciales del propietario** (Vercel, Render y Neon). No hay URL pública configurada ni verificada todavía; el workflow de deploy permanece desactivado hasta definir `DEPLOY_ENABLED=true` y los secretos/variables descritos en [`docs/deploy.md`](docs/deploy.md), donde también está el checklist de onboarding BYOK, **Turno** de voz real, smoke test y verificación manual. El frontend lee `VITE_API_URL` y `VITE_WS_URL` en tiempo de build (en local se omiten y usa el proxy de Vite/Nginx).
+**Estado actual (2026-12-20):** la activación sigue **pendiente de los servicios pagados y las credenciales del propietario** (Cloud Server y dominio en DonWeb, más saldo y clave de servicio de OpenCode Console con créditos). No hay URL pública configurada ni verificada todavía; el workflow de deploy permanece desactivado hasta definir `DEPLOY_ENABLED=true`, `PUBLIC_URL` y los secretos `DONWEB_*` descritos en [`docs/deploy.md`](docs/deploy.md), donde también está el checklist de contratación, DNS, firewall, `.env.production`, apertura de la URL sin clave, **Turno** de voz real, smoke test y verificación manual. En producción todo es mismo origen (`https://<dominio>`): el frontend se compila sin `VITE_API_URL`/`VITE_WS_URL` y usa rutas relativas; en local se mantiene el proxy de Vite/Nginx.
 
 ## Documentación
 
@@ -312,7 +317,7 @@ La instancia pública está pensada para desplegarse en **Vercel** (frontend), *
 - [Descripción corta para CV/LinkedIn](docs/portafolio.md)
 - [Guion, storyboard y subtítulos del vídeo de muestra](docs/demo/guion.md)
 - [Glosario del dominio](GLOSSARY.md)
-- ADRs: [pipeline de voz](docs/adr/0001-pipeline-de-voz-en-backend.md) · [BYOK sin demo](docs/adr/0002-sin-modo-demo-byok.md) · [despliegue público](docs/adr/0003-despliegue-publico-gestionado.md) · [FastAPI + React](docs/adr/0004-fastapi-react.md) · [Perfil anónimo](docs/adr/0005-perfil-anonimo-por-navegador.md)
+- ADRs: [pipeline de voz](docs/adr/0001-pipeline-de-voz-en-backend.md) · [BYOK sin demo](docs/adr/0002-sin-modo-demo-byok.md) · [despliegue público](docs/adr/0003-despliegue-publico-gestionado.md) · [FastAPI + React](docs/adr/0004-fastapi-react.md) · [Perfil anónimo](docs/adr/0005-perfil-anonimo-por-navegador.md) · [demo pública con clave del servidor en OpenCode Console](docs/adr/0006-demo-publica-clave-servidor-opencode.md) · [despliegue en DonWeb con Docker Compose y Caddy](docs/adr/0007-despliegue-donweb-docker.md)
 - [Especificación del sistema](.scratch/asistente-voz/spec.md)
 - [Tickets](.scratch/asistente-voz/issues/)
 

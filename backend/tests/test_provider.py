@@ -236,7 +236,72 @@ async def test_provider_defaults_report_server_key_without_exposing_it(
 
     assert response.status_code == 200
     assert response.json()["clave_origen"] == "servidor"
+    assert response.json()["usar_busqueda_web_nativa"] is True
     assert server_key not in response.text
+
+
+async def test_provider_defaults_disable_web_search_when_server_search_is_none(
+    fake_provider: FakeProvider,
+) -> None:
+    async with app_client(
+        UNREACHABLE_DATABASE_URL,
+        openai_base_url=fake_provider.base_url,
+        openai_api_key="oc_sk-servidor",
+        web_search_provider="none",
+    ) as client:
+        response = await client.get("/api/provider/defaults")
+
+    assert response.status_code == 200
+    assert response.json()["clave_origen"] == "servidor"
+    assert response.json()["usar_busqueda_web_nativa"] is False
+
+
+async def test_provider_defaults_expose_opencode_search_and_models_without_the_key(
+    fake_provider: FakeProvider,
+) -> None:
+    server_key = "oc_sk-servidor-secreta-999"
+    async with app_client(
+        UNREACHABLE_DATABASE_URL,
+        openai_base_url=fake_provider.base_url,
+        openai_api_key=server_key,
+        default_chat_model="deepseek-v4.1-flash",
+        default_stt_model="whisper-large-v3-turbo",
+        default_tts_model="kokoro-82m",
+        default_embeddings_model="text-embedding-3-small",
+        default_tts_voice_es="ef_dora",
+        default_tts_voice_en="af_heart",
+        web_search_provider="opencode",
+        opencode_web_search_url=fake_provider.web_search_url,
+    ) as client:
+        response = await client.get("/api/provider/defaults")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["clave_origen"] == "servidor"
+    assert data["usar_busqueda_web_nativa"] is True
+    assert data["modelos"] == {
+        "chat": "deepseek-v4.1-flash",
+        "stt": "whisper-large-v3-turbo",
+        "tts": "kokoro-82m",
+        "embeddings": "text-embedding-3-small",
+    }
+    assert data["voces"] == {"es": "ef_dora", "en": "af_heart"}
+    assert server_key not in response.text
+
+
+async def test_validate_is_rejected_when_the_server_has_its_own_key(
+    fake_provider: FakeProvider,
+) -> None:
+    async with app_client(
+        UNREACHABLE_DATABASE_URL,
+        openai_base_url=fake_provider.base_url,
+        openai_api_key="oc_sk-servidor",
+    ) as client:
+        response = await client.post("/api/provider/validate", json=config_payload())
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "peticion_invalida"
+    assert fake_provider.requests == []
 
 
 async def test_default_openai_base_url_is_used_when_the_server_does_not_override_it(

@@ -1,5 +1,7 @@
 # Despliegue público en servicios gestionados
 
+> **Nota (2026-12-20):** esta decisión fue reemplazada por el [ADR 0007](0007-despliegue-donweb-docker.md): el despliegue público pasa a un Cloud Server de DonWeb con Docker Compose y Caddy. Este ADR se conserva como decisión histórica.
+
 **Vox** debe estar hosteado en internet para que cualquier reclutador pueda probarlo por su cuenta con su propia **Clave**. Decidimos desplegarlo en servicios gestionados: frontend estático en Vercel, backend en contenedor Docker en Render y PostgreSQL gestionado en Neon, con despliegue continuo desde GitHub Actions. El mismo `docker-compose.yml` sirve para desarrollo y pruebas locales.
 
 ## Considered Options
