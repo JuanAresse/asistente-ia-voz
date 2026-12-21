@@ -302,6 +302,147 @@ def test_fallo_del_proveedor_se_registra_como_error_del_caso(tmp_path: Path) -> 
     assert "sk-evals-ficticia" not in texto
 
 
+def test_arnes_usa_stub_local_de_open_meteo_y_verifica_herramientas_ofrecidas(
+    tmp_path: Path,
+) -> None:
+    caso_ok: dict[str, Any] = {
+        "id": "clima-stub-ok",
+        "categoria": "una_herramienta",
+        "idioma": "es",
+        "enunciado": "¿Qué tiempo hace en Madrid?",
+        "esperado": {
+            "herramientas": [
+                {
+                    "nombre": "clima",
+                    "argumentos": {"ciudad": "Madrid"},
+                    "resultado": {"ok": True},
+                }
+            ],
+            "sin_herramientas": False,
+            "estado_turno": "completado",
+            "pasos_min": 2,
+            "pasos_max": 2,
+            "texto_no_vacio": True,
+            "efectos": [
+                {
+                    "tipo": "herramientas_ofrecidas_incluye",
+                    "herramientas": ["clima", "buscar_web"],
+                }
+            ],
+        },
+        "guion_fake": {
+            "chat_replies": [
+                {
+                    "texto": "",
+                    "tool_calls": [
+                        {
+                            "id": "call_clima_stub",
+                            "name": "clima",
+                            "arguments": {"ciudad": "Madrid"},
+                        }
+                    ],
+                },
+                {"texto": "En Madrid hace 14,5 grados."},
+            ]
+        },
+    }
+    caso_error: dict[str, Any] = {
+        "id": "clima-stub-no-encontrada",
+        "categoria": "error_estructurado",
+        "idioma": "es",
+        "enunciado": "¿Qué tiempo hace en Ciudad Inexistente?",
+        "esperado": {
+            "herramientas": [
+                {
+                    "nombre": "clima",
+                    "argumentos": {"ciudad": "Ciudad Inexistente"},
+                    "resultado": {"ok": False, "error": "ciudad_no_encontrada"},
+                }
+            ],
+            "sin_herramientas": False,
+            "estado_turno": "completado",
+            "pasos_min": 2,
+            "pasos_max": 2,
+            "texto_no_vacio": True,
+        },
+        "guion_fake": {
+            "chat_replies": [
+                {
+                    "texto": "",
+                    "tool_calls": [
+                        {
+                            "id": "call_clima_error",
+                            "name": "clima",
+                            "arguments": {"ciudad": "Ciudad Inexistente"},
+                        }
+                    ],
+                },
+                {"texto": "No he encontrado esa ciudad."},
+            ]
+        },
+    }
+    ruta_banco = _escribir_banco(tmp_path, [caso_ok, caso_error], nombre="clima.json")
+    salida = tmp_path / "clima.json.resultado"
+    codigo = main(["run", "--banco", str(ruta_banco), "--salida", str(salida)])
+    assert codigo == 0
+    datos: dict[str, Any] = json.loads(salida.read_text(encoding="utf-8"))
+    assert datos["resumen"]["n"] == 2
+    assert datos["resumen"]["aciertos"] == 2
+
+
+def test_arnes_verifica_herramientas_ofrecidas_en_buscar_web_desactivada(
+    tmp_path: Path,
+) -> None:
+    caso: dict[str, Any] = {
+        "id": "buscar-web-desactivada-1",
+        "categoria": "buscar_web_desactivada",
+        "idioma": "es",
+        "enunciado": "Busca noticias de hoy",
+        "esperado": {
+            "herramientas": [
+                {
+                    "nombre": "buscar_web",
+                    "argumentos": {"consulta": "noticias de hoy"},
+                    "resultado": {"ok": False, "error": "herramienta_desconocida"},
+                }
+            ],
+            "sin_herramientas": False,
+            "estado_turno": "completado",
+            "pasos_min": 2,
+            "pasos_max": 2,
+            "texto_no_vacio": True,
+            "efectos": [
+                {
+                    "tipo": "herramientas_ofrecidas_no_incluye",
+                    "herramientas": ["buscar_web"],
+                }
+            ],
+        },
+        "guion_fake": {
+            "proveedor": {"usar_busqueda_web_nativa": False},
+            "chat_replies": [
+                {
+                    "texto": "",
+                    "tool_calls": [
+                        {
+                            "id": "call_buscar_desactivada",
+                            "name": "buscar_web",
+                            "arguments": {"consulta": "noticias de hoy"},
+                        }
+                    ],
+                },
+                {"texto": "No puedo buscar en la web ahora mismo."},
+            ],
+        },
+    }
+    ruta_banco = _escribir_banco(tmp_path, [caso], nombre="buscar_desactivada.json")
+    salida = tmp_path / "buscar_desactivada.resultado"
+    codigo = main(["run", "--banco", str(ruta_banco), "--salida", str(salida)])
+    assert codigo == 0
+    datos: dict[str, Any] = json.loads(salida.read_text(encoding="utf-8"))
+    assert datos["resumen"]["aciertos"] == 1
+
+
 def test_guardar_resultado_por_defecto_usa_nombre_estable(tmp_path: Path) -> None:
     resultado: dict[str, Any] = {
         "schema_version": 1,

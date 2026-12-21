@@ -34,6 +34,7 @@ from app.main import create_app
 from evals.esquema import nombres_herramientas_esperadas
 from evals.grader import HerramientaObservada, ObservacionTurno, evaluar_caso
 from evals.resultados import MODELOS_FAKE, construir_resultado
+from tests.fake_open_meteo import FakeOpenMeteo
 from tests.fake_provider import ChatReply, FakeProvider, ResponsesReply, UsoFake
 
 CLAVE_FICTICIA = "sk-evals-ficticia"
@@ -346,6 +347,28 @@ def _peticiones_chat_stream(fake: FakeProvider, desde: int) -> list[dict[str, An
     return peticiones
 
 
+def _herramientas_ofrecidas(peticiones_chat: Sequence[Mapping[str, Any]]) -> list[str] | None:
+    """Nombres de las Herramientas ofrecidas al Proveedor en la primera petición con `tools`."""
+    for peticion in peticiones_chat:
+        cuerpo = peticion.get("json")
+        if not isinstance(cuerpo, Mapping):
+            continue
+        tools = cuerpo.get("tools")
+        if not isinstance(tools, list):
+            continue
+        nombres: list[str] = []
+        for tool in tools:
+            if not isinstance(tool, Mapping):
+                continue
+            funcion = tool.get("function")
+            if isinstance(funcion, Mapping):
+                nombre = funcion.get("name")
+                if isinstance(nombre, str):
+                    nombres.append(nombre)
+        return nombres
+    return None
+
+
 def _parsear_argumentos(brutos: object) -> dict[str, Any] | None:
     if isinstance(brutos, str):
         if not brutos.strip():
@@ -622,6 +645,12 @@ def _ejecutar_caso(
 
     peticiones_chat = _peticiones_chat_stream(fake, indice_peticiones)
     observadas = _herramientas_observadas(eventos, metrics_linea, peticiones_chat)
+    ofrecidas = _herramientas_ofrecidas(peticiones_chat)
+    logs_turno = [
+        dict(registro)
+        for registro in list(eventos_log)
+        if turno_id is not None and registro.get("turno_id") == turno_id
+    ]
     resumen_metrics = _resumen_turn_metrics(metrics_linea)
 
     latencia: float = round((fin - inicio) * 1000, 2)
@@ -649,6 +678,8 @@ def _ejecutar_caso(
             texto_final=texto_final,
             herramientas=observadas,
             consultar_api=consultar_api,
+            herramientas_ofrecidas=ofrecidas,
+            logs=logs_turno,
         )
         errores = evaluar_caso(caso, observacion)
         estado_caso = "ok"
@@ -704,6 +735,7 @@ def ejecutar_banco(
     url_base_datos = database_url or os.environ.get("DATABASE_URL") or DATABASE_URL_POR_DEFECTO
 
     fake = FakeProvider()
+    open_meteo = FakeOpenMeteo()
     resultados_casos: list[dict[str, Any]] = []
     try:
         settings = Settings(
@@ -711,6 +743,8 @@ def ejecutar_banco(
             openai_base_url=fake.base_url,
             openai_api_key=None,
             provider_timeout_seconds=timeout_proveedor,
+            open_meteo_geocoding_url=open_meteo.geocoding_url,
+            open_meteo_forecast_url=open_meteo.forecast_url,
             rate_limit_ws_connections=0,
             rate_limit_turns=0,
             log_level="INFO",
@@ -730,6 +764,7 @@ def ejecutar_banco(
                     )
     finally:
         fake.close()
+        open_meteo.close()
 
     momento = (ahora or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
     return construir_resultado(

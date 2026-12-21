@@ -196,6 +196,48 @@ def test_validador_rechaza_categorias_en_manifiesto_incorrectas() -> None:
     assert any("categorias" in error for error in errores)
 
 
+def test_validador_acepta_efectos_de_herramientas_ofrecidas_log_y_contiene() -> None:
+    banco = _banco_valido()
+    banco["casos"][0]["esperado"]["efectos"] = [
+        {"tipo": "evento", "evento": "web.sources", "contiene": "https://example.com"},
+        {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/notes",
+            "contiene": "x",
+            "no_contiene": "y",
+        },
+        {"tipo": "herramientas_ofrecidas_no_incluye", "herramientas": ["buscar_web"]},
+        {"tipo": "herramientas_ofrecidas_incluye", "herramientas": ["hora_fecha"]},
+        {"tipo": "log", "evento": "tool_limit_reached", "iguales": {"max_iterations": 5}},
+    ]
+    banco["manifiesto"] = manifiesto_de(banco)
+    assert _errores(banco) == []
+
+
+def test_validador_rechaza_efectos_nuevos_invalidos() -> None:
+    banco = _banco_valido()
+    banco["casos"][0]["esperado"]["efectos"] = [
+        {"tipo": "herramientas_ofrecidas_no_incluye", "herramientas": []},
+        {"tipo": "herramientas_ofrecidas_incluye", "herramientas": ["no_existe"]},
+        {"tipo": "log", "evento": ""},
+        {"tipo": "evento", "evento": "web.sources", "contiene": "   "},
+        {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/notes",
+            "no_contiene": "",
+        },
+    ]
+    banco["manifiesto"] = manifiesto_de(banco)
+    errores = _errores(banco)
+    assert any("necesita 'herramientas'" in error for error in errores)
+    assert any("no_existe" in error for error in errores)
+    assert any("efecto log sin 'evento'" in error for error in errores)
+    assert any("contiene" in error for error in errores)
+    assert any("no_contiene" in error for error in errores)
+
+
 def test_validador_rechaza_hash_manipulado() -> None:
     banco = _banco_valido()
     banco["manifiesto"] = manifiesto_de(banco)

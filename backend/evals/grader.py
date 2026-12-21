@@ -8,6 +8,7 @@ observables (eventos WebSocket o respuestas de la API REST del Perfil).
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -61,6 +62,8 @@ class ObservacionTurno:
     texto_final: str | None
     herramientas: Sequence[HerramientaObservada]
     consultar_api: ConsultarApi | None = None
+    herramientas_ofrecidas: Sequence[str] | None = None
+    logs: Sequence[Mapping[str, Any]] = ()
 
 
 def _fragmentos(valor: object) -> list[str]:
@@ -128,8 +131,10 @@ def _evaluar_herramientas(
         ok_esperado = bool(resultado_esperado.get("ok", True))
 
         pistas = herramienta_esperada.get("argumentos")
+        codigo_esperado = resultado_esperado.get("error")
+        validar_esquema = ok_esperado or codigo_esperado != "argumentos_invalidos"
         if observada.argumentos is None:
-            if ok_esperado:
+            if validar_esquema:
                 errores.append(
                     f"Herramienta '{nombre}': no se pudieron leer los argumentos ejecutados"
                 )
@@ -143,7 +148,7 @@ def _evaluar_herramientas(
                             f"Herramienta '{nombre}': argumento '{clave}' esperado "
                             f"{valor!r}, observado {observada.argumentos[clave]!r}"
                         )
-            if ok_esperado:
+            if validar_esquema:
                 modelo = MODELOS_ARGUMENTOS.get(nombre)
                 if modelo is None:
                     errores.append(f"Herramienta '{nombre}': sin modelo de argumentos en el grader")
@@ -215,9 +220,14 @@ def _evaluar_efectos(
             tipo_evento = str(efecto.get("evento", ""))
             iguales_brutos = efecto.get("iguales")
             iguales = iguales_brutos if isinstance(iguales_brutos, Mapping) else {}
+            contiene = _fragmentos(efecto.get("contiene"))
             encontrado = any(
                 evento.get("type") == tipo_evento
                 and all(evento.get(clave) == valor for clave, valor in iguales.items())
+                and all(
+                    fragmento in json.dumps(dict(evento), ensure_ascii=False, default=str)
+                    for fragmento in contiene
+                )
                 for evento in observacion.eventos
             )
             if not encontrado:
@@ -240,6 +250,38 @@ def _evaluar_efectos(
             for fragmento in _fragmentos(efecto.get("contiene")):
                 if fragmento not in cuerpo:
                     errores.append(f"efecto: {metodo} {ruta} no contiene '{fragmento}'")
+            for fragmento in _fragmentos(efecto.get("no_contiene")):
+                if fragmento in cuerpo:
+                    errores.append(f"efecto: {metodo} {ruta} no debería contener '{fragmento}'")
+        elif tipo in {"herramientas_ofrecidas_no_incluye", "herramientas_ofrecidas_incluye"}:
+            nombres = _fragmentos(efecto.get("herramientas"))
+            if observacion.herramientas_ofrecidas is None:
+                errores.append("efecto: sin registro de herramientas ofrecidas al Proveedor")
+                continue
+            ofrecidas = list(observacion.herramientas_ofrecidas)
+            if tipo == "herramientas_ofrecidas_no_incluye":
+                for nombre in nombres:
+                    if nombre in ofrecidas:
+                        errores.append(
+                            f"efecto: la Herramienta '{nombre}' no debería ofrecerse al Proveedor"
+                        )
+            else:
+                for nombre in nombres:
+                    if nombre not in ofrecidas:
+                        errores.append(
+                            f"efecto: la Herramienta '{nombre}' debería ofrecerse al Proveedor"
+                        )
+        elif tipo == "log":
+            tipo_log = str(efecto.get("evento", ""))
+            iguales_brutos = efecto.get("iguales")
+            iguales = iguales_brutos if isinstance(iguales_brutos, Mapping) else {}
+            encontrado = any(
+                log.get("event") == tipo_log
+                and all(log.get(clave) == valor for clave, valor in iguales.items())
+                for log in observacion.logs
+            )
+            if not encontrado:
+                errores.append(f"efecto: no se observó el log '{tipo_log}' con {dict(iguales)}")
 
 
 def evaluar_caso(caso: Mapping[str, Any], observacion: ObservacionTurno) -> list[str]:
