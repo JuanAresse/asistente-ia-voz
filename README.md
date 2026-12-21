@@ -252,7 +252,7 @@ npm test
 npm run build
 ```
 
-`pytest -q` incluye pruebas de costura 1 (API/WebSocket reales contra PostgreSQL y **Proveedor falso**), costura 4 (dominio puro) y una prueba de documentación (`backend/tests/test_documentacion.py`) que comprueba que los enlaces relativos de README/docs, los ADRs, `GLOSSARY.md`, la especificación, `LICENSE`, los assets del vídeo y la cobertura de variables de `.env.example`/`docker-compose.yml` son válidos.
+`pytest -q` incluye pruebas de costura 1 (API/WebSocket reales contra PostgreSQL y **Proveedor falso**), costura 4 (dominio puro), una prueba de documentación (`backend/tests/test_documentacion.py`) que comprueba que los enlaces relativos de README/docs, los ADRs, `GLOSSARY.md`, la especificación, `LICENSE`, los assets del vídeo y la cobertura de variables de `.env.example`/`docker-compose.yml`/`.env.production.example` son válidos, y validaciones estáticas del smoke de producción (`backend/tests/test_smoke_produccion.py`) que no levantan el stack. El smoke completo del stack de producción se ejecuta con el comando documentado en [`docs/deploy.md`](docs/deploy.md#8-smoke-local-de-producción).
 
 ### Pruebas E2E (Playwright)
 
@@ -292,8 +292,9 @@ Para reproducir el vídeo de muestra con el **Proveedor falso** local sin creden
 │   ├── agents/              configuración de skills de ingeniería
 │   ├── deploy.md            guía de despliegue público y checklist de activación
 │   └── portafolio.md        descripción corta para CV/LinkedIn
-├── scripts/demo/            servicios falsos locales para grabar la demo (sin credenciales)
+├── scripts/                 demo con servicios falsos y smoke_produccion.py (smoke de producción)
 ├── deploy/donweb/           Caddyfile de producción para DonWeb (HTTPS automático)
+├── deploy/smoke/            override de Compose para el smoke local de producción
 ├── .scratch/asistente-voz/  especificación y tickets
 ├── .github/workflows/       CI y CD (deploy por SSH a DonWeb)
 ├── .env.example             plantilla de variables de entorno para local
@@ -308,6 +309,8 @@ Para reproducir el vídeo de muestra con el **Proveedor falso** local sin creden
 ## Despliegue público
 
 La instancia pública está pensada para desplegarse en un **Cloud Server / Docker Hosting Cloud de DonWeb** (4 vCPU / 4 GB / 20 GB recomendado, Ubuntu/Debian con Docker) con una **Clave del servidor** de **OpenCode Console (créditos)** en `.env.production`: el visitante solo entra a la URL y prueba Vox sin aportar ninguna **Clave** (BYOK sigue disponible si no se define `OPENAI_API_KEY`). Todo el stack corre en ese host con [`docker-compose.prod.yml`](docker-compose.prod.yml): PostgreSQL 17 + pgvector, backend FastAPI (migraciones al arrancar), frontend Nginx y **Caddy** con HTTPS automático de Let's Encrypt; solo se publican los puertos 80/443 y el frontend, el backend y la base de datos quedan en la red interna. El compose ya fija la URL base compatible con OpenAI de OpenCode (`https://opencode.ai/inference/openai/v1`), los modelos económicos (`deepseek-v4.1-flash`, `whisper-large-v3-turbo`, `kokoro-82m`, `text-embedding-3-small`), las voces Kokoro es/en, `WEB_SEARCH_PROVIDER=opencode` y límites de tasa para la demo. Los artefactos están en el repositorio: [`docker-compose.prod.yml`](docker-compose.prod.yml), [`deploy/donweb/Caddyfile`](deploy/donweb/Caddyfile), [`.env.production.example`](.env.production.example), [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) y la guía completa en [`docs/deploy.md`](docs/deploy.md) (decisión en [ADR 0007](docs/adr/0007-despliegue-donweb-docker.md)).
+
+Antes de activar, el stack de producción se puede verificar en local sin credenciales reales con el smoke reproducible [`scripts/smoke_produccion.py`](scripts/smoke_produccion.py): valida `.env.production.example` y `docker compose config`, levanta el compose real con el override [`deploy/smoke/docker-compose.smoke.yml`](deploy/smoke/docker-compose.smoke.yml) (Caddy HTTP local con el `Caddyfile` real, PostgreSQL, backend en modo servidor con el **Proveedor falso** y frontend Nginx) y comprueba SPA, cabeceras de seguridad, salud, modo servidor y un **Turno** completo por WebSocket; limpia siempre el proyecto aislado. Comando: `backend/.venv/Scripts/python.exe scripts/smoke_produccion.py` (Windows) o `backend/.venv/bin/python scripts/smoke_produccion.py` (Linux/macOS). Resultado, alcance y límites en [Smoke local de producción](docs/deploy.md#8-smoke-local-de-producción).
 
 **Estado actual (2026-12-20):** la activación sigue **pendiente de los servicios pagados y las credenciales del propietario** (Cloud Server y dominio en DonWeb, más saldo y clave de servicio de OpenCode Console con créditos). No hay URL pública configurada ni verificada todavía; el workflow de deploy permanece desactivado hasta definir `DEPLOY_ENABLED=true`, `PUBLIC_URL` y los secretos `DONWEB_*` descritos en [`docs/deploy.md`](docs/deploy.md), donde también está el checklist de contratación, DNS, firewall, `.env.production`, apertura de la URL sin clave, **Turno** de voz real, smoke test y verificación manual. En producción todo es mismo origen (`https://<dominio>`): el frontend se compila sin `VITE_API_URL`/`VITE_WS_URL` y usa rutas relativas; en local se mantiene el proxy de Vite/Nginx.
 
