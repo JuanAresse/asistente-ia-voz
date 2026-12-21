@@ -4,7 +4,7 @@ Status: ready-for-agent
 
 ## Problem Statement
 
-Un reclutador que evalúa a un desarrollador necesita comprobar en minutos si sabe construir un producto de IA real, no una maqueta. Hoy no existe una pieza de portafolio que le permita **hablar por voz** con un asistente, verlo interrumpirse y responder, usar herramientas, recordar información entre conversaciones y hacer todo eso en dos idiomas, en una URL pública y con su propia **Clave** (sin coste ni exposición de credenciales para el autor).
+Un reclutador que evalúa a un desarrollador necesita comprobar en minutos si sabe construir un producto de IA real, no una maqueta. Hoy no existe una pieza de portafolio que le permita **hablar por voz** con un asistente, verlo interrumpirse y responder, usar herramientas, recordar información entre conversaciones y hacer todo eso en dos idiomas, en una URL pública y sin fricción: la demo pública usa una **Clave** del servidor con créditos acotados de OpenCode Console (decidido en el ADR 0006; el visitante no aporta ninguna) y conserva BYOK para autoalojamiento.
 
 Del lado del **Usuario**, las interfaces de voz actuales suelen ser o demos cerradas que no hacen nada real, o asistentes que exigen registro, no muestran lo que ocurre por dentro ni permiten controlar qué recuerdan. Y para quien construye el portafolio, un proyecto así debe además demostrar criterio de ingeniería: arquitectura clara, pruebas, CI/CD, seguridad de secretos, accesibilidad y documentación de decisiones.
 
@@ -13,18 +13,18 @@ Del lado del **Usuario**, las interfaces de voz actuales suelen ser o demos cerr
 **Vox** es una aplicación web de voz en la que el **Usuario** mantiene **Conversaciones** habladas con un asistente de IA:
 
 - **Voz completa y real**: el navegador captura el micrófono con detección de voz (Silero VAD) y el backend ejecuta el pipeline voz a texto → modelo de lenguaje → texto a voz detrás de adaptadores compatibles con la API de OpenAI. El **Usuario** puede hablar en **Pulsar para hablar** o en **Manos libres**, interrumpir a Vox en cualquier momento (**Interrupción**) y ver la **Transcripción** y el estado en tiempo real.
-- **Herramientas**: hora y fecha, clima (Open-Meteo), abrir una web (**Acción de navegador**), **Temporizadores**, **Recordatorios**, **Notas**, **Listas** y búsqueda web nativa del **Proveedor** cuando la soporta.
+- **Herramientas**: hora y fecha, clima (Open-Meteo), abrir una web (**Acción de navegador**), **Temporizadores**, **Recordatorios**, **Notas**, **Listas** y búsqueda web del **Proveedor** cuando la soporta (nativa de OpenAI o API HTTP de OpenCode Console en la demo pública).
 - **Memoria**: cada **Perfil** anónimo por navegador guarda sus **Conversaciones**, **Recuerdos** extraídos automáticamente, y los datos de sus **Herramientas**; el **Panel de memoria** permite consultarlos, editarlos, exportarlos y borrarlos.
-- **BYOK**: la instancia pública no contiene ninguna **Clave** del autor; cada visitante introduce la suya (OpenAI por defecto, o cualquier **Proveedor** compatible) en una pantalla de configuración. La **Clave** viaja por HTTPS, vive solo en memoria durante la petición y nunca se persiste ni se registra en logs.
+- **Demo pública con clave del servidor (OpenCode Console, créditos) y BYOK opcional**: la instancia pública configura una **Clave** de servidor de OpenCode Console (chat, STT, TTS, embeddings y búsqueda web con una sola key compatible con OpenAI) para que el visitante solo entre a la URL y pruebe sin aportar ninguna. La **Clave** se usa solo en memoria, nunca se persiste en base de datos, ficheros ni logs y se redacta en errores y trazas. Sin clave de servidor (autoalojamiento), la app muestra el onboarding BYOK y cada visitante introduce la suya (OpenAI por defecto, o cualquier **Proveedor** compatible).
 - **Bilingüe**: interfaz y conversación en español e inglés, con arquitectura i18n ampliable.
-- **Sistema final**: desplegado en internet (Vercel + Render + Neon), con Docker Compose para local, CI/CD en GitHub Actions, pruebas en cuatro costuras, observabilidad básica, accesibilidad y documentación (glosario, ADRs, README y vídeo de muestra).
+- **Sistema final**: desplegado en internet en un Cloud Server de DonWeb (Docker Compose + Caddy con HTTPS automático, ADR 0007), con Docker Compose para local, CI/CD en GitHub Actions, pruebas en cuatro costuras, observabilidad básica, accesibilidad y documentación (glosario, ADRs, README y vídeo de muestra).
 
 ## User Stories
 
 ### Acceso, Proveedor y Clave
 
-1. Como reclutador, quiero abrir la URL pública de Vox sin instalar nada, para probar el sistema desde mi navegador.
-2. Como visitante, quiero que la app me pida mi **Clave** en una pantalla clara si no hay ninguna configurada, para saber que la necesito para usar Vox.
+1. Como reclutador, quiero abrir la URL pública de Vox sin instalar nada ni conseguir una **Clave**, para probar el sistema desde mi navegador en modo demo con clave del servidor.
+2. Como visitante en modo BYOK (autoalojamiento sin clave de servidor), quiero que la app me pida mi **Clave** en una pantalla clara si no hay ninguna configurada, para saber que la necesito para usar Vox.
 3. Como visitante, quiero elegir el preset de **Proveedor** OpenAI o introducir una URL base y modelos compatibles con OpenAI, para usar la API que yo prefiera.
 4. Como visitante, quiero pegar mi **Clave** sin que se guarde en el servidor ni aparezca en logs, para proteger mis credenciales.
 5. Como visitante, quiero decidir si mi **Clave** y configuración se recuerdan solo en esta pestaña o en este navegador, para controlar su persistencia.
@@ -124,11 +124,11 @@ Del lado del **Usuario**, las interfaces de voz actuales suelen ser o demos cerr
 
 ### Portafolio, operación y calidad
 
-75. Como reclutador, quiero ver Vox desplegado en una URL pública para probarlo con mi **Clave**.
+75. Como reclutador, quiero ver Vox desplegado en una URL pública para probarlo directamente sin aportar ninguna **Clave** (modo demo con clave del servidor de OpenCode Console).
 76. Como reclutador, quiero ver en el README un vídeo de muestra, la arquitectura, los ADRs, cómo ejecutarlo con Docker y cómo correr las pruebas.
 77. Como desarrollador, quiero que `docker compose up` levante frontend, backend y PostgreSQL con las migraciones aplicadas usando un `.env.example` como plantilla.
 78. Como desarrollador, quiero CI en GitHub Actions que ejecute lint, comprobación de tipos, pruebas unitarias, de integración y E2E, y build de las imágenes Docker en cada pull request.
-79. Como desarrollador, quiero CD en `main` que despliegue el frontend en Vercel, aplique migraciones y despliegue el backend en Render, con un smoke test de `/api/health`.
+79. Como desarrollador, quiero CD en `main` que despliegue por SSH en el Cloud Server de DonWeb (Docker Compose + Caddy), aplique migraciones y reconstruya los contenedores, con un smoke test de `/api/health`, `/api/ready` y la URL pública.
 80. Como desarrollador, quiero logs estructurados con identificador de petición y sin secretos, y endpoints de salud y preparación.
 
 ## Implementation Decisions
@@ -140,13 +140,13 @@ Del lado del **Usuario**, las interfaces de voz actuales suelen ser o demos cerr
 - El frontend se organiza en: capa de audio (captura, VAD, reproducción), controlador de conversación (máquina de estados pura), cliente de API/WebSocket, estado (Zustand + TanStack Query), i18n y componentes de UI.
 - El backend se ejecuta con **un solo proceso/worker** por instancia: el hub de WebSockets y el planificador de avisos viven en memoria y la entrega de avisos usa reclamación atómica en base de datos.
 
-### 2. Proveedor y Clave (BYOK)
+### 2. Proveedor y Clave (demo con clave del servidor o BYOK)
 
-- **Proveedor** siempre compatible con la API de OpenAI (chat/responses, audio, embeddings), con `base_url` configurable. Preset por defecto: OpenAI; preset secundario: personalizado.
-- Capacidades configurables por separado: modelo de chat, modelo de transcripción, modelo y voz(es) de síntesis (voz por idioma `es`/`en`), modelo de embeddings. Valores por defecto sensatos definidos en el backend y sobreescribibles.
-- La **Clave** aportada desde la app se guarda en el navegador del **Usuario** (a elección: solo esta pestaña/sesión, o este navegador) y viaja en cada petición HTTPS; en el WebSocket se envía en el mensaje inicial `session.init` sobre TLS. El backend la mantiene solo en memoria durante la petición o la conexión, nunca la escribe en base de datos, ficheros ni logs, y la redacta en errores y trazas.
-- Alternativa autoalojada: si existe `OPENAI_API_KEY` (o equivalente) en el entorno del backend, la app usa esa **Clave** de servidor (`clave_origen = servidor`) y no la pide en la interfaz. La instancia pública desplegada no define ninguna.
-- Validación (`POST /api/provider/validate`): comprueba conectividad y credencial con una llamada mínima al modelo de chat; devuelve capacidades detectadas/declaradas: chat, stt, tts, embeddings y `busqueda_web_nativa` (activa con el preset OpenAI; desactivable por el **Usuario**; nunca para proveedores personalizados). En un proveedor personalizado, stt, tts y embeddings solo se declaran disponibles si el **Usuario** los marca explícitamente en `capacidades_declaradas` (por defecto, ninguno). El campo de la **Clave** en el contrato es `clave`.
+- **Proveedor** siempre compatible con la API de OpenAI (chat/responses, audio, embeddings), con `base_url` configurable. Preset por defecto: OpenAI; preset secundario: personalizado. La demo pública usa el **modo servidor**: si existe `OPENAI_API_KEY` en el entorno del servidor (en DonWeb, una clave de servicio `oc_sk_...` de OpenCode Console con créditos), la app usa esa **Clave** de servidor (`clave_origen = servidor`), `OPENAI_BASE_URL=https://opencode.ai/inference/openai/v1`, modelos/voces por variables de entorno y `WEB_SEARCH_PROVIDER=opencode` (o `openai`/`none`); el visitante no introduce ninguna **Clave** y **Ajustes** es de solo lectura. Las peticiones del modo servidor llevan `x-opencode-session` estable.
+- Capacidades configurables por separado: modelo de chat, modelo de transcripción, modelo y voz(es) de síntesis (voz por idioma `es`/`en`), modelo de embeddings. Valores por defecto sensatos definidos en el backend y sobreescribibles. En OpenCode Console se recomiendan `deepseek-v4.1-flash`, `whisper-large-v3-turbo`, `kokoro-82m` (`ef_dora`/`af_heart`) y `text-embedding-3-small`.
+- Búsqueda web: en modo servidor `WEB_SEARCH_PROVIDER` elige herramienta nativa de Responses API (`openai`), API HTTP de OpenCode Console (`opencode`, `POST {OPENCODE_WEB_SEARCH_URL}` con la clave del servidor, resultados con título/URL/extracto acotado y fuentes citadas) o desactivada (`none`).
+- En modo BYOK (sin `OPENAI_API_KEY` en el servidor), la **Clave** aportada desde la app se guarda en el navegador del **Usuario** (a elección: solo esta pestaña/sesión, o este navegador) y viaja en cada petición HTTPS; en el WebSocket se envía en el mensaje inicial `session.init` sobre TLS. El backend la mantiene solo en memoria durante la petición o la conexión, nunca la escribe en base de datos, ficheros ni logs, y la redacta en errores y trazas.
+- Validación (`POST /api/provider/validate`): comprueba conectividad y credencial con una llamada mínima al modelo de chat; devuelve capacidades detectadas/declaradas: chat, stt, tts, embeddings y `busqueda_web_nativa` (activa con el preset OpenAI; desactivable por el **Usuario**; nunca para proveedores personalizados). En un proveedor personalizado, stt, tts y embeddings solo se declaran disponibles si el **Usuario** los marca explícitamente en `capacidades_declaradas` (por defecto, ninguno). El campo de la **Clave** en el contrato es `clave`. En modo servidor este endpoint responde `403` para no validar otros proveedores desde un host público.
 - Secretos: cabeceras de autorización eliminadas de logs; los errores del **Proveedor** se mapean a códigos estables (`clave_invalida`, `sin_saldo`, `limite_velocidad`, `proveedor_no_disponible`, `tiempo_agotado`, `peticion_invalida`) y mensajes traducidos en el frontend.
 
 ### 3. Protocolo de conversación en tiempo real
@@ -268,7 +268,7 @@ Del lado del **Usuario**, las interfaces de voz actuales suelen ser o demos cerr
 
 ### 11. Configuración, seguridad y observabilidad
 
-- Configuración del backend por variables de entorno validadas al arrancar (`DATABASE_URL`, orígenes CORS permitidos, modelos por defecto, URL base de Open-Meteo, `OPENAI_API_KEY` opcional, nivel de log, límites de tasa).
+- Configuración del backend por variables de entorno validadas al arrancar (`DATABASE_URL`, orígenes CORS permitidos, modelos por defecto, URL base de Open-Meteo, `OPENAI_API_KEY` del servidor para la demo pública, `WEB_SEARCH_PROVIDER`/`OPENCODE_WEB_SEARCH_URL`, nivel de log, límites de tasa).
 - CORS restringido a los orígenes configurados; comprobación de `Origin` en el WebSocket; cabeceras de seguridad habituales; sin `eval` ni contenido remoto no confiable.
 - Logs estructurados JSON con identificador de petición/conexión, **Turno**, duración, herramienta usada y códigos de error; nunca **Clave**, audio ni texto completo de conversaciones (solo metadatos).
 - `/api/health` y `/api/ready`; el backend expone versión y comprobación de base de datos.
@@ -277,12 +277,12 @@ Del lado del **Usuario**, las interfaces de voz actuales suelen ser o demos cerr
 
 - **Docker local**: `docker compose up` levanta PostgreSQL con pgvector (con volumen y healthcheck), backend (imagen multi-stage, migraciones aplicadas al arrancar) y frontend servido por Nginx con proxy de `/api` y `/ws` al backend. `.env.example` documenta todas las variables.
 - **CI (pull requests y push)**: jobs de backend (Ruff, mypy, pytest unitarias + integración con PostgreSQL de servicio y Proveedor falso), frontend (ESLint, `tsc`, Vitest, build), E2E (Playwright sobre el stack real + Proveedor falso), y build de las imágenes Docker del backend y del frontend.
-- **CD (`main`)**: frontend a Vercel; backend a Render (Blueprint con la imagen Docker y comando de pre-despliegue que ejecuta `alembic upgrade head` contra Neon); smoke test de `/api/ready` tras desplegar; fallo del smoke test marca el despliegue.
+- **CD (`main`)**: deploy por SSH a un Cloud Server de DonWeb (`/opt/vox`) que hace `git pull --ff-only`, `docker compose -f docker-compose.prod.yml up -d --build` con Caddy, frontend, backend (migraciones `alembic upgrade head` al arrancar) y PostgreSQL con pgvector; smoke test público de `/`, `/api/health` y `/api/ready`; fallo del smoke test marca el despliegue.
 - **Repositorio**: GitHub público `JuanAresse/asistente-ia-voz`, README con vídeo demo incrustado, diagrama de arquitectura, enlaces a ADRs y guía de ejecución/pruebas.
 
 ### 13. Entregables de portafolio
 
-- Aplicación desplegada y accesible en URL pública con BYOK.
+- Aplicación desplegada y accesible en URL pública con clave del servidor en OpenCode Console (créditos) para que el visitante pruebe sin aportar clave; BYOK queda como modo alternativo de autoalojamiento.
 - `README.md` con vídeo de muestra (2–4 min, con voz y subtítulos): configuración de **Clave**, **Turno** en **Pulsar para hablar**, **Manos libres** con **Interrupción**, **Herramientas** (clima, abrir web, temporizador), **Memoria** y **Panel de memoria**, cambio de idioma y pincelada de arquitectura.
 - `GLOSSARY.md`, ADRs, esta especificación, `.env.example`, `docker-compose.yml`, workflows de CI/CD y documentación de arquitectura.
 
@@ -319,6 +319,6 @@ Del lado del **Usuario**, las interfaces de voz actuales suelen ser o demos cerr
 
 - **Compatibilidad de navegador**: Chrome, Edge, Firefox y Safari de escritorio actuales (AudioWorklet, Web Audio, WebSocket, WASM/ONNX). En móvil es funcional pero sin garantía de experiencia óptima.
 - **Eco**: con altavoces y volumen alto el VAD puede confundir la voz de Vox con la del **Usuario**; la cancelación de eco y los umbrales lo mitigan y la UI recomendará auriculares si detecta falsas **Interrupciones**.
-- **Primer Turno tras inactividad**: en Render/Neon gratuitos puede tardar por el arranque en frío; la UI muestra «Despertando a Vox…» durante la conexión inicial.
+- **Primer Turno tras inactividad**: en servicios gratuitos con arranque en frío puede tardar; la UI muestra «Despertando a Vox…» durante la conexión inicial. En el Cloud Server de DonWeb no hay arranque en frío.
 - **Modelos por defecto**: se fijan en configuración del backend (familia GPT-4o mini para chat, `gpt-4o-mini-transcribe`, `gpt-4o-mini-tts`, `text-embedding-3-small`, voces multilingües) y se pueden actualizar sin tocar código; el **Usuario** puede sobreescribirlos en Ajustes.
 - **Orden de construcción sugerido** (lo detallará `/to-tickets`): esqueleto y contratos → pipeline de voz y UI de cabina → **Herramientas** → **Memoria** y panel → **Avisos** → i18n y accesibilidad → Docker/CI/CD y despliegue → vídeo y README.
