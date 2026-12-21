@@ -126,6 +126,25 @@ def test_env_example_y_compose_cubren_la_configuracion_del_backend() -> None:
     assert "VITE_WS_URL" in documentadas
 
 
+def test_env_production_example_y_compose_prod_cubren_la_configuracion_del_backend() -> None:
+    texto_env = (RAIZ / ".env.production.example").read_text(encoding="utf-8")
+    texto_compose = (RAIZ / "docker-compose.prod.yml").read_text(encoding="utf-8")
+    documentadas = _variables_documentadas(texto_env)
+    variables = {
+        nombre.upper()
+        for nombre in Settings.model_fields
+        if nombre not in {"app_name", "app_version"}
+    }
+    faltan_env = sorted(variables - documentadas)
+    assert faltan_env == [], f"Faltan en .env.production.example: {faltan_env}"
+    faltan_compose = sorted(
+        variable for variable in variables if re.search(rf"\b{variable}\b", texto_compose) is None
+    )
+    assert faltan_compose == [], f"Faltan en docker-compose.prod.yml: {faltan_compose}"
+    for requerida in ("DOMAIN", "POSTGRES_PASSWORD", "CORS_ORIGINS", "OPENAI_API_KEY"):
+        assert requerida in documentadas, f"Falta {requerida} en .env.production.example"
+
+
 def test_documentacion_refleja_bloqueo_de_activacion_publica() -> None:
     deploy = (RAIZ / "docs" / "deploy.md").read_text(encoding="utf-8")
     portafolio = (RAIZ / "docs" / "portafolio.md").read_text(encoding="utf-8")
