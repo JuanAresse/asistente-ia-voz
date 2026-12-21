@@ -22,6 +22,7 @@ from app.domain.recuerdos import (
 )
 from app.logging import log_event
 from app.models import Recuerdo
+from app.observability.metricas import MetricasTurno
 from app.providers.openai_provider import ProveedorError
 from app.providers.runtime import (
     ProveedorResuelto,
@@ -290,14 +291,19 @@ class ServicioRecuerdos:
         self._presupuesto_tokens = presupuesto_tokens
         self._timeout_seconds = timeout_seconds
 
-    async def _embeber_textos(self, textos: list[str]) -> list[list[float]] | None:
+    async def _embeber_textos(
+        self, textos: list[str], *, metricas: MetricasTurno | None = None
+    ) -> list[list[float]] | None:
         if not textos:
             return []
         if not self._proveedor.capacidades.embeddings:
             return None
         try:
             vectores = await crear_embeddings(
-                self._proveedor, textos, timeout_seconds=self._timeout_seconds
+                self._proveedor,
+                textos,
+                timeout_seconds=self._timeout_seconds,
+                metricas=metricas,
             )
         except Exception as exc:
             codigo = exc.code if isinstance(exc, ProveedorError) else None
@@ -403,11 +409,12 @@ class ServicioRecuerdos:
         *,
         origen_turno_id: uuid.UUID | None = None,
         critico: bool | None = None,
+        metricas: MetricasTurno | None = None,
     ) -> Recuerdo:
         limpio = limpiar_contenido(contenido)
         if not limpio:
             raise ValueError("El Recuerdo no puede estar vacío")
-        vectores = await self._embeber_textos([limpio])
+        vectores = await self._embeber_textos([limpio], metricas=metricas)
         embedding = tuple(vectores[0]) if vectores else None
         ahora = datetime.now(UTC)
         async with self._sessionmaker() as session:
@@ -443,9 +450,10 @@ class ServicioRecuerdos:
         *,
         recuerdo_id: uuid.UUID | None = None,
         contenido_anterior: str | None = None,
+        metricas: MetricasTurno | None = None,
     ) -> Recuerdo | None:
         texto = limpiar_contenido(contenido or contenido_anterior or "")
-        vectores = await self._embeber_textos([texto]) if texto else None
+        vectores = await self._embeber_textos([texto], metricas=metricas) if texto else None
         embedding = tuple(vectores[0]) if vectores else None
         ahora = datetime.now(UTC)
         async with self._sessionmaker() as session:
@@ -483,6 +491,7 @@ class ServicioRecuerdos:
         operaciones: list[OperacionRecuerdo],
         *,
         origen_turno_id: uuid.UUID | None,
+        metricas: MetricasTurno | None = None,
     ) -> None:
         textos = list(
             dict.fromkeys(
@@ -495,7 +504,7 @@ class ServicioRecuerdos:
                 if texto is not None
             )
         )
-        vectores = await self._embeber_textos(textos) if textos else []
+        vectores = await self._embeber_textos(textos, metricas=metricas) if textos else []
         mapa = dict(zip(textos, vectores, strict=True)) if vectores else {}
         ahora = datetime.now(UTC)
         async with self._sessionmaker() as session:
@@ -536,6 +545,7 @@ class ServicioRecuerdos:
         texto_usuario: str,
         texto_asistente: str,
         idioma: str,
+        metricas: MetricasTurno | None = None,
     ) -> None:
         """Tarea en segundo plano: extrae y aplica cambios; nunca propaga fallos al Turno."""
         if not (texto_usuario.strip() or texto_asistente.strip()):
@@ -555,10 +565,14 @@ class ServicioRecuerdos:
                 nombre_esquema="extraccion_recuerdos",
                 esquema=ESQUEMA_EXTRACCION,
                 timeout_seconds=self._timeout_seconds,
+                metricas=metricas,
+                operacion="extraccion",
             )
             operaciones = parsear_operaciones(bruto)
             if operaciones:
-                await self._aplicar_operaciones(operaciones, origen_turno_id=turno_id)
+                await self._aplicar_operaciones(
+                    operaciones, origen_turno_id=turno_id, metricas=metricas
+                )
         except Exception as exc:
             codigo = exc.code if isinstance(exc, ProveedorError) else None
             log_event(
@@ -570,11 +584,13 @@ class ServicioRecuerdos:
                 code=codigo,
             )
 
-    async def recuperar(self, consulta: str) -> list[Recuerdo]:
+    async def recuperar(
+        self, consulta: str, *, metricas: MetricasTurno | None = None
+    ) -> list[Recuerdo]:
         """Top-k relevantes por pgvector más críticos; si falla, recientes con presupuesto."""
         vector: list[float] | None = None
         if self._proveedor.capacidades.embeddings:
-            vectores = await self._embeber_textos([consulta])
+            vectores = await self._embeber_textos([consulta], metricas=metricas)
             if vectores:
                 vector = vectores[0]
         if vector is not None:
@@ -612,6 +628,8 @@ class ServicioRecuerdos:
                         combinados.append(critico)
                         vistos.add(critico.id)
                 if combinados:
+                    if metricas is not None:
+                        metricas.anotar_recuperacion(recuerdos=len(combinados), modo="vectorial")
                     return combinados
             except Exception as exc:
                 log_event(
@@ -625,4 +643,7 @@ class ServicioRecuerdos:
         indices = seleccionar_por_presupuesto(
             [fila.contenido for fila in filas], self._presupuesto_tokens
         )
-        return [filas[indice] for indice in indices]
+        resultado_fallback = [filas[indice] for indice in indices]
+        if metricas is not None:
+            metricas.anotar_recuperacion(recuerdos=len(resultado_fallback), modo="fallback")
+        return resultado_fallback

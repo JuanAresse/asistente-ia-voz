@@ -23,6 +23,7 @@ from openai.types.responses.response_function_web_search import ActionSearch
 from openai.types.responses.response_output_text import AnnotationURLCitation
 
 from app.config import Settings
+from app.observability.metricas import MedidorUso, OperacionUso, UsoTokens
 from app.providers.config import (
     CapacidadesProveedor,
     CodigoErrorProveedor,
@@ -133,6 +134,7 @@ async def transcribir(
     mime: str,
     idioma: str,
     timeout_seconds: float = 60.0,
+    metricas: MedidorUso | None = None,
 ) -> str:
     client = _cliente(proveedor, timeout_seconds)
     try:
@@ -145,6 +147,8 @@ async def transcribir(
         raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
+    if metricas is not None:
+        metricas.sumar_uso("stt", UsoTokens.desde(getattr(respuesta, "usage", None)))
     return (respuesta.text or "").strip()
 
 
@@ -173,10 +177,12 @@ async def stream_chat_eventos(
     *,
     herramientas: list[dict[str, Any]] | None = None,
     timeout_seconds: float = 90.0,
+    metricas: MedidorUso | None = None,
 ) -> AsyncIterator[EventoChat]:
     """Un paso de chat en streaming: emite texto y, al final, las llamadas a Herramientas."""
     client = _cliente(proveedor, timeout_seconds)
     parciales: dict[int, dict[str, str]] = {}
+    uso: UsoTokens | None = None
     try:
         stream: AsyncStream[ChatCompletionChunk]
         if herramientas:
@@ -184,6 +190,7 @@ async def stream_chat_eventos(
                 model=proveedor.modelos.chat,
                 messages=cast(list[ChatCompletionMessageParam], mensajes),
                 stream=True,
+                stream_options={"include_usage": True},
                 tools=cast(list[ChatCompletionToolParam], herramientas),
                 tool_choice="auto",
             )
@@ -192,8 +199,11 @@ async def stream_chat_eventos(
                 model=proveedor.modelos.chat,
                 messages=cast(list[ChatCompletionMessageParam], mensajes),
                 stream=True,
+                stream_options={"include_usage": True},
             )
         async for chunk in stream:
+            if chunk.usage is not None:
+                uso = UsoTokens.desde(chunk.usage) or uso
             if not chunk.choices:
                 continue
             delta = chunk.choices[0].delta
@@ -220,6 +230,8 @@ async def stream_chat_eventos(
     except Exception as exc:
         raise error_proveedor_desde_excepcion(exc) from exc
     finally:
+        if metricas is not None:
+            metricas.sumar_uso("chat", uso)
         await client.close()
 
 
@@ -419,6 +431,8 @@ async def completar_chat(
     mensajes: list[dict[str, str]],
     *,
     timeout_seconds: float = 60.0,
+    metricas: MedidorUso | None = None,
+    operacion: OperacionUso = "chat",
 ) -> str:
     """Llamada de chat sin streaming (p. ej. para el resumen rodante)."""
     client = _cliente(proveedor, timeout_seconds)
@@ -431,6 +445,8 @@ async def completar_chat(
         raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
+    if metricas is not None:
+        metricas.sumar_uso(operacion, UsoTokens.desde(respuesta.usage))
     if not respuesta.choices:
         return ""
     return (respuesta.choices[0].message.content or "").strip()
@@ -443,6 +459,8 @@ async def completar_chat_estructurado(
     nombre_esquema: str,
     esquema: dict[str, Any],
     timeout_seconds: float = 60.0,
+    metricas: MedidorUso | None = None,
+    operacion: OperacionUso = "chat",
 ) -> str:
     """Chat sin streaming con salida JSON estructurada (`response_format` json_schema)."""
     client = _cliente(proveedor, timeout_seconds)
@@ -464,6 +482,8 @@ async def completar_chat_estructurado(
         raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
+    if metricas is not None:
+        metricas.sumar_uso(operacion, UsoTokens.desde(respuesta.usage))
     if not respuesta.choices:
         return ""
     return (respuesta.choices[0].message.content or "").strip()
@@ -474,6 +494,7 @@ async def crear_embeddings(
     textos: list[str],
     *,
     timeout_seconds: float = 60.0,
+    metricas: MedidorUso | None = None,
 ) -> list[list[float]]:
     """Obtiene embeddings para una lista de textos con el modelo configurado."""
     if not textos:
@@ -489,6 +510,8 @@ async def crear_embeddings(
         raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
+    if metricas is not None:
+        metricas.sumar_uso("embeddings", UsoTokens.desde(respuesta.usage))
     datos = sorted(respuesta.data, key=lambda item: item.index)
     if len(datos) != len(textos):
         raise ProveedorError("peticion_invalida")
@@ -501,6 +524,7 @@ async def sintetizar(
     texto: str,
     idioma: str,
     timeout_seconds: float = 60.0,
+    metricas: MedidorUso | None = None,
 ) -> bytes:
     voz = proveedor.voces.es if idioma == "es" else proveedor.voces.en
     client = _cliente(proveedor, timeout_seconds)
@@ -515,4 +539,6 @@ async def sintetizar(
         raise error_proveedor_desde_excepcion(exc) from exc
     finally:
         await client.close()
+    if metricas is not None:
+        metricas.sumar_uso("tts", UsoTokens.desde(getattr(respuesta, "usage", None)))
     return respuesta.content

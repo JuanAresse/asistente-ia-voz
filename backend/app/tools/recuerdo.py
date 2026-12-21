@@ -32,7 +32,11 @@ async def _ejecutar(contexto: ContextoHerramientas, argumentos: Any) -> Resultad
         )
     try:
         if args.accion == "guardar":
-            recuerdo = await servicio.guardar(args.contenido, origen_turno_id=contexto.turno_id)
+            recuerdo = await servicio.guardar(
+                args.contenido,
+                origen_turno_id=contexto.turno_id,
+                metricas=contexto.metricas,
+            )
             mensaje = "Memory saved." if contexto.idioma == "en" else "Recuerdo guardado."
             return ResultadoHerramienta.exito(
                 {
@@ -42,7 +46,7 @@ async def _ejecutar(contexto: ContextoHerramientas, argumentos: Any) -> Resultad
                     "mensaje": mensaje,
                 }
             )
-        olvidado = await servicio.olvidar(args.contenido)
+        olvidado = await servicio.olvidar(args.contenido, metricas=contexto.metricas)
         if olvidado is None:
             return ResultadoHerramienta.fallo(
                 "recuerdo_no_encontrado", "No se encontró ese Recuerdo en el Perfil"
