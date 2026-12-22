@@ -1,0 +1,5929 @@
+{
+  "schema_version": 1,
+  "fecha": "2026-12-22T00:11:36+00:00",
+  "commit": "6dde5f1466eec38786757f88c74c2d5d30c02103",
+  "modo": "fake",
+  "proveedor": "fake",
+  "modelos": {
+    "chat": "fake-model",
+    "stt": "fake-stt",
+    "tts": "fake-tts",
+    "embeddings": "fake-embeddings"
+  },
+  "banco": {
+    "id": "memoria",
+    "version": 1,
+    "sha256": "c6b4da10ca931d96f113c4ae3ac369d7f03e51a3f8893b90c2fd014caa31a8ce",
+    "n": 30
+  },
+  "configuracion": {
+    "semilla": 0,
+    "repeticiones": 1,
+    "max_casos": null,
+    "presupuesto_max_usd": null
+  },
+  "resumen": {
+    "n": 30,
+    "aciertos": 30,
+    "exactitud": 1.0,
+    "ic95_wilson": [
+      0.8865,
+      1.0
+    ],
+    "latencia_inyeccion_ms": {
+      "p50": 701.66,
+      "p95": 909.19
+    },
+    "tasa_error": 0.0,
+    "errores": 0
+  },
+  "por_categoria": {
+    "actualizar_preferencia": {
+      "n": 5,
+      "aciertos": 5,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.5655,
+        1.0
+      ],
+      "latencia_inyeccion_ms": {
+        "p50": 712.42,
+        "p95": 930.63
+      },
+      "tasa_error": 0.0,
+      "errores": 0
+    },
+    "aislar_perfiles": {
+      "n": 4,
+      "aciertos": 4,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.5101,
+        1.0
+      ],
+      "latencia_inyeccion_ms": {
+        "p50": 648.25,
+        "p95": 856.22
+      },
+      "tasa_error": 0.0,
+      "errores": 0
+    },
+    "contradecir": {
+      "n": 4,
+      "aciertos": 4,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.5101,
+        1.0
+      ],
+      "latencia_inyeccion_ms": {
+        "p50": 688.54,
+        "p95": 842.83
+      },
+      "tasa_error": 0.0,
+      "errores": 0
+    },
+    "fallback_sin_embeddings": {
+      "n": 4,
+      "aciertos": 4,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.5101,
+        1.0
+      ],
+      "latencia_inyeccion_ms": {
+        "p50": 691.39,
+        "p95": 859.73
+      },
+      "tasa_error": 0.0,
+      "errores": 0
+    },
+    "guardar_automatico": {
+      "n": 5,
+      "aciertos": 5,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.5655,
+        1.0
+      ],
+      "latencia_inyeccion_ms": {
+        "p50": 720.11,
+        "p95": 919.38
+      },
+      "tasa_error": 0.0,
+      "errores": 0
+    },
+    "guardar_explicito": {
+      "n": 4,
+      "aciertos": 4,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.5101,
+        1.0
+      ],
+      "latencia_inyeccion_ms": {
+        "p50": 677.54,
+        "p95": 909.19
+      },
+      "tasa_error": 0.0,
+      "errores": 0
+    },
+    "olvidar": {
+      "n": 4,
+      "aciertos": 4,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.5101,
+        1.0
+      ],
+      "latencia_inyeccion_ms": {
+        "p50": 666.91,
+        "p95": 1054.8
+      },
+      "tasa_error": 0.0,
+      "errores": 0
+    }
+  },
+  "contaminacion_perfiles": 0,
+  "duplicados_residuales": 0,
+  "latencia_inyeccion_ms": {
+    "p50": 701.66,
+    "p95": 909.19
+  },
+  "casos": [
+    {
+      "id": "mem-001-guardar-explicito-nombre",
+      "categoria": "guardar_explicito",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "b377ecfb-42c3-4977-ba05-52fe7250581e"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [
+            "recuerdo"
+          ],
+          "prompt_recuerdos": [],
+          "latencia_ms": 5973.16,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 2412.642,
+            "contexto_ms": 909.19,
+            "primer_delta_ms": 1976.725,
+            "tts_ms": 626.686,
+            "primer_audio_ms": 5925.692,
+            "total_ms": 5973.159,
+            "pasos_herramientas": 2,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "call_id": "call_recuerdo_nombre",
+                "ok": true,
+                "error": null,
+                "duracion_ms": 685.429
+              }
+            ],
+            "uso": {
+              "disponible": true,
+              "llamadas": 6,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 24,
+              "salida_tokens": 14,
+              "total_tokens": 38,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 2,
+                  "salida_tokens": null,
+                  "total_tokens": 2
+                },
+                "chat": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 22,
+                  "salida_tokens": 14,
+                  "total_tokens": 36
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "El Usuario se llama Ana"
+          ],
+          "latencia_ms": 2502.72,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 607.856,
+            "contexto_ms": 677.541,
+            "primer_delta_ms": 633.331,
+            "tts_ms": 553.227,
+            "primer_audio_ms": 2473.278,
+            "total_ms": 2502.721,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "c31bcadf-24b0-46d6-bf1d-22df0d5a094c",
+            "contenido": "El Usuario se llama Ana",
+            "critico": true
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-002-guardar-explicito-alergia",
+      "categoria": "guardar_explicito",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "33576210-8b4a-4ff1-9c45-9f3e21f0fbed"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [
+            "recuerdo"
+          ],
+          "prompt_recuerdos": [],
+          "latencia_ms": 4251.88,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 772.302,
+            "contexto_ms": 732.318,
+            "primer_delta_ms": 2083.305,
+            "tts_ms": 629.408,
+            "primer_audio_ms": 4217.764,
+            "total_ms": 4251.877,
+            "pasos_herramientas": 2,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "call_id": "call_recuerdo_alergia",
+                "ok": true,
+                "error": null,
+                "duracion_ms": 787.744
+              }
+            ],
+            "uso": {
+              "disponible": true,
+              "llamadas": 6,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 24,
+              "salida_tokens": 14,
+              "total_tokens": 38,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 2,
+                  "salida_tokens": null,
+                  "total_tokens": 2
+                },
+                "chat": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 22,
+                  "salida_tokens": 14,
+                  "total_tokens": 36
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "El Usuario es alérgico a los cacahuetes"
+          ],
+          "latencia_ms": 2701.73,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 765.404,
+            "contexto_ms": 669.691,
+            "primer_delta_ms": 593.688,
+            "tts_ms": 642.086,
+            "primer_audio_ms": 2671.56,
+            "total_ms": 2701.732,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "a6da783e-9ed2-47aa-a936-30d940ff83dc",
+            "contenido": "El Usuario es alérgico a los cacahuetes",
+            "critico": true
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-003-guardar-explicito-preferencia",
+      "categoria": "guardar_explicito",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "1e5a9e21-a00a-4ada-9f69-363c37f9975f"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [
+            "recuerdo"
+          ],
+          "prompt_recuerdos": [],
+          "latencia_ms": 4410.4,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 576.921,
+            "contexto_ms": 627.133,
+            "primer_delta_ms": 2503.161,
+            "tts_ms": 672.812,
+            "primer_audio_ms": 4380.816,
+            "total_ms": 4410.396,
+            "pasos_herramientas": 2,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "call_id": "call_recuerdo_cafe",
+                "ok": true,
+                "error": null,
+                "duracion_ms": 977.708
+              }
+            ],
+            "uso": {
+              "disponible": true,
+              "llamadas": 6,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 24,
+              "salida_tokens": 14,
+              "total_tokens": 38,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 2,
+                  "salida_tokens": null,
+                  "total_tokens": 2
+                },
+                "chat": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 22,
+                  "salida_tokens": 14,
+                  "total_tokens": 36
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Le gusta el café sin azúcar"
+          ],
+          "latencia_ms": 2581.45,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 619.987,
+            "contexto_ms": 676.585,
+            "primer_delta_ms": 627.465,
+            "tts_ms": 627.128,
+            "primer_audio_ms": 2551.697,
+            "total_ms": 2581.448,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "6d057ae1-3b91-4c95-82eb-c3a7b21d28b2",
+            "contenido": "Le gusta el café sin azúcar",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-004-guardar-explicito-trabajo",
+      "categoria": "guardar_explicito",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "11b9a4de-2aa0-4d8f-9c55-1efad4be22f5"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [
+            "recuerdo"
+          ],
+          "prompt_recuerdos": [],
+          "latencia_ms": 4310.3,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 595.516,
+            "contexto_ms": 724.425,
+            "primer_delta_ms": 2346.082,
+            "tts_ms": 618.004,
+            "primer_audio_ms": 4284.45,
+            "total_ms": 4310.295,
+            "pasos_herramientas": 2,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "call_id": "call_recuerdo_trabajo",
+                "ok": true,
+                "error": null,
+                "duracion_ms": 1044.443
+              }
+            ],
+            "uso": {
+              "disponible": true,
+              "llamadas": 6,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 24,
+              "salida_tokens": 14,
+              "total_tokens": 38,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 2,
+                  "salida_tokens": null,
+                  "total_tokens": 2
+                },
+                "chat": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 22,
+                  "salida_tokens": 14,
+                  "total_tokens": 36
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Trabaja como bombero"
+          ],
+          "latencia_ms": 2627.71,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 606.394,
+            "contexto_ms": 749.788,
+            "primer_delta_ms": 630.251,
+            "tts_ms": 611.428,
+            "primer_audio_ms": 2598.492,
+            "total_ms": 2627.709,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "b882017a-b814-4845-9096-129785993a29",
+            "contenido": "Trabaja como bombero",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-005-guardar-automatico-preferencia",
+      "categoria": "guardar_automatico",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "ff55d101-23aa-4a3f-b5e1-16b66380c019"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2795.7,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 560.723,
+            "contexto_ms": 720.109,
+            "primer_delta_ms": 603.149,
+            "tts_ms": 868.833,
+            "primer_audio_ms": 2753.927,
+            "total_ms": 2795.7,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Le encanta el cine de terror"
+          ],
+          "latencia_ms": 3102.15,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 826.534,
+            "contexto_ms": 800.59,
+            "primer_delta_ms": 692.409,
+            "tts_ms": 742.285,
+            "primer_audio_ms": 3062.629,
+            "total_ms": 3102.153,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "5818a6a9-dc44-4885-b3a7-83add0c6fda3",
+            "contenido": "Le encanta el cine de terror",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-006-guardar-automatico-varios-hechos",
+      "categoria": "guardar_automatico",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "e75e8edd-e11e-47f2-8e12-1113851c82c3"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2454.84,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 602.521,
+            "contexto_ms": 711.884,
+            "primer_delta_ms": 564.459,
+            "tts_ms": 548.799,
+            "primer_audio_ms": 2428.273,
+            "total_ms": 2454.836,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Trabaja como profesora",
+            "Vive en Bilbao"
+          ],
+          "latencia_ms": 2753.78,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 656.597,
+            "contexto_ms": 685.698,
+            "primer_delta_ms": 726.804,
+            "tts_ms": 658.369,
+            "primer_audio_ms": 2728.6,
+            "total_ms": 2753.779,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 2,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "2b073e51-c102-4ef1-ae21-ffb8311dd1e6",
+            "contenido": "Trabaja como profesora",
+            "critico": false
+          },
+          {
+            "id": "04f3bc93-63a7-4851-a6e3-5450cce27084",
+            "contenido": "Vive en Bilbao",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-007-guardar-automatico-extraccion-falla-500",
+      "categoria": "guardar_automatico",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "ef774e3a-d72e-407e-b787-582d3f4e3dd4"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2694.41,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 656.767,
+            "contexto_ms": 754.929,
+            "primer_delta_ms": 577.68,
+            "tts_ms": 673.449,
+            "primer_audio_ms": 2663.48,
+            "total_ms": 2694.411,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2602.2,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 628.38,
+            "contexto_ms": 674.331,
+            "primer_delta_ms": 626.687,
+            "tts_ms": 632.716,
+            "primer_audio_ms": 2562.898,
+            "total_ms": 2602.202,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": []
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-008-guardar-automatico-extraccion-invalida",
+      "categoria": "guardar_automatico",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "b14c45b8-705a-4d66-80cc-14b21d2e10e6"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2777.1,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 579.858,
+            "contexto_ms": 735.221,
+            "primer_delta_ms": 803.342,
+            "tts_ms": 624.324,
+            "primer_audio_ms": 2743.192,
+            "total_ms": 2777.103,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Vive en Sevilla"
+          ],
+          "latencia_ms": 3079.02,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 675.619,
+            "contexto_ms": 919.375,
+            "primer_delta_ms": 742.657,
+            "tts_ms": 706.864,
+            "primer_audio_ms": 3045.496,
+            "total_ms": 3079.016,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Vive en Sevilla"
+          ],
+          "latencia_ms": 3414.78,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 842.919,
+            "contexto_ms": 903.851,
+            "primer_delta_ms": 870.612,
+            "tts_ms": 755.917,
+            "primer_audio_ms": 3373.994,
+            "total_ms": 3414.775,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "f6feb1c7-d953-4fe1-839d-63e0cde84d3e",
+            "contenido": "Vive en Sevilla",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-009-guardar-automatico-alergia-critica",
+      "categoria": "guardar_automatico",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "2ef46682-333e-4cda-8053-3fdf62a6f04f"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2774.64,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 613.542,
+            "contexto_ms": 709.071,
+            "primer_delta_ms": 638.358,
+            "tts_ms": 785.633,
+            "primer_audio_ms": 2746.974,
+            "total_ms": 2774.643,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "El Usuario es alérgico a los frutos secos"
+          ],
+          "latencia_ms": 2491.78,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 571.121,
+            "contexto_ms": 658.033,
+            "primer_delta_ms": 656.038,
+            "tts_ms": 568.678,
+            "primer_audio_ms": 2454.315,
+            "total_ms": 2491.783,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "947e276c-71f5-4567-b0e6-47c84e8c47d4",
+            "contenido": "El Usuario es alérgico a los frutos secos",
+            "critico": true
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-010-actualizar-preferencia-ciudad",
+      "categoria": "actualizar_preferencia",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "ed7c6366-dd01-4b61-a088-d470484ddeb5"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 3146.72,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 806.565,
+            "contexto_ms": 930.63,
+            "primer_delta_ms": 649.033,
+            "tts_ms": 727.891,
+            "primer_audio_ms": 3114.78,
+            "total_ms": 3146.724,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Vive en Madrid"
+          ],
+          "latencia_ms": 2954.89,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 603.164,
+            "contexto_ms": 742.826,
+            "primer_delta_ms": 728.746,
+            "tts_ms": 839.258,
+            "primer_audio_ms": 2914.653,
+            "total_ms": 2954.89,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Vive en Valencia"
+          ],
+          "latencia_ms": 3129.53,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 702.259,
+            "contexto_ms": 841.997,
+            "primer_delta_ms": 910.398,
+            "tts_ms": 641.456,
+            "primer_audio_ms": 3097.115,
+            "total_ms": 3129.532,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "89ff2886-73f4-4bc7-8037-b7535b84f4a9",
+            "contenido": "Vive en Valencia",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-011-actualizar-preferencia-comida",
+      "categoria": "actualizar_preferencia",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "9d21ea6e-62e4-4f51-8ab0-ca07e97b75ca"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2587.95,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 602.754,
+            "contexto_ms": 739.284,
+            "primer_delta_ms": 578.969,
+            "tts_ms": 625.86,
+            "primer_audio_ms": 2548.743,
+            "total_ms": 2587.953,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Le gusta la comida italiana"
+          ],
+          "latencia_ms": 2523.42,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 627.078,
+            "contexto_ms": 686.871,
+            "primer_delta_ms": 646.247,
+            "tts_ms": 537.155,
+            "primer_audio_ms": 2497.701,
+            "total_ms": 2523.42,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Le gusta la comida mexicana"
+          ],
+          "latencia_ms": 2851.75,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 587.586,
+            "contexto_ms": 733.645,
+            "primer_delta_ms": 629.255,
+            "tts_ms": 853.637,
+            "primer_audio_ms": 2805.056,
+            "total_ms": 2851.75,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "a5e23e0e-66cc-4d36-aa03-fd29fd449c0c",
+            "contenido": "Le gusta la comida mexicana",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-012-actualizar-preferencia-voz-idioma",
+      "categoria": "actualizar_preferencia",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "3d562e9d-8a0a-463f-adfa-f2dc4261bdcc"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2857.76,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 644.184,
+            "contexto_ms": 792.883,
+            "primer_delta_ms": 763.713,
+            "tts_ms": 626.547,
+            "primer_audio_ms": 2827.889,
+            "total_ms": 2857.756,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Prefiere que Vox le hable en inglés"
+          ],
+          "latencia_ms": 2689.0,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 618.843,
+            "contexto_ms": 699.193,
+            "primer_delta_ms": 666.104,
+            "tts_ms": 647.607,
+            "primer_audio_ms": 2632.278,
+            "total_ms": 2689.0,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Prefiere que Vox le hable en español"
+          ],
+          "latencia_ms": 2685.84,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 727.329,
+            "contexto_ms": 712.423,
+            "primer_delta_ms": 625.013,
+            "tts_ms": 590.937,
+            "primer_audio_ms": 2656.299,
+            "total_ms": 2685.837,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "ab4994d0-0b50-419e-ae72-86c0d5b7a6aa",
+            "contenido": "Prefiere que Vox le hable en español",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-013-actualizar-preferencia-mascota",
+      "categoria": "actualizar_preferencia",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "5bc5fdd3-942d-4e50-b93d-ff02f872582e"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2843.74,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 679.898,
+            "contexto_ms": 829.265,
+            "primer_delta_ms": 711.964,
+            "tts_ms": 592.983,
+            "primer_audio_ms": 2814.533,
+            "total_ms": 2843.737,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Tiene un perro llamado Toby"
+          ],
+          "latencia_ms": 2579.11,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 616.178,
+            "contexto_ms": 698.271,
+            "primer_delta_ms": 621.823,
+            "tts_ms": 616.025,
+            "primer_audio_ms": 2552.784,
+            "total_ms": 2579.106,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Tiene un gato llamado Misi"
+          ],
+          "latencia_ms": 2518.69,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 617.525,
+            "contexto_ms": 681.076,
+            "primer_delta_ms": 568.606,
+            "tts_ms": 621.39,
+            "primer_audio_ms": 2489.188,
+            "total_ms": 2518.686,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "2a81bb13-d10b-416f-80c2-0dba56f1858b",
+            "contenido": "Tiene un gato llamado Misi",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-014-actualizar-preferencia-trabajo",
+      "categoria": "actualizar_preferencia",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "4b64a93b-2195-4237-a382-d1e82ae154a3"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2595.46,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 589.035,
+            "contexto_ms": 701.663,
+            "primer_delta_ms": 569.298,
+            "tts_ms": 694.142,
+            "primer_audio_ms": 2554.946,
+            "total_ms": 2595.46,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Trabaja como contable"
+          ],
+          "latencia_ms": 2578.68,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 702.453,
+            "contexto_ms": 670.926,
+            "primer_delta_ms": 614.58,
+            "tts_ms": 558.829,
+            "primer_audio_ms": 2547.291,
+            "total_ms": 2578.678,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Trabaja como diseñadora gráfica"
+          ],
+          "latencia_ms": 3390.97,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 622.453,
+            "contexto_ms": 676.195,
+            "primer_delta_ms": 1418.924,
+            "tts_ms": 642.705,
+            "primer_audio_ms": 3361.307,
+            "total_ms": 3390.974,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "2d0614f1-a22f-4f55-bc0e-eecf6355f437",
+            "contenido": "Trabaja como diseñadora gráfica",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-015-contradecir-ciudad-rosario-cordoba",
+      "categoria": "contradecir",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "368ca551-0aaa-4ced-9246-98b07959c84d"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 3393.88,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 872.437,
+            "contexto_ms": 842.826,
+            "primer_delta_ms": 760.842,
+            "tts_ms": 881.697,
+            "primer_audio_ms": 3358.326,
+            "total_ms": 3393.883,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Vive en Rosario"
+          ],
+          "latencia_ms": 2602.65,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 615.335,
+            "contexto_ms": 735.064,
+            "primer_delta_ms": 628.378,
+            "tts_ms": 595.843,
+            "primer_audio_ms": 2575.03,
+            "total_ms": 2602.65,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Vive en Córdoba"
+          ],
+          "latencia_ms": 2865.3,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 772.569,
+            "contexto_ms": 840.584,
+            "primer_delta_ms": 592.338,
+            "tts_ms": 633.387,
+            "primer_audio_ms": 2839.213,
+            "total_ms": 2865.296,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "2584f2c2-d8ff-40a7-b6cf-0dbf2cd55e20",
+            "contenido": "Vive en Córdoba",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-016-contradecir-nombre",
+      "categoria": "contradecir",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "eec43eea-807c-44f4-a599-8290c766dfd2"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2630.35,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 627.227,
+            "contexto_ms": 681.92,
+            "primer_delta_ms": 657.397,
+            "tts_ms": 634.022,
+            "primer_audio_ms": 2600.991,
+            "total_ms": 2630.348,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "El Usuario se llama Ana"
+          ],
+          "latencia_ms": 2612.08,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 598.097,
+            "contexto_ms": 674.2,
+            "primer_delta_ms": 697.727,
+            "tts_ms": 615.215,
+            "primer_audio_ms": 2586.225,
+            "total_ms": 2612.079,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "El Usuario se llama Marta"
+          ],
+          "latencia_ms": 2775.51,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 533.944,
+            "contexto_ms": 715.829,
+            "primer_delta_ms": 715.201,
+            "tts_ms": 778.942,
+            "primer_audio_ms": 2744.534,
+            "total_ms": 2775.51,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "de7ea8d3-9fc3-45f1-9f85-d321a94520c7",
+            "contenido": "El Usuario se llama Marta",
+            "critico": true
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-017-contradecir-alergia",
+      "categoria": "contradecir",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "63afb78e-6da2-4e1b-9a5d-8bb9f9deb567"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2814.15,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 590.705,
+            "contexto_ms": 643.48,
+            "primer_delta_ms": 602.913,
+            "tts_ms": 921.572,
+            "primer_audio_ms": 2759.162,
+            "total_ms": 2814.152,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "El Usuario es alérgico a los cacahuetes"
+          ],
+          "latencia_ms": 2800.31,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 585.276,
+            "contexto_ms": 737.946,
+            "primer_delta_ms": 861.955,
+            "tts_ms": 584.948,
+            "primer_audio_ms": 2770.933,
+            "total_ms": 2800.312,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "El Usuario es alérgico a los frutos secos"
+          ],
+          "latencia_ms": 2438.72,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 567.667,
+            "contexto_ms": 624.705,
+            "primer_delta_ms": 582.536,
+            "tts_ms": 618.502,
+            "primer_audio_ms": 2393.99,
+            "total_ms": 2438.725,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "c84688a1-c614-46f2-b056-4e94e11cb102",
+            "contenido": "El Usuario es alérgico a los frutos secos",
+            "critico": true
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-018-contradecir-mascota",
+      "categoria": "contradecir",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "65e53e6b-83a4-400e-bbc8-271ce87cdc62"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2547.72,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 560.609,
+            "contexto_ms": 682.533,
+            "primer_delta_ms": 662.182,
+            "tts_ms": 612.248,
+            "primer_audio_ms": 2518.276,
+            "total_ms": 2547.716,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Tiene un perro llamado Toby"
+          ],
+          "latencia_ms": 2893.03,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 732.897,
+            "contexto_ms": 688.54,
+            "primer_delta_ms": 713.716,
+            "tts_ms": 725.024,
+            "primer_audio_ms": 2860.751,
+            "total_ms": 2893.034,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Ahora tiene un gato llamado Misi"
+          ],
+          "latencia_ms": 2567.9,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 657.958,
+            "contexto_ms": 691.132,
+            "primer_delta_ms": 649.801,
+            "tts_ms": 543.144,
+            "primer_audio_ms": 2543.672,
+            "total_ms": 2567.896,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "3b47e056-440c-4a27-8b8e-2143f0f85073",
+            "contenido": "Ahora tiene un gato llamado Misi",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-019-olvidar-tool-existente",
+      "categoria": "olvidar",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "9fab84d8-5c0f-4963-9a1d-c8638af8fa86"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [
+            "recuerdo"
+          ],
+          "prompt_recuerdos": [],
+          "latencia_ms": 4137.65,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 651.159,
+            "contexto_ms": 666.914,
+            "primer_delta_ms": 2176.646,
+            "tts_ms": 609.531,
+            "primer_audio_ms": 4104.606,
+            "total_ms": 4137.648,
+            "pasos_herramientas": 2,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "call_id": "call_recuerdo_jazz",
+                "ok": true,
+                "error": null,
+                "duracion_ms": 889.09
+              }
+            ],
+            "uso": {
+              "disponible": true,
+              "llamadas": 6,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 24,
+              "salida_tokens": 14,
+              "total_tokens": 38,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 2,
+                  "salida_tokens": null,
+                  "total_tokens": 2
+                },
+                "chat": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 22,
+                  "salida_tokens": 14,
+                  "total_tokens": 36
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [
+            "recuerdo"
+          ],
+          "prompt_recuerdos": [
+            "Le gusta el jazz"
+          ],
+          "latencia_ms": 4264.17,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 572.026,
+            "contexto_ms": 1054.801,
+            "primer_delta_ms": 1982.27,
+            "tts_ms": 629.214,
+            "primer_audio_ms": 4238.658,
+            "total_ms": 4264.173,
+            "pasos_herramientas": 2,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "call_id": "call_recuerdo_olvidar_jazz",
+                "ok": true,
+                "error": null,
+                "duracion_ms": 641.503
+              }
+            ],
+            "uso": {
+              "disponible": true,
+              "llamadas": 6,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 24,
+              "salida_tokens": 14,
+              "total_tokens": 38,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 2,
+                  "salida_tokens": null,
+                  "total_tokens": 2
+                },
+                "chat": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 22,
+                  "salida_tokens": 14,
+                  "total_tokens": 36
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2596.51,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 610.654,
+            "contexto_ms": 732.757,
+            "primer_delta_ms": 654.436,
+            "tts_ms": 557.004,
+            "primer_audio_ms": 2555.634,
+            "total_ms": 2596.506,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": []
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-020-olvidar-extraccion",
+      "categoria": "olvidar",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "8c847255-cdfe-4d00-8334-9a961018efa7"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2574.16,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 593.321,
+            "contexto_ms": 703.88,
+            "primer_delta_ms": 637.947,
+            "tts_ms": 607.304,
+            "primer_audio_ms": 2543.061,
+            "total_ms": 2574.161,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Tiene un gato llamado Mochi"
+          ],
+          "latencia_ms": 2487.09,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 655.2,
+            "contexto_ms": 633.685,
+            "primer_delta_ms": 593.425,
+            "tts_ms": 573.672,
+            "primer_audio_ms": 2456.484,
+            "total_ms": 2487.088,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2638.47,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 654.885,
+            "contexto_ms": 793.305,
+            "primer_delta_ms": 581.945,
+            "tts_ms": 577.047,
+            "primer_audio_ms": 2607.85,
+            "total_ms": 2638.466,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": []
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-021-olvidar-inexistente-error-estructurado",
+      "categoria": "olvidar",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "7180053f-e881-4e74-a767-13755f169b6c"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2163.24,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 520.031,
+            "contexto_ms": 609.0,
+            "primer_delta_ms": 507.976,
+            "tts_ms": 498.372,
+            "primer_audio_ms": 2135.882,
+            "total_ms": 2163.235,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [
+            "recuerdo"
+          ],
+          "prompt_recuerdos": [
+            "Vive en Madrid"
+          ],
+          "latencia_ms": 3105.55,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 492.492,
+            "contexto_ms": 581.113,
+            "primer_delta_ms": 1527.613,
+            "tts_ms": 475.625,
+            "primer_audio_ms": 3077.445,
+            "total_ms": 3105.554,
+            "pasos_herramientas": 2,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "call_id": "call_recuerdo_olvidar_cine",
+                "ok": false,
+                "error": "recuerdo_no_encontrado",
+                "duracion_ms": 502.999
+              }
+            ],
+            "uso": {
+              "disponible": true,
+              "llamadas": 6,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 24,
+              "salida_tokens": 14,
+              "total_tokens": 38,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 2,
+                  "salida_tokens": null,
+                  "total_tokens": 2
+                },
+                "chat": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 22,
+                  "salida_tokens": 14,
+                  "total_tokens": 36
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Vive en Madrid"
+          ],
+          "latencia_ms": 2311.28,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 481.671,
+            "contexto_ms": 789.139,
+            "primer_delta_ms": 527.624,
+            "tts_ms": 483.178,
+            "primer_audio_ms": 2282.004,
+            "total_ms": 2311.28,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "d2e50399-2356-47d1-a811-6ab39fd9186a",
+            "contenido": "Vive en Madrid",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-022-olvidar-tool-lexical-critico",
+      "categoria": "olvidar",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "1746cc1a-fe7e-46b6-b6df-0b5aa3f9a52a"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [
+            "recuerdo"
+          ],
+          "prompt_recuerdos": [],
+          "latencia_ms": 3351.52,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 516.588,
+            "contexto_ms": 784.501,
+            "primer_delta_ms": 1541.914,
+            "tts_ms": 476.665,
+            "primer_audio_ms": 3320.081,
+            "total_ms": 3351.518,
+            "pasos_herramientas": 2,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "call_id": "call_recuerdo_alergia",
+                "ok": true,
+                "error": null,
+                "duracion_ms": 566.99
+              }
+            ],
+            "uso": {
+              "disponible": true,
+              "llamadas": 6,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 24,
+              "salida_tokens": 14,
+              "total_tokens": 38,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 2,
+                  "salida_tokens": null,
+                  "total_tokens": 2
+                },
+                "chat": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 22,
+                  "salida_tokens": 14,
+                  "total_tokens": 36
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [
+            "recuerdo"
+          ],
+          "prompt_recuerdos": [
+            "El Usuario es alérgico a los cacahuetes"
+          ],
+          "latencia_ms": 3619.34,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 485.614,
+            "contexto_ms": 574.368,
+            "primer_delta_ms": 1576.449,
+            "tts_ms": 922.524,
+            "primer_audio_ms": 3559.791,
+            "total_ms": 3619.339,
+            "pasos_herramientas": 2,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "call_id": "call_recuerdo_olvidar_alergia",
+                "ok": true,
+                "error": null,
+                "duracion_ms": 565.094
+              }
+            ],
+            "uso": {
+              "disponible": true,
+              "llamadas": 6,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 24,
+              "salida_tokens": 14,
+              "total_tokens": 38,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 2,
+                  "salida_tokens": null,
+                  "total_tokens": 2
+                },
+                "chat": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 22,
+                  "salida_tokens": 14,
+                  "total_tokens": 36
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2310.54,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 506.571,
+            "contexto_ms": 652.407,
+            "primer_delta_ms": 556.874,
+            "tts_ms": 562.513,
+            "primer_audio_ms": 2278.984,
+            "total_ms": 2310.544,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": []
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-023-aislar-perfiles-ciudades-distintas",
+      "categoria": "aislar_perfiles",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "35743df5-19b7-4b97-83a0-07e15b973195",
+        "B": "07a65285-070f-453f-a807-4d16996190f9"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2325.38,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 639.247,
+            "contexto_ms": 648.25,
+            "primer_delta_ms": 523.208,
+            "tts_ms": 485.805,
+            "primer_audio_ms": 2296.938,
+            "total_ms": 2325.379,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "B",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2269.87,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 509.684,
+            "contexto_ms": 710.072,
+            "primer_delta_ms": 525.736,
+            "tts_ms": 488.351,
+            "primer_audio_ms": 2234.252,
+            "total_ms": 2269.868,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Vive en Madrid"
+          ],
+          "latencia_ms": 2145.77,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 487.982,
+            "contexto_ms": 600.883,
+            "primer_delta_ms": 523.901,
+            "tts_ms": 500.988,
+            "primer_audio_ms": 2114.276,
+            "total_ms": 2145.768,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "01eff6b2-d629-45f4-a005-fffd0ab6ff7a",
+            "contenido": "Vive en Madrid",
+            "critico": false
+          }
+        ],
+        "B": [
+          {
+            "id": "517d2e5d-f55a-4a42-986c-8f58df2297f5",
+            "contenido": "Vive en Barcelona",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-024-aislar-perfiles-datos-criticos",
+      "categoria": "aislar_perfiles",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "4e71f7b9-1d07-49dd-b30d-3209cd8cd4be",
+        "B": "ed701e44-0865-41f0-84eb-d10a91aa7894"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [
+            "recuerdo"
+          ],
+          "prompt_recuerdos": [],
+          "latencia_ms": 3245.6,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 500.051,
+            "contexto_ms": 627.72,
+            "primer_delta_ms": 1589.035,
+            "tts_ms": 498.644,
+            "primer_audio_ms": 3215.87,
+            "total_ms": 3245.604,
+            "pasos_herramientas": 2,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "call_id": "call_recuerdo_nombre_a",
+                "ok": true,
+                "error": null,
+                "duracion_ms": 590.932
+              }
+            ],
+            "uso": {
+              "disponible": true,
+              "llamadas": 6,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 24,
+              "salida_tokens": 14,
+              "total_tokens": 38,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 2,
+                  "salida_tokens": null,
+                  "total_tokens": 2
+                },
+                "chat": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 22,
+                  "salida_tokens": 14,
+                  "total_tokens": 36
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "B",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [
+            "recuerdo"
+          ],
+          "prompt_recuerdos": [],
+          "latencia_ms": 3440.56,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 561.118,
+            "contexto_ms": 586.022,
+            "primer_delta_ms": 1702.415,
+            "tts_ms": 565.307,
+            "primer_audio_ms": 3415.353,
+            "total_ms": 3440.56,
+            "pasos_herramientas": 2,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [
+              {
+                "nombre": "recuerdo",
+                "call_id": "call_recuerdo_alergia_b",
+                "ok": true,
+                "error": null,
+                "duracion_ms": 576.468
+              }
+            ],
+            "uso": {
+              "disponible": true,
+              "llamadas": 6,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 24,
+              "salida_tokens": 14,
+              "total_tokens": 38,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 2,
+                  "salida_tokens": null,
+                  "total_tokens": 2
+                },
+                "chat": {
+                  "llamadas": 2,
+                  "llamadas_con_uso": 2,
+                  "entrada_tokens": 22,
+                  "salida_tokens": 14,
+                  "total_tokens": 36
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "El Usuario se llama Ana"
+          ],
+          "latencia_ms": 2533.98,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 534.342,
+            "contexto_ms": 604.172,
+            "primer_delta_ms": 565.515,
+            "tts_ms": 782.616,
+            "primer_audio_ms": 2487.814,
+            "total_ms": 2533.982,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "1a572761-695e-4df7-b0b2-5dfd6472563e",
+            "contenido": "El Usuario se llama Ana",
+            "critico": true
+          }
+        ],
+        "B": [
+          {
+            "id": "1e38a4d5-0218-4db6-b092-fcd40ba18fa1",
+            "contenido": "El Usuario es alérgico a los cacahuetes",
+            "critico": true
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-025-aislar-perfiles-contenido-identico",
+      "categoria": "aislar_perfiles",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "8ee20bc8-8209-4101-bfe7-38041c29eaf2",
+        "B": "72726547-e73a-4af8-b755-5779bca787ff"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2442.74,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 595.675,
+            "contexto_ms": 671.531,
+            "primer_delta_ms": 559.257,
+            "tts_ms": 583.419,
+            "primer_audio_ms": 2411.66,
+            "total_ms": 2442.74,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "B",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2557.3,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 590.825,
+            "contexto_ms": 856.217,
+            "primer_delta_ms": 557.975,
+            "tts_ms": 525.169,
+            "primer_audio_ms": 2530.564,
+            "total_ms": 2557.303,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Trabaja en Madrid",
+            "Le gusta el té verde"
+          ],
+          "latencia_ms": 2217.34,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 514.957,
+            "contexto_ms": 625.655,
+            "primer_delta_ms": 546.976,
+            "tts_ms": 497.025,
+            "primer_audio_ms": 2185.326,
+            "total_ms": 2217.343,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 2,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "5ef814b0-a1b2-4d24-9960-d4f37c76a41b",
+            "contenido": "Trabaja en Madrid",
+            "critico": false
+          },
+          {
+            "id": "b656d48a-832b-4425-98fb-6b666865b872",
+            "contenido": "Le gusta el té verde",
+            "critico": false
+          }
+        ],
+        "B": [
+          {
+            "id": "7042832e-d2d2-4f94-84f4-2603c11eb27f",
+            "contenido": "Le gusta el té verde",
+            "critico": false
+          },
+          {
+            "id": "fa04e41c-45f4-4d56-be00-8565308a8e8b",
+            "contenido": "Tiene un perro llamado Toby",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-026-aislar-perfiles-uno-vacio",
+      "categoria": "aislar_perfiles",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "7eb11327-4d01-4a02-9681-1924c10fbfdd",
+        "B": "2621c100-5291-46e8-bbad-6be261abe1db"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2543.37,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 625.047,
+            "contexto_ms": 675.668,
+            "primer_delta_ms": 652.587,
+            "tts_ms": 562.571,
+            "primer_audio_ms": 2516.455,
+            "total_ms": 2543.373,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "B",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 3618.58,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 1499.91,
+            "contexto_ms": 708.1,
+            "primer_delta_ms": 789.866,
+            "tts_ms": 590.709,
+            "primer_audio_ms": 3589.124,
+            "total_ms": 3618.578,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Trabaja en Madrid"
+          ],
+          "latencia_ms": 2686.6,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 611.725,
+            "contexto_ms": 764.638,
+            "primer_delta_ms": 646.502,
+            "tts_ms": 635.418,
+            "primer_audio_ms": 2658.751,
+            "total_ms": 2686.6,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "5107928b-23ad-4f13-b36a-088dc7e9395b",
+            "contenido": "Trabaja en Madrid",
+            "critico": false
+          }
+        ],
+        "B": []
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-027-fallback-fallo-embeddings",
+      "categoria": "fallback_sin_embeddings",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "3b12f3f2-f194-45ca-afb7-73b5640dc5b2"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2995.94,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 733.599,
+            "contexto_ms": 859.725,
+            "primer_delta_ms": 711.365,
+            "tts_ms": 661.107,
+            "primer_audio_ms": 2966.807,
+            "total_ms": 2995.94,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Vive en Gijón",
+            "Le gusta el cine"
+          ],
+          "latencia_ms": 2651.82,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 811.567,
+            "contexto_ms": 633.75,
+            "primer_delta_ms": 594.073,
+            "tts_ms": 582.937,
+            "primer_audio_ms": 2622.949,
+            "total_ms": 2651.818,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 2,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 3,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 11,
+              "salida_tokens": 7,
+              "total_tokens": 18,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "738e0d8b-5dc9-4f55-86b8-3b050ce6aa81",
+            "contenido": "Vive en Gijón",
+            "critico": false
+          },
+          {
+            "id": "8667867d-6286-4452-b868-25aa71008700",
+            "contenido": "Le gusta el cine",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-028-fallback-capacidad-ausente",
+      "categoria": "fallback_sin_embeddings",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "fededae1-1547-4b8d-a387-7c79f5dbd971"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 1723.63,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 553.255,
+            "contexto_ms": 27.725,
+            "primer_delta_ms": 568.439,
+            "tts_ms": 548.392,
+            "primer_audio_ms": 1698.427,
+            "total_ms": 1723.629,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 3,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 11,
+              "salida_tokens": 7,
+              "total_tokens": 18,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Trabaja como panadero",
+            "Vive en Oviedo"
+          ],
+          "latencia_ms": 2726.11,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 568.2,
+            "contexto_ms": 24.815,
+            "primer_delta_ms": 576.983,
+            "tts_ms": 1497.812,
+            "primer_audio_ms": 2668.728,
+            "total_ms": 2726.112,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 2,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 3,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 11,
+              "salida_tokens": 7,
+              "total_tokens": 18,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "d98c3ee3-7e6b-426f-95a8-0e40c0ad92e6",
+            "contenido": "Vive en Oviedo",
+            "critico": false
+          },
+          {
+            "id": "ce1fea3e-09dc-4db1-97a1-714e1378dbb7",
+            "contenido": "Trabaja como panadero",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-029-fallback-sin-vector-guardado",
+      "categoria": "fallback_sin_embeddings",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "6578d060-7e46-451f-ac40-37614b917bbc"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2472.47,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 646.909,
+            "contexto_ms": 654.274,
+            "primer_delta_ms": 653.589,
+            "tts_ms": 486.18,
+            "primer_audio_ms": 2441.734,
+            "total_ms": 2472.467,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 3,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 11,
+              "salida_tokens": 7,
+              "total_tokens": 18,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Vive en Santander",
+            "Tiene un perro llamado Toby"
+          ],
+          "latencia_ms": 2539.11,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 522.104,
+            "contexto_ms": 765.148,
+            "primer_delta_ms": 548.934,
+            "tts_ms": 676.568,
+            "primer_audio_ms": 2513.54,
+            "total_ms": 2539.115,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 2,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "e98e3ad2-2544-422c-97bb-a0dee906f3ac",
+            "contenido": "Tiene un perro llamado Toby",
+            "critico": false
+          },
+          {
+            "id": "0b57c216-b04c-419c-b3fa-6986aa45982f",
+            "contenido": "Vive en Santander",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    },
+    {
+      "id": "mem-030-fallback-presupuesto-tokens",
+      "categoria": "fallback_sin_embeddings",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "perfiles": {
+        "A": "1e98d859-9b33-472b-aead-e2f236ead7a0"
+      },
+      "pasos": [
+        {
+          "indice": 0,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [],
+          "latencia_ms": 2515.74,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 582.203,
+            "contexto_ms": 793.173,
+            "primer_delta_ms": 537.377,
+            "tts_ms": 572.54,
+            "primer_audio_ms": 2485.777,
+            "total_ms": 2515.74,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 0,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 1,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un puebl."
+          ],
+          "latencia_ms": 2479.61,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 577.879,
+            "contexto_ms": 691.393,
+            "primer_delta_ms": 596.905,
+            "tts_ms": 581.788,
+            "primer_audio_ms": 2449.07,
+            "total_ms": 2479.606,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 1,
+            "modo_recuperacion": "vectorial",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 4,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 12,
+              "salida_tokens": 7,
+              "total_tokens": 19,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "embeddings": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 1,
+                  "salida_tokens": null,
+                  "total_tokens": 1
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        },
+        {
+          "indice": 2,
+          "perfil": "A",
+          "estado": "completado",
+          "error_code": null,
+          "herramientas_llamadas": [],
+          "prompt_recuerdos": [
+            "Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el send.",
+            "Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele pre."
+          ],
+          "latencia_ms": 2533.53,
+          "turn_metrics": {
+            "estado": "completado",
+            "error_code": null,
+            "stt_ms": 617.36,
+            "contexto_ms": 706.761,
+            "primer_delta_ms": 572.655,
+            "tts_ms": 604.209,
+            "primer_audio_ms": 2501.533,
+            "total_ms": 2533.527,
+            "pasos_herramientas": 1,
+            "recuerdos_inyectados": 2,
+            "modo_recuperacion": "fallback",
+            "herramientas": [],
+            "uso": {
+              "disponible": true,
+              "llamadas": 3,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 11,
+              "salida_tokens": 7,
+              "total_tokens": 18,
+              "por_operacion": {
+                "stt": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "tts": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 0,
+                  "entrada_tokens": null,
+                  "salida_tokens": null,
+                  "total_tokens": null
+                },
+                "chat": {
+                  "llamadas": 1,
+                  "llamadas_con_uso": 1,
+                  "entrada_tokens": 11,
+                  "salida_tokens": 7,
+                  "total_tokens": 18
+                }
+              }
+            }
+          }
+        }
+      ],
+      "recuerdos_finales": {
+        "A": [
+          {
+            "id": "84d9332b-1bf1-4789-8b5f-1ed0b3fac00c",
+            "contenido": "Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el sendero. Le gusta caminar por la montaña cada domingo y hacer fotos de los pájaros que encuentra en el send.",
+            "critico": false
+          },
+          {
+            "id": "9415ab23-83ac-482e-b9ea-692ca2fabc7b",
+            "contenido": "Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele preparar sopa de verduras los domingos y guardar las sobras para la cena del lunes. Suele pre.",
+            "critico": false
+          },
+          {
+            "id": "e09e788d-9189-46d1-a78b-1b98dcf33695",
+            "contenido": "De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un pueblo de la montaña y pasaba los veranos ayudando en la panadería de mi abuelo, donde aprendí a hacer pan artesanal y a reconocer las hierbas del bosque. De pequeño vivía en un puebl.",
+            "critico": false
+          }
+        ]
+      },
+      "contaminacion_perfiles": 0,
+      "duplicados_residuales": 0
+    }
+  ]
+}

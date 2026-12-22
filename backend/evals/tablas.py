@@ -16,6 +16,16 @@ _ENCABEZADO_CATEGORIAS = (
     "| Categoría | N | Aciertos | Exactitud (IC 95 %) | p50 (ms) | p95 (ms) | Pasos | Costo (USD) |"
 )
 _SEPARADOR_CATEGORIAS = "|---|---|---|---|---|---|---|---|"
+_ENCABEZADO_RESUMEN_MEMORIA = (
+    "| Modo | Banco | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) "
+    "| Inyección p95 (ms) | Contaminación | Duplicados residuales | Tasa de error |"
+)
+_SEPARADOR_RESUMEN_MEMORIA = "|---|---|---|---|---|---|---|---|---|---|"
+_ENCABEZADO_CATEGORIAS_MEMORIA = (
+    "| Categoría | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) "
+    "| Inyección p95 (ms) | Tasa de error |"
+)
+_SEPARADOR_CATEGORIAS_MEMORIA = "|---|---|---|---|---|---|---|"
 
 
 def _etiqueta_modo(modo: object) -> str:
@@ -139,6 +149,71 @@ def tabla_categorias(resultado: Mapping[str, Any]) -> str:
     return "\n".join(lineas)
 
 
+def _fila_resumen_memoria(resultado: Mapping[str, Any]) -> str:
+    resumen = resultado.get("resumen")
+    stats: Mapping[str, Any] = resumen if isinstance(resumen, Mapping) else {}
+    banco = resultado.get("banco")
+    datos_banco: Mapping[str, Any] = banco if isinstance(banco, Mapping) else {}
+    n = stats.get("n", 0)
+    aciertos = stats.get("aciertos", 0)
+    inyeccion = stats.get("latencia_inyeccion_ms")
+    celdas = [
+        _etiqueta_modo(resultado.get("modo", "")),
+        f"{datos_banco.get('id', '')} v{datos_banco.get('version', '')}",
+        str(n),
+        f"{aciertos}/{n}",
+        _exactitud_con_ic(stats),
+        _latencia(inyeccion, "p50"),
+        _latencia(inyeccion, "p95"),
+        str(resultado.get("contaminacion_perfiles", 0)),
+        str(resultado.get("duplicados_residuales", 0)),
+        _porcentaje(stats.get("tasa_error")),
+    ]
+    return "| " + " | ".join(celdas) + " |"
+
+
+def tabla_resumen_memoria(resultado: Mapping[str, Any]) -> str:
+    """Tabla Markdown con la fila global de un resultado crudo del banco ``memoria``."""
+    return "\n".join(
+        [
+            _ENCABEZADO_RESUMEN_MEMORIA,
+            _SEPARADOR_RESUMEN_MEMORIA,
+            _fila_resumen_memoria(resultado),
+        ]
+    )
+
+
+def tabla_categorias_memoria(resultado: Mapping[str, Any]) -> str:
+    """Tabla Markdown por categoría de un resultado crudo del banco ``memoria``."""
+    por_categoria = resultado.get("por_categoria")
+    categorias: Mapping[str, Any] = por_categoria if isinstance(por_categoria, Mapping) else {}
+    lineas = [_ENCABEZADO_CATEGORIAS_MEMORIA, _SEPARADOR_CATEGORIAS_MEMORIA]
+    for categoria in sorted(categorias):
+        stats_brutas = categorias[categoria]
+        stats: Mapping[str, Any] = stats_brutas if isinstance(stats_brutas, Mapping) else {}
+        n = stats.get("n", 0)
+        aciertos = stats.get("aciertos", 0)
+        inyeccion = stats.get("latencia_inyeccion_ms")
+        celdas = [
+            str(categoria),
+            str(n),
+            f"{aciertos}/{n}",
+            _exactitud_con_ic(stats),
+            _latencia(inyeccion, "p50"),
+            _latencia(inyeccion, "p95"),
+            _porcentaje(stats.get("tasa_error")),
+        ]
+        lineas.append("| " + " | ".join(celdas) + " |")
+    return "\n".join(lineas)
+
+
+def _es_resultado_memoria(resultado: Mapping[str, Any]) -> bool:
+    banco = resultado.get("banco")
+    return isinstance(banco, Mapping) and banco.get("id") == "memoria"
+
+
 def tablas_markdown(resultado: Mapping[str, Any]) -> str:
     """Tabla global + tabla por categoría de un resultado crudo."""
+    if _es_resultado_memoria(resultado):
+        return tabla_resumen_memoria(resultado) + "\n\n" + tabla_categorias_memoria(resultado)
     return tabla_resumen(resultado) + "\n\n" + tabla_categorias(resultado)

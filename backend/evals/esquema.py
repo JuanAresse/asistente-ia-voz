@@ -35,7 +35,9 @@ ESTADOS_TURNO: tuple[str, ...] = ("completado", "interrumpido", "fallido")
 IDIOMAS: tuple[str, ...] = ("es", "en")
 _PATRON_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _CLAVES_CHAT_REPLY = frozenset({"texto", "retraso", "piezas", "tool_calls"})
-_CLAVES_PROVEEDOR_GUION = frozenset({"usar_busqueda_web_nativa", "modelos", "voces"})
+_CLAVES_PROVEEDOR_GUION = frozenset(
+    {"usar_busqueda_web_nativa", "modelos", "voces", "capacidades_declaradas"}
+)
 _CLAVES_GUION_CONOCIDAS = frozenset(
     {
         "mode",
@@ -277,6 +279,27 @@ def _validar_guion_generico(guion: dict[str, Any], *, prefijo: str, errores: lis
                 errores.append(
                     f"{prefijo}: guion_fake.proveedor.usar_busqueda_web_nativa debe ser booleano"
                 )
+            if "capacidades_declaradas" in proveedor:
+                capacidades = proveedor["capacidades_declaradas"]
+                if not isinstance(capacidades, dict):
+                    errores.append(
+                        f"{prefijo}: guion_fake.proveedor.capacidades_declaradas debe ser un objeto"
+                    )
+                else:
+                    no_permitidas = sorted(set(capacidades) - {"stt", "tts", "embeddings"})
+                    if no_permitidas:
+                        errores.append(
+                            f"{prefijo}: guion_fake.proveedor.capacidades_declaradas tiene "
+                            f"claves no permitidas {no_permitidas}"
+                        )
+                    for nombre_capacidad in ("stt", "tts", "embeddings"):
+                        if nombre_capacidad in capacidades and not isinstance(
+                            capacidades[nombre_capacidad], bool
+                        ):
+                            errores.append(
+                                f"{prefijo}: guion_fake.proveedor.capacidades_declaradas."
+                                f"{nombre_capacidad} debe ser booleano"
+                            )
 
 
 def _validar_esperado_tool_calling(
@@ -445,6 +468,7 @@ def validar_banco(datos: Any, *, nombre: str = "banco") -> list[str]:
         errores.append(f"{nombre}: 'casos' debe ser una lista no vacía")
         casos = []
 
+    es_banco_memoria = banco_id == "memoria"
     ids_vistos: set[str] = set()
     for indice, caso in enumerate(casos):
         if not isinstance(caso, dict):
@@ -486,30 +510,36 @@ def validar_banco(datos: Any, *, nombre: str = "banco") -> list[str]:
         if "notas" in caso and not isinstance(caso["notas"], str):
             errores.append(f"{prefijo}: 'notas' debe ser texto")
 
-        guion = caso.get("guion_fake")
-        if not isinstance(guion, dict) or not guion:
-            errores.append(f"{prefijo}: falta guion_fake para modo fake")
-            guion = None
-        else:
-            _validar_guion_generico(guion, prefijo=prefijo, errores=errores)
+        if not es_banco_memoria:
+            guion = caso.get("guion_fake")
+            if not isinstance(guion, dict) or not guion:
+                errores.append(f"{prefijo}: falta guion_fake para modo fake")
+                guion = None
+            else:
+                _validar_guion_generico(guion, prefijo=prefijo, errores=errores)
 
-        esperado = caso.get("esperado")
-        if not isinstance(esperado, dict) or not esperado:
-            errores.append(f"{prefijo}: esperado no puede estar vacío")
-            esperado = None
+            esperado = caso.get("esperado")
+            if not isinstance(esperado, dict) or not esperado:
+                errores.append(f"{prefijo}: esperado no puede estar vacío")
+                esperado = None
 
-        if banco_id == "tool_calling" and esperado is not None:
-            herramientas = _validar_esperado_tool_calling(
-                esperado, prefijo=prefijo, errores=errores
-            )
-            if guion is not None:
-                llamadas = _validar_chat_replies(guion, prefijo=prefijo, errores=errores)
-                _validar_consistencia_tool_calling(
-                    prefijo=prefijo,
-                    herramientas=herramientas,
-                    llamadas=llamadas,
-                    errores=errores,
+            if banco_id == "tool_calling" and esperado is not None:
+                herramientas = _validar_esperado_tool_calling(
+                    esperado, prefijo=prefijo, errores=errores
                 )
+                if guion is not None:
+                    llamadas = _validar_chat_replies(guion, prefijo=prefijo, errores=errores)
+                    _validar_consistencia_tool_calling(
+                        prefijo=prefijo,
+                        herramientas=herramientas,
+                        llamadas=llamadas,
+                        errores=errores,
+                    )
+
+    if es_banco_memoria:
+        from evals.memoria import validar_banco_memoria
+
+        errores.extend(validar_banco_memoria(datos, nombre=nombre))
 
     manifiesto = datos.get("manifiesto")
     if not isinstance(manifiesto, dict):

@@ -107,16 +107,27 @@ def _imprimir_resumen(resultado: Mapping[str, Any], banco: Mapping[str, Any]) ->
         f"exactitud={exactitud:.1f}% "
         f"IC95% Wilson=[{float(ic[0]) * 100:.1f}%, {float(ic[1]) * 100:.1f}%]"
     )
-    print(
-        f"Latencia total ms p50={latencia.get('p50')} p95={latencia.get('p95')} "
-        f"pasos_medios={resumen.get('pasos_medios')}"
-    )
-    print(
-        f"Tokens: entrada={tokens.get('entrada')} salida={tokens.get('salida')} "
-        f"total={tokens.get('total')} disponible={tokens.get('disponible')}"
-    )
-    costo = resumen.get("costo_usd")
-    print("Costo: no disponible" if costo is None else f"Costo USD: {costo}")
+    if "latencia_inyeccion_ms" in resumen:
+        inyeccion = resumen.get("latencia_inyeccion_ms") or {}
+        print(
+            f"Latencia de inyección ms p50={inyeccion.get('p50')} p95={inyeccion.get('p95')} "
+            "(fin de STT -> prompt listo)"
+        )
+        print(
+            f"Contaminación entre Perfiles: {resultado.get('contaminacion_perfiles')} (esperado 0)"
+        )
+        print(f"Duplicados residuales: {resultado.get('duplicados_residuales')} (esperado 0)")
+    else:
+        print(
+            f"Latencia total ms p50={latencia.get('p50')} p95={latencia.get('p95')} "
+            f"pasos_medios={resumen.get('pasos_medios')}"
+        )
+        print(
+            f"Tokens: entrada={tokens.get('entrada')} salida={tokens.get('salida')} "
+            f"total={tokens.get('total')} disponible={tokens.get('disponible')}"
+        )
+        costo = resumen.get("costo_usd")
+        print("Costo: no disponible" if costo is None else f"Costo USD: {costo}")
     tasa_error = float(resumen.get("tasa_error") or 0.0) * 100
     print(f"Tasa de error: {tasa_error:.1f}% ({resumen.get('errores')} errores de ejecución)")
 
