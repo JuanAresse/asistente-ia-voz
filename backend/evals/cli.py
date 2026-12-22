@@ -84,7 +84,68 @@ def _comando_manifest(args: argparse.Namespace) -> int:
     return 1 if hay_errores else 0
 
 
+def _imprimir_resumen_latencia(resultado: Mapping[str, Any]) -> None:
+    resumen: Mapping[str, Any] = resultado.get("resumen") or {}
+    datos_banco: Mapping[str, Any] = resultado.get("banco") or {}
+    modo = str(resultado.get("modo", ""))
+    print(
+        f"Banco: {datos_banco.get('id')} v{datos_banco.get('version')} "
+        f"sha256={datos_banco.get('sha256')} n={resumen.get('n')}"
+    )
+    if modo == "fake":
+        print(
+            "Modo: fake (determinista; overhead propio sin red ni modelo; "
+            "verifica el arnés y el contrato)"
+        )
+    else:
+        print(f"Modo: {modo}")
+    estados = resumen.get("estados") or {}
+    print(
+        "Estados: "
+        + " ".join(
+            f"{estado}={cantidad}"
+            for estado, cantidad in estados.items()
+            if isinstance(cantidad, int) and cantidad > 0
+        )
+        + f" (aciertos de expectativas {resumen.get('aciertos')}/{resumen.get('n')})"
+    )
+    primer_audio = resumen.get("primer_audio_ms") or {}
+    print(
+        f"Primer audio ms p50={primer_audio.get('p50')} p95={primer_audio.get('p95')} "
+        f"n={primer_audio.get('n')}"
+    )
+    etapas = resumen.get("etapas_ms") or {}
+    for etapa in ("stt_ms", "contexto_ms", "primer_delta_ms", "tts_ms", "total_ms"):
+        stats = etapas.get(etapa) or {}
+        print(f"  {etapa}: p50={stats.get('p50')} p95={stats.get('p95')} n={stats.get('n')}")
+    tokens = resumen.get("tokens") or {}
+    print(
+        f"Tokens: entrada={tokens.get('entrada')} salida={tokens.get('salida')} "
+        f"total={tokens.get('total')} disponible={tokens.get('disponible')}"
+    )
+    costo = resumen.get("costo_usd")
+    print("Costo: no disponible" if costo is None else f"Costo USD: {costo}")
+    tasa_error = float(resumen.get("tasa_error") or 0.0) * 100
+    ic = resumen.get("tasa_error_ic95_wilson") or [0.0, 1.0]
+    print(
+        f"Tasa de error: {tasa_error:.1f}% ({resumen.get('fallidos')}/{resumen.get('intentos')} "
+        f"Turnos fallidos; IC95% Wilson=[{float(ic[0]) * 100:.1f}%, {float(ic[1]) * 100:.1f}%])"
+    )
+    for caso in resultado.get("casos") or []:
+        if not isinstance(caso, Mapping) or caso.get("passed") is True:
+            continue
+        print(f"FALLO {caso.get('id')}: estado={caso.get('estado')}")
+        error = caso.get("error")
+        if isinstance(error, Mapping):
+            print(f"  error: {dict(error)}")
+        for mensaje in caso.get("errores") or []:
+            print(f"  - {mensaje}")
+
+
 def _imprimir_resumen(resultado: Mapping[str, Any], banco: Mapping[str, Any]) -> None:
+    if banco.get("banco") == "latencia" or "etapas_ms" in (resultado.get("resumen") or {}):
+        _imprimir_resumen_latencia(resultado)
+        return
     resumen: Mapping[str, Any] = resultado.get("resumen") or {}
     datos_banco: Mapping[str, Any] = resultado.get("banco") or {}
     modo = str(resultado.get("modo", ""))

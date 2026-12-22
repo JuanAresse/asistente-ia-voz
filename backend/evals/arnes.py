@@ -734,6 +734,20 @@ def ejecutar_banco(
             commit=commit,
             timeout_proveedor=timeout_proveedor,
         )
+    if str(banco.get("banco", "")) == "latencia":
+        from evals.latencia import ejecutar_banco_latencia
+
+        return ejecutar_banco_latencia(
+            banco,
+            modo=modo,
+            semilla=semilla,
+            repeticiones=repeticiones,
+            max_casos=max_casos,
+            database_url=database_url,
+            ahora=ahora,
+            commit=commit,
+            timeout_proveedor=timeout_proveedor,
+        )
     if modo not in MODOS_DISPONIBLES:
         raise ValueError(
             f"Modo no soportado: '{modo}'. Modos disponibles: {list(MODOS_DISPONIBLES)}"

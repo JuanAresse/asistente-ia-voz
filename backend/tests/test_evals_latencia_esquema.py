@@ -91,8 +91,7 @@ def test_banco_latencia_cubre_las_situaciones_pedidas() -> None:
     precarga = memoria["precarga"]["guion_fake"]["chat_replies"]
     llamadas = [call for reply in precarga for call in reply.get("tool_calls", [])]
     assert any(
-        call["name"] == "recuerdo" and call["arguments"]["accion"] == "guardar"
-        for call in llamadas
+        call["name"] == "recuerdo" and call["arguments"]["accion"] == "guardar" for call in llamadas
     )
 
 
@@ -156,9 +155,7 @@ def test_banco_latencia_no_contiene_claves_ni_credenciales() -> None:
         ),
     ],
 )
-def test_validador_latencia_rechaza_bancos_inconsistentes(
-    mutacion: Any, esperado: str
-) -> None:
+def test_validador_latencia_rechaza_bancos_inconsistentes(mutacion: Any, esperado: str) -> None:
     banco = copy.deepcopy(_sin_manifiesto(_banco()))
     mutacion(banco)
     errores = _errores(banco)
