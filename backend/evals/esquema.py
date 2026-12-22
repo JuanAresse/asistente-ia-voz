@@ -503,6 +503,7 @@ def validar_banco(datos: Any, *, nombre: str = "banco") -> list[str]:
 
     es_banco_memoria = banco_id == "memoria"
     es_banco_interrupcion = banco_id == "interrupcion"
+    es_banco_latencia = banco_id == "latencia"
     ids_vistos: set[str] = set()
     for indice, caso in enumerate(casos):
         if not isinstance(caso, dict):
@@ -578,6 +579,10 @@ def validar_banco(datos: Any, *, nombre: str = "banco") -> list[str]:
         from evals.interrupcion import validar_banco_interrupcion
 
         errores.extend(validar_banco_interrupcion(datos, nombre=nombre))
+    elif es_banco_latencia:
+        from evals.latencia import validar_banco_latencia
+
+        errores.extend(validar_banco_latencia(datos, nombre=nombre))
 
     manifiesto = datos.get("manifiesto")
     if not isinstance(manifiesto, dict):

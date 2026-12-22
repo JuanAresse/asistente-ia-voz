@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "banco": "latencia",
+  "version": 1,
+  "descripcion": "Banco latencia v1 de Vox: conjunto fijo de 6 Turnos de medición (sin Herramienta, una Herramienta, varias frases TTS, interrumpido, fallido y con inyección de Memoria) con guion del Proveedor falso y manifiesto SHA-256. Licencia MIT del repositorio; en modo fake las métricas miden el overhead propio del pipeline (backend real, PostgreSQL y Proveedor falso locales), sin red ni modelo real.",
+  "casos": [
+    {
+      "id": "lat-001-sin-herramienta",
+      "categoria": "sin_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Hola, ¿qué tal?",
+      "guion_fake": {
+        "transcriptions": [
+          "Hola, ¿qué tal?"
+        ],
+        "chat_replies": [
+          {
+            "texto": "Hola, soy Vox."
+          }
+        ],
+        "speech_seconds": 0.15
+      },
+      "esperado": {
+        "estado_turno": "completado",
+        "herramientas": [],
+        "frases_tts": 1
+      },
+      "notas": "Turno mínimo: saludo sin Herramienta, una frase de respuesta y una síntesis TTS."
+    },
+    {
+      "id": "lat-002-una-herramienta",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué hora es?",
+      "guion_fake": {
+        "transcriptions": [
+          "¿Qué hora es?"
+        ],
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_hora_lat",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": "Son las diez y media."
+          }
+        ],
+        "speech_seconds": 0.15
+      },
+      "esperado": {
+        "estado_turno": "completado",
+        "herramientas": [
+          "hora_fecha"
+        ],
+        "frases_tts": 1
+      },
+      "notas": "Un paso de chat con tool_call a hora_fecha y un segundo paso con la respuesta hablada."
+    },
+    {
+      "id": "lat-003-varias-frases-tts",
+      "categoria": "varias_frases_tts",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Cuéntame tres cosas sobre ti.",
+      "guion_fake": {
+        "transcriptions": [
+          "Cuéntame tres cosas sobre ti."
+        ],
+        "chat_replies": [
+          {
+            "texto": "Soy Vox. Hablo poco. Y escucho mucho."
+          }
+        ],
+        "speech_seconds": 0.15
+      },
+      "esperado": {
+        "estado_turno": "completado",
+        "herramientas": [],
+        "frases_tts": 3
+      },
+      "notas": "Respuesta de tres frases: el TroceadorFrases dispara tres síntesis TTS encadenadas."
+    },
+    {
+      "id": "lat-004-interrumpido",
+      "categoria": "interrumpido",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Cuéntame un cuento largo.",
+      "guion_fake": {
+        "transcriptions": [
+          "Cuéntame un cuento largo."
+        ],
+        "chat_replies": [
+          {
+            "texto": "Primera frase del cuento. Segunda frase del cuento. Tercera frase del cuento. Cuarta frase del cuento.",
+            "piezas": [
+              "Primera frase del cuento. ",
+              "Segunda frase del cuento. ",
+              "Tercera frase del cuento. ",
+              "Cuarta frase del cuento."
+            ],
+            "retraso": 0.3
+          }
+        ],
+        "speech_seconds": 0.15
+      },
+      "esperado": {
+        "estado_turno": "interrumpido",
+        "herramientas": [],
+        "cancelar_tras": "primer_audio"
+      },
+      "notas": "El arnés envía cancel al recibir el primer assistant.audio; el retraso de 0,3 s por pieza deja streaming pendiente de forma determinista."
+    },
+    {
+      "id": "lat-005-fallido",
+      "categoria": "fallido",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué hora es?",
+      "guion_fake": {
+        "transcriptions": [
+          "¿Qué hora es?"
+        ],
+        "chat_replies": [
+          {
+            "texto": "No se usará: el chat responde 500."
+          }
+        ],
+        "mode_por_ruta": {
+          "/v1/chat/completions": "500"
+        }
+      },
+      "esperado": {
+        "estado_turno": "fallido",
+        "herramientas": [],
+        "codigo_error_turno": "proveedor_no_disponible"
+      },
+      "notas": "El Proveedor falso responde 500 en /v1/chat/completions: el Turno termina fallido con código proveedor_no_disponible y sin audio."
+    },
+    {
+      "id": "lat-006-memoria-con-inyeccion",
+      "categoria": "memoria_con_inyeccion",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Dónde vivo?",
+      "precarga": {
+        "enunciado": "recuerda que vivo en Rosario",
+        "guion_fake": {
+          "transcriptions": [
+            "recuerda que vivo en Rosario"
+          ],
+          "chat_replies": [
+            {
+              "texto": "",
+              "tool_calls": [
+                {
+                  "id": "call_recuerdo_lat",
+                  "name": "recuerdo",
+                  "arguments": {
+                    "accion": "guardar",
+                    "contenido": "El Usuario vive en Rosario"
+                  }
+                }
+              ]
+            },
+            {
+              "texto": "Lo recordaré."
+            }
+          ]
+        }
+      },
+      "guion_fake": {
+        "transcriptions": [
+          "¿Dónde vivo?"
+        ],
+        "chat_replies": [
+          {
+            "texto": "Vives en Rosario."
+          }
+        ],
+        "speech_seconds": 0.15
+      },
+      "esperado": {
+        "estado_turno": "completado",
+        "herramientas": [],
+        "recuerdos_inyectados_min": 1,
+        "frases_tts": 1
+      },
+      "notas": "Precarga no medida: guarda un Recuerdo con la Herramienta recuerdo; el Turno medido lo recupera e inyecta en el prompt (contexto_ms incluye recuperación e inyección)."
+    }
+  ],
+  "manifiesto": {
+    "algoritmo": "sha256",
+    "sha256": "7f7cde9971dad78f49df5ffcda7d3407e0ad41a416cea63f1f1e4aea12fad14d",
+    "n_casos": 6,
+    "categorias": [
+      "fallido",
+      "interrumpido",
+      "memoria_con_inyeccion",
+      "sin_herramienta",
+      "una_herramienta",
+      "varias_frases_tts"
+    ]
+  }
+}
