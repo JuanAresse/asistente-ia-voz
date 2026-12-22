@@ -21,6 +21,8 @@ from evals.esquema import (
 from evals.resultados import RESULTADOS_DIR, guardar_resultado
 from evals.tablas import tablas_markdown
 
+SALIDA_REPORTE_DEFECTO = Path(__file__).resolve().parents[2] / "docs" / "evaluacion-voz.md"
+
 
 def _entero_positivo(texto: str) -> int:
     try:
@@ -285,6 +287,47 @@ def _comando_tablas(args: argparse.Namespace) -> int:
     return 0
 
 
+def _comando_reporte(args: argparse.Namespace) -> int:
+    from evals.reporte import generar_reporte
+
+    resultados_dir = Path(args.resultados) if args.resultados else RESULTADOS_DIR
+    bancos_dir = Path(args.bancos) if args.bancos else BANCOS_DIR
+    salida = Path(args.salida) if args.salida else SALIDA_REPORTE_DEFECTO
+    if not resultados_dir.is_dir():
+        print(f"ERROR: no existe el directorio de resultados {resultados_dir}", file=sys.stderr)
+        return 1
+    try:
+        contenido = generar_reporte(resultados_dir, bancos_dir)
+    except Exception as exc:
+        print(
+            f"ERROR no se pudo generar el reporte: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
+        return 1
+    if args.verificar:
+        if not salida.exists():
+            print(
+                f"ERROR: {salida} no existe; generarlo con `python -m evals reporte`",
+                file=sys.stderr,
+            )
+            return 1
+        actual = salida.read_text(encoding="utf-8")
+        if actual != contenido:
+            print(
+                f"ERROR: {salida} está desincronizado con los resultados crudos; "
+                "regenerarlo con `python -m evals reporte`",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"OK {salida} coincide con los resultados crudos")
+        return 0
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    with salida.open("w", encoding="utf-8", newline="\n") as archivo:
+        archivo.write(contenido)
+    print(f"Reporte guardado en: {salida}")
+    return 0
+
+
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m evals",
@@ -363,6 +406,32 @@ def construir_parser() -> argparse.ArgumentParser:
         help="Rutas de resultados JSON; por defecto todos los de evals/resultados",
     )
     tablas.set_defaults(func=_comando_tablas)
+
+    reporte = sub.add_parser(
+        "reporte",
+        help="Genera o verifica docs/evaluacion-voz.md desde los resultados crudos JSON",
+    )
+    reporte.add_argument(
+        "--resultados",
+        default=None,
+        help=f"Directorio de resultados crudos (por defecto {RESULTADOS_DIR})",
+    )
+    reporte.add_argument(
+        "--bancos",
+        default=None,
+        help=f"Directorio de bancos para enlazar metadatos (por defecto {BANCOS_DIR})",
+    )
+    reporte.add_argument(
+        "--salida",
+        default=None,
+        help=f"Ruta del reporte Markdown (por defecto {SALIDA_REPORTE_DEFECTO})",
+    )
+    reporte.add_argument(
+        "--verificar",
+        action="store_true",
+        help="No escribe: falla si el reporte existente difiere del generado",
+    )
+    reporte.set_defaults(func=_comando_reporte)
     return parser
 
 

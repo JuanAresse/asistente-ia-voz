@@ -1,0 +1,418 @@
+"""Pruebas del generador y verificador del reporte consolidado de evals."""
+
+from __future__ import annotations
+
+import copy
+import json
+import shutil
+from pathlib import Path
+from typing import Any
+
+from evals.cli import main
+from evals.esquema import BANCOS_DIR, cargar_banco
+from evals.latencia import construir_resultado_latencia
+from evals.reporte import generar_reporte, seleccionar_resultados
+from evals.resultados import RESULTADOS_DIR, guardar_resultado
+from evals.tablas import tablas_markdown
+
+RAIZ = Path(__file__).resolve().parents[2]
+DOCUMENTO = RAIZ / "docs" / "evaluacion-voz.md"
+
+
+def _tool_calling_fake() -> dict[str, Any]:
+    stats = {
+        "n": 4,
+        "aciertos": 3,
+        "exactitud": 0.75,
+        "ic95_wilson": [0.3006, 0.9544],
+        "latencia_ms": {"p50": 1111.11, "p95": 2222.22},
+        "pasos_medios": 2.0,
+        "tokens": {"entrada": 40, "salida": 20, "total": 60, "disponible": True},
+        "costo_usd": None,
+        "tasa_error": 0.0,
+        "errores": 0,
+    }
+    return {
+        "schema_version": 1,
+        "fecha": "2027-01-01T00:00:00+00:00",
+        "commit": "aaaa1111",
+        "modo": "fake",
+        "proveedor": "fake",
+        "modelos": {
+            "chat": "fake-model",
+            "stt": "fake-stt",
+            "tts": "fake-tts",
+            "embeddings": "fake-embeddings",
+        },
+        "banco": {"id": "tool_calling", "version": 1, "sha256": "a" * 64, "n": 4},
+        "configuracion": {
+            "semilla": 0,
+            "repeticiones": 1,
+            "max_casos": None,
+            "presupuesto_max_usd": None,
+        },
+        "resumen": stats,
+        "por_categoria": {"sin_herramienta": stats},
+        "casos": [
+            {
+                "id": "tc-x",
+                "categoria": "sin_herramienta",
+                "passed": False,
+                "estado": "ok",
+                "error": None,
+                "errores": ["Herramientas esperadas [], observadas ['clima']"],
+            }
+        ],
+    }
+
+
+def _tool_calling_real() -> dict[str, Any]:
+    datos = _tool_calling_fake()
+    datos["modo"] = "opencode-go"
+    datos["proveedor"] = "opencode-go"
+    datos["fecha"] = "2027-01-02T00:00:00+00:00"
+    datos["commit"] = "bbbb2222"
+    datos["modelos"] = {
+        "chat": "deepseek-v4.1-flash",
+        "stt": "fake-stt",
+        "tts": "fake-tts",
+        "embeddings": "text-embedding-3-small",
+    }
+    datos["resumen"] = {
+        **datos["resumen"],
+        "n": 2,
+        "aciertos": 1,
+        "exactitud": 0.5,
+        "ic95_wilson": [0.0945, 0.9055],
+        "tokens": {"entrada": 20, "salida": 10, "total": 30, "disponible": True},
+        "costo_usd": 0.0012,
+    }
+    datos["por_categoria"] = {"sin_herramienta": datos["resumen"]}
+    datos["configuracion"] = {
+        "semilla": 0,
+        "repeticiones": 1,
+        "max_casos": None,
+        "presupuesto_max_usd": 0.5,
+    }
+    return datos
+
+
+def _memoria_fake() -> dict[str, Any]:
+    stats = {
+        "n": 2,
+        "aciertos": 2,
+        "exactitud": 1.0,
+        "ic95_wilson": [0.3424, 1.0],
+        "latencia_inyeccion_ms": {"p50": 701.66, "p95": 805.37},
+        "tasa_error": 0.0,
+        "errores": 0,
+    }
+    return {
+        "schema_version": 1,
+        "fecha": "2027-01-01T01:00:00+00:00",
+        "commit": "cccc3333",
+        "modo": "fake",
+        "proveedor": "fake",
+        "modelos": {
+            "chat": "fake-model",
+            "stt": "fake-stt",
+            "tts": "fake-tts",
+            "embeddings": "fake-embeddings",
+        },
+        "banco": {"id": "memoria", "version": 1, "sha256": "b" * 64, "n": 2},
+        "configuracion": {
+            "semilla": 0,
+            "repeticiones": 1,
+            "max_casos": None,
+            "presupuesto_max_usd": None,
+        },
+        "resumen": stats,
+        "por_categoria": {"guardar_explicito": stats},
+        "contaminacion_perfiles": 0,
+        "duplicados_residuales": 0,
+        "latencia_inyeccion_ms": {"p50": 701.66, "p95": 805.37},
+        "casos": [],
+    }
+
+
+def _latencia_fake(total_ms: float = 1000.0) -> dict[str, Any]:
+    banco = cargar_banco(BANCOS_DIR / "latencia.json")
+
+    def caso(
+        categoria: str, estado: str, total: float, primer_audio: float | None
+    ) -> dict[str, Any]:
+        return {
+            "id": f"lat-{categoria}",
+            "categoria": categoria,
+            "repeticion": 0,
+            "passed": True,
+            "estado": estado,
+            "stt_ms": 100.0,
+            "contexto_ms": 50.0,
+            "primer_delta_ms": 20.0 if estado != "fallido" else None,
+            "tts_ms": 30.0 if estado != "fallido" else None,
+            "primer_audio_ms": primer_audio,
+            "total_ms": total,
+            "tokens": {"entrada": 10, "salida": 6, "total": 16, "disponible": True},
+            "costo_usd": None,
+        }
+
+    casos = [
+        caso("sin_herramienta", "completado", total_ms, 500.0),
+        caso("interrumpido", "interrumpido", total_ms, 500.0),
+        caso("fallido", "fallido", total_ms / 2, None),
+    ]
+    return construir_resultado_latencia(
+        banco=banco,
+        modo="fake",
+        semilla=0,
+        repeticiones=1,
+        max_casos=None,
+        casos=casos,
+        fecha="2027-01-01T02:00:00+00:00",
+        commit="dddd4444",
+        condiciones={"sistema_operativo": "Linux-Test", "base_datos": {"motor": "PostgreSQL"}},
+    )
+
+
+def _directorio_sintetico(tmp_path: Path) -> Path:
+    directorio = tmp_path / "resultados"
+    directorio.mkdir()
+    (directorio / "20270101-000000-tool_calling-fake.json").write_text(
+        json.dumps(_tool_calling_fake(), ensure_ascii=False), encoding="utf-8"
+    )
+    (directorio / "20270101-010000-memoria-fake.json").write_text(
+        json.dumps(_memoria_fake(), ensure_ascii=False), encoding="utf-8"
+    )
+    (directorio / "20270101-020000-latencia-fake.json").write_text(
+        json.dumps(_latencia_fake(), ensure_ascii=False), encoding="utf-8"
+    )
+    shutil.copy(
+        RESULTADOS_DIR / "20261222-011407-interrupcion-fake.json",
+        directorio / "20261222-011407-interrupcion-fake.json",
+    )
+    return directorio
+
+
+def test_reporte_versionado_coincide_con_json_crudos() -> None:
+    assert DOCUMENTO.read_text(encoding="utf-8") == generar_reporte()
+
+
+def test_cli_reporte_verificar_sobre_documento_versionado() -> None:
+    assert main(["reporte", "--verificar"]) == 0
+
+
+def test_reporte_deriva_bancos_condiciones_y_tablas_de_los_json() -> None:
+    reporte = generar_reporte()
+    seleccionados = seleccionar_resultados(RESULTADOS_DIR)
+    assert seleccionados
+    assert "## Problema" in reporte
+    assert "## Método" in reporte
+    assert "## Bancos" in reporte
+    assert "## Condiciones por corrida" in reporte
+    assert "## Tool calling" in reporte
+    assert "## Memoria" in reporte
+    assert "## Interrupción y Manos libres" in reporte
+    assert "## Latencia y costo" in reporte
+    assert "## Qué prueba y qué NO prueba cada modo" in reporte
+    assert "## Análisis de fallos" in reporte
+    assert "## Límites" in reporte
+    assert "## Reproducción" in reporte
+    assert "../backend/evals/README.md" in reporte
+    assert "adr/0008-evaluacion-de-voz-con-proveedor-falso-y-corridas-reales.md" in reporte
+
+    for (banco_id, _modo), resultado in seleccionados.items():
+        sha = resultado["banco"]["sha256"]
+        assert f"`{sha}`" in reporte, banco_id
+        assert resultado["fecha"] in reporte, banco_id
+        assert resultado["commit"] in reporte, banco_id
+        assert tablas_markdown(resultado) in reporte, banco_id
+        archivo_banco = BANCOS_DIR / f"{banco_id}.json"
+        if archivo_banco.exists():
+            assert f"../backend/evals/bancos/{banco_id}.json" in reporte
+
+
+def test_reporte_muestra_pendientes_reales_cuando_no_hay_corridas_reales(
+    tmp_path: Path,
+) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+    assert "pendiente de clave OpenCode Go" in reporte
+    assert "pendiente de créditos OpenCode Console" in reporte
+    assert "pendiente de la corrida real (ticket 06)" in reporte
+    assert "python -m evals run --banco latencia --modo opencode-go" in reporte
+    assert "--presupuesto-max-usd 0.5" in reporte
+
+
+def test_reporte_incluye_corrida_real_cuando_existe(tmp_path: Path) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    antes = generar_reporte(directorio, BANCOS_DIR)
+    seccion_antes = antes.split("## Tool calling", 1)[1].split("## Memoria", 1)[0]
+    assert "50.0 %" not in seccion_antes
+    assert "| opencode-go (real: chat+embeddings; audio falso) |" not in seccion_antes
+    (directorio / "20270102-000000-tool_calling-opencode-go.json").write_text(
+        json.dumps(_tool_calling_real(), ensure_ascii=False), encoding="utf-8"
+    )
+    despues = generar_reporte(directorio, BANCOS_DIR)
+    seccion = despues.split("## Tool calling", 1)[1].split("## Memoria", 1)[0]
+    assert "opencode-go" in seccion
+    assert "bbbb2222" in seccion
+    assert "50.0 %" in seccion
+    assert "deepseek-v4.1-flash" in despues
+    assert tablas_markdown(_tool_calling_real()) in despues
+    # La sección de Memoria sigue con su pendiente real, y Tool calling ya no.
+    seccion_memoria = despues.split("## Memoria", 1)[1].split("## Interrupción y Manos libres", 1)[
+        0
+    ]
+    assert "pendiente de clave OpenCode Go" in seccion_memoria
+    assert "pendiente de clave OpenCode Go" not in seccion
+
+
+def test_reporte_deriva_las_cifras_de_los_json_sin_valores_fijos(tmp_path: Path) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    ruta_latencia = directorio / "20270101-020000-latencia-fake.json"
+    primero = generar_reporte(directorio, BANCOS_DIR)
+    assert "500.0 / 500.0" in primero
+    assert "1000.0 / 1000.0" in primero
+
+    datos = json.loads(ruta_latencia.read_text(encoding="utf-8"))
+    datos["resumen"]["etapas_ms"]["total_ms"]["p50"] = 987.0
+    ruta_latencia.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
+    segundo = generar_reporte(directorio, BANCOS_DIR)
+    assert "987.0 / 1000.0" in segundo
+    assert "987.0 / 1000.0" not in primero
+
+    # Cambiar un número del JSON de tool_calling cambia la tabla del reporte.
+    ruta_tool = directorio / "20270101-000000-tool_calling-fake.json"
+    datos_tool = json.loads(ruta_tool.read_text(encoding="utf-8"))
+    datos_tool["resumen"]["exactitud"] = 0.25
+    datos_tool["resumen"]["aciertos"] = 1
+    datos_tool["por_categoria"]["sin_herramienta"] = datos_tool["resumen"]
+    ruta_tool.write_text(json.dumps(datos_tool, ensure_ascii=False), encoding="utf-8")
+    tercero = generar_reporte(directorio, BANCOS_DIR)
+    assert "25.0 %" in tercero
+    assert "75.0 %" in primero
+
+
+def test_reporte_incluye_analisis_de_fallos_y_latencia_derivada(tmp_path: Path) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+    seccion_fallos = reporte.split("## Análisis de fallos", 1)[1].split("## Límites", 1)[0]
+    assert "tc-x" in seccion_fallos
+    assert "fallido" in seccion_fallos.lower()
+    seccion_latencia = reporte.split("## Latencia y costo", 1)[1].split("## Qué prueba", 1)[0]
+    assert "overhead propio" in seccion_latencia.lower()
+    assert "500.0 / 500.0" in seccion_latencia
+    assert "1000.0 / 1000.0" in seccion_latencia
+    assert "Tasa de error" in seccion_latencia or "tasa de error" in seccion_latencia
+    assert "no disponible" in seccion_latencia.lower()
+
+    datos = json.loads((directorio / "20270101-020000-latencia-fake.json").read_text("utf-8"))
+    assert datos["resumen"]["costo_usd"] is None
+
+
+def test_cli_reporte_escribe_y_verifica(tmp_path: Path) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    salida = tmp_path / "evaluacion.md"
+    codigo = main(
+        [
+            "reporte",
+            "--resultados",
+            str(directorio),
+            "--bancos",
+            str(BANCOS_DIR),
+            "--salida",
+            str(salida),
+        ]
+    )
+    assert codigo == 0
+    esperado = generar_reporte(directorio, BANCOS_DIR)
+    assert salida.read_text(encoding="utf-8") == esperado
+    assert (
+        main(
+            [
+                "reporte",
+                "--resultados",
+                str(directorio),
+                "--bancos",
+                str(BANCOS_DIR),
+                "--salida",
+                str(salida),
+                "--verificar",
+            ]
+        )
+        == 0
+    )
+    salida.write_text(esperado + "\nmanipulado\n", encoding="utf-8")
+    assert (
+        main(
+            [
+                "reporte",
+                "--resultados",
+                str(directorio),
+                "--bancos",
+                str(BANCOS_DIR),
+                "--salida",
+                str(salida),
+                "--verificar",
+            ]
+        )
+        == 1
+    )
+    # Reescritura explícita y verificación posterior.
+    assert (
+        main(
+            [
+                "reporte",
+                "--resultados",
+                str(directorio),
+                "--bancos",
+                str(BANCOS_DIR),
+                "--salida",
+                str(salida),
+            ]
+        )
+        == 0
+    )
+    assert (
+        main(
+            [
+                "reporte",
+                "--resultados",
+                str(directorio),
+                "--bancos",
+                str(BANCOS_DIR),
+                "--salida",
+                str(salida),
+                "--verificar",
+            ]
+        )
+        == 0
+    )
+
+
+def test_seleccionar_resultados_toma_la_corrida_mas_reciente_por_banco_y_modo(
+    tmp_path: Path,
+) -> None:
+    directorio = tmp_path / "resultados"
+    directorio.mkdir()
+    viejo = _tool_calling_fake()
+    viejo["fecha"] = "2026-12-21T00:00:00+00:00"
+    nuevo = copy.deepcopy(viejo)
+    nuevo["fecha"] = "2026-12-22T00:00:00+00:00"
+    (directorio / "20261221-000000-tool_calling-fake.json").write_text(
+        json.dumps(viejo), encoding="utf-8"
+    )
+    (directorio / "20261222-000000-tool_calling-fake.json").write_text(
+        json.dumps(nuevo), encoding="utf-8"
+    )
+    (directorio / "no-es-un-resultado.json").write_text('{"hola": 1}', encoding="utf-8")
+    seleccion = seleccionar_resultados(directorio)
+    assert set(seleccion) == {("tool_calling", "fake")}
+    assert seleccion[("tool_calling", "fake")]["fecha"] == "2026-12-22T00:00:00+00:00"
+
+
+def test_guardar_resultado_latencia_sigue_nombre_estable(tmp_path: Path) -> None:
+    ruta = guardar_resultado(_latencia_fake(), resultados_dir=tmp_path)
+    assert ruta.name.endswith("-latencia-fake.json")
+    assert ruta.exists()
