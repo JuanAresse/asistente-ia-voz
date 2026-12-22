@@ -21,6 +21,8 @@ from evals.esquema import (
 from evals.resultados import RESULTADOS_DIR, guardar_resultado
 from evals.tablas import tablas_markdown
 
+SALIDA_REPORTE_DEFECTO = Path(__file__).resolve().parents[2] / "docs" / "evaluacion-voz.md"
+
 
 def _entero_positivo(texto: str) -> int:
     try:
@@ -84,7 +86,68 @@ def _comando_manifest(args: argparse.Namespace) -> int:
     return 1 if hay_errores else 0
 
 
+def _imprimir_resumen_latencia(resultado: Mapping[str, Any]) -> None:
+    resumen: Mapping[str, Any] = resultado.get("resumen") or {}
+    datos_banco: Mapping[str, Any] = resultado.get("banco") or {}
+    modo = str(resultado.get("modo", ""))
+    print(
+        f"Banco: {datos_banco.get('id')} v{datos_banco.get('version')} "
+        f"sha256={datos_banco.get('sha256')} n={resumen.get('n')}"
+    )
+    if modo == "fake":
+        print(
+            "Modo: fake (determinista; overhead propio sin red ni modelo; "
+            "verifica el arnés y el contrato)"
+        )
+    else:
+        print(f"Modo: {modo}")
+    estados = resumen.get("estados") or {}
+    print(
+        "Estados: "
+        + " ".join(
+            f"{estado}={cantidad}"
+            for estado, cantidad in estados.items()
+            if isinstance(cantidad, int) and cantidad > 0
+        )
+        + f" (aciertos de expectativas {resumen.get('aciertos')}/{resumen.get('n')})"
+    )
+    primer_audio = resumen.get("primer_audio_ms") or {}
+    print(
+        f"Primer audio ms p50={primer_audio.get('p50')} p95={primer_audio.get('p95')} "
+        f"n={primer_audio.get('n')}"
+    )
+    etapas = resumen.get("etapas_ms") or {}
+    for etapa in ("stt_ms", "contexto_ms", "primer_delta_ms", "tts_ms", "total_ms"):
+        stats = etapas.get(etapa) or {}
+        print(f"  {etapa}: p50={stats.get('p50')} p95={stats.get('p95')} n={stats.get('n')}")
+    tokens = resumen.get("tokens") or {}
+    print(
+        f"Tokens: entrada={tokens.get('entrada')} salida={tokens.get('salida')} "
+        f"total={tokens.get('total')} disponible={tokens.get('disponible')}"
+    )
+    costo = resumen.get("costo_usd")
+    print("Costo: no disponible" if costo is None else f"Costo USD: {costo}")
+    tasa_error = float(resumen.get("tasa_error") or 0.0) * 100
+    ic = resumen.get("tasa_error_ic95_wilson") or [0.0, 1.0]
+    print(
+        f"Tasa de error: {tasa_error:.1f}% ({resumen.get('fallidos')}/{resumen.get('intentos')} "
+        f"Turnos fallidos; IC95% Wilson=[{float(ic[0]) * 100:.1f}%, {float(ic[1]) * 100:.1f}%])"
+    )
+    for caso in resultado.get("casos") or []:
+        if not isinstance(caso, Mapping) or caso.get("passed") is True:
+            continue
+        print(f"FALLO {caso.get('id')}: estado={caso.get('estado')}")
+        error = caso.get("error")
+        if isinstance(error, Mapping):
+            print(f"  error: {dict(error)}")
+        for mensaje in caso.get("errores") or []:
+            print(f"  - {mensaje}")
+
+
 def _imprimir_resumen(resultado: Mapping[str, Any], banco: Mapping[str, Any]) -> None:
+    if banco.get("banco") == "latencia" or "etapas_ms" in (resultado.get("resumen") or {}):
+        _imprimir_resumen_latencia(resultado)
+        return
     resumen: Mapping[str, Any] = resultado.get("resumen") or {}
     datos_banco: Mapping[str, Any] = resultado.get("banco") or {}
     modo = str(resultado.get("modo", ""))
@@ -224,6 +287,47 @@ def _comando_tablas(args: argparse.Namespace) -> int:
     return 0
 
 
+def _comando_reporte(args: argparse.Namespace) -> int:
+    from evals.reporte import generar_reporte
+
+    resultados_dir = Path(args.resultados) if args.resultados else RESULTADOS_DIR
+    bancos_dir = Path(args.bancos) if args.bancos else BANCOS_DIR
+    salida = Path(args.salida) if args.salida else SALIDA_REPORTE_DEFECTO
+    if not resultados_dir.is_dir():
+        print(f"ERROR: no existe el directorio de resultados {resultados_dir}", file=sys.stderr)
+        return 1
+    try:
+        contenido = generar_reporte(resultados_dir, bancos_dir)
+    except Exception as exc:
+        print(
+            f"ERROR no se pudo generar el reporte: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
+        return 1
+    if args.verificar:
+        if not salida.exists():
+            print(
+                f"ERROR: {salida} no existe; generarlo con `python -m evals reporte`",
+                file=sys.stderr,
+            )
+            return 1
+        actual = salida.read_text(encoding="utf-8")
+        if actual != contenido:
+            print(
+                f"ERROR: {salida} está desincronizado con los resultados crudos; "
+                "regenerarlo con `python -m evals reporte`",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"OK {salida} coincide con los resultados crudos")
+        return 0
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    with salida.open("w", encoding="utf-8", newline="\n") as archivo:
+        archivo.write(contenido)
+    print(f"Reporte guardado en: {salida}")
+    return 0
+
+
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m evals",
@@ -302,6 +406,32 @@ def construir_parser() -> argparse.ArgumentParser:
         help="Rutas de resultados JSON; por defecto todos los de evals/resultados",
     )
     tablas.set_defaults(func=_comando_tablas)
+
+    reporte = sub.add_parser(
+        "reporte",
+        help="Genera o verifica docs/evaluacion-voz.md desde los resultados crudos JSON",
+    )
+    reporte.add_argument(
+        "--resultados",
+        default=None,
+        help=f"Directorio de resultados crudos (por defecto {RESULTADOS_DIR})",
+    )
+    reporte.add_argument(
+        "--bancos",
+        default=None,
+        help=f"Directorio de bancos para enlazar metadatos (por defecto {BANCOS_DIR})",
+    )
+    reporte.add_argument(
+        "--salida",
+        default=None,
+        help=f"Ruta del reporte Markdown (por defecto {SALIDA_REPORTE_DEFECTO})",
+    )
+    reporte.add_argument(
+        "--verificar",
+        action="store_true",
+        help="No escribe: falla si el reporte existente difiere del generado",
+    )
+    reporte.set_defaults(func=_comando_reporte)
     return parser
 
 

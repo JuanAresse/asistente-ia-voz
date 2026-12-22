@@ -2,7 +2,7 @@
 
 Arnés de evaluación que recorre el backend real de **Vox** (FastAPI, WebSocket `/ws/conversation`, API REST y PostgreSQL con pgvector) con el **Proveedor falso** en proceso y sin red externa. Los bancos son JSON versionados con manifiesto SHA-256; el validador es offline; el grader es determinista; los resultados crudos se guardan como JSON y las tablas Markdown se generan desde ellos.
 
-El banco `tool_calling` v1 tiene **50 casos** (16 `una_herramienta`, 8 `multi_herramienta`, 5 `sin_herramienta`, 7 `argumentos_invalidos`, 10 `error_estructurado`, 2 `buscar_web_desactivada` y 2 `limite_iteraciones`), 38 en español y 12 en inglés (24 %). Cubre las nueve **Herramientas** del registro (`hora_fecha`, `clima`, `abrir_web`, `recuerdo`, `notas`, `listas`, `temporizador`, `recordatorio` y `buscar_web`) y sus acciones principales, con `clima` contra el stub local `FakeOpenMeteo` para no usar red externa.
+El banco `tool_calling` v1 tiene **50 casos** (16 `una_herramienta`, 8 `multi_herramienta`, 5 `sin_herramienta`, 7 `argumentos_invalidos`, 10 `error_estructurado`, 2 `buscar_web_desactivada` y 2 `limite_iteraciones`), 38 en español y 12 en inglés (24 %). Cubre las nueve **Herramientas** del registro (`hora_fecha`, `clima`, `abrir_web`, `recuerdo`, `notas`, `listas`, `temporizador`, `recordatorio` y `buscar_web`) y sus acciones principales, con `clima` contra el stub local `FakeOpenMeteo` para no usar red externa. El banco `latencia` v1 tiene **6 escenarios fijos** (`sin_herramienta`, `una_herramienta`, `varias_frases_tts`, `interrumpido`, `fallido` y `memoria_con_inyeccion`) con N repeticiones por escenario (20 en la corrida publicada) para medir tiempo a primer audio, p50/p95 por etapa, estados, tokens, tasa de error y costo.
 
 Metodología y límites en el [ADR 0008](../../docs/adr/0008-evaluacion-de-voz-con-proveedor-falso-y-corridas-reales.md). En modo `fake` el **Proveedor falso** emite las llamadas guionizadas: la corrida verifica el arnés, el contrato y el grader, **no** la calidad de un modelo. Los bancos y resultados se publican bajo la licencia MIT del repositorio y P4 (Eval-lab ES) puede reutilizar hasta 20 escenarios con atribución y hash (ver [Reutilización](#reutilización-por-p4-eval-lab-es)).
 
@@ -34,11 +34,11 @@ python -m evals validar
 
 ```bash
 # Validación offline: esquema, expectativas, consistencia con el guion y manifiesto/hash
-# (sin --banco valida todos los bancos de evals/bancos: tool_calling, memoria e interrupcion)
-python -m evals validar [--banco tool_calling | --banco memoria | --banco interrupcion | --banco ruta/al/banco.json]
+# (sin --banco valida todos los bancos de evals/bancos: tool_calling, memoria, interrupcion y latencia)
+python -m evals validar [--banco tool_calling | --banco memoria | --banco interrupcion | --banco latencia | --banco ruta/al/banco.json]
 
 # Recalcular y escribir el manifiesto embebido (SHA-256, n_casos, categorias)
-python -m evals manifest [--banco tool_calling | --banco memoria | --banco interrupcion | --banco ruta/al/banco.json]
+python -m evals manifest [--banco tool_calling | --banco memoria | --banco interrupcion | --banco latencia | --banco ruta/al/banco.json]
 
 # Correr un banco contra el backend real (por defecto modo fake, semilla 0, 1 repetición)
 python -m evals run --banco tool_calling --modo fake \
@@ -48,11 +48,18 @@ python -m evals run --banco tool_calling --modo fake \
 # Corrida determinista del banco de Memoria (30 escenarios)
 python -m evals run --banco memoria --modo fake
 
+# Corrida determinista de latencia y costo (6 escenarios x N repeticiones; publicada con N=20)
+python -m evals run --banco latencia --modo fake --repeticiones 20
+
 # Corrida del banco interrupcion en Chromium headless (requiere stack levantado; ver abajo)
 (cd ../frontend && npm run eval:interrupcion)
 
 # Generar tablas Markdown desde resultados crudos (por defecto todos los de evals/resultados/)
 python -m evals tablas [ruta/resultado.json ...]
+
+# Generar o verificar docs/evaluacion-voz.md desde los resultados crudos (todas las cifras salen de los JSON)
+python -m evals reporte [--resultados DIR] [--bancos DIR] [--salida RUTA]
+python -m evals reporte --verificar
 ```
 
 - `run` valida el banco antes de ejecutar; si el banco no valida, no corre y devuelve código ≠ 0.
@@ -63,6 +70,7 @@ python -m evals tablas [ruta/resultado.json ...]
 - `--max-casos N` limita a los primeros N casos del banco (dry-run); se registra en `configuracion.max_casos`.
 - `--repeticiones N` repite cada caso N veces (cada repetición estrena Perfil y Conversación y se registra con `repeticion` 0..N-1); por defecto 1.
 - `--semilla` se registra en `configuracion.semilla`; el modo fake es determinista.
+- `reporte` sin `--verificar` escribe `docs/evaluacion-voz.md` (o `--salida`) generado desde los JSON crudos; con `--verificar` no escribe y devuelve código ≠ 0 si el documento difiere de lo generado. `--resultados` y `--bancos` permiten apuntar a otros directorios (pruebas). El test `test_evals_reporte.py` regenera el reporte y falla si `docs/evaluacion-voz.md` queda desincronizado.
 
 ## Esquema de banco v1
 
@@ -322,6 +330,38 @@ Tabla generada con `python -m evals tablas evals/resultados/20261222-011407-inte
 
 El JSON crudo guarda además `condiciones`, `resumen` completo (VAD, interrupción, tiempos con N), `por_categoria` y `escenarios[]` con `observado` por escenario (anclaje, fases en tiempo WAV, envíos con error, Turnos persistidos, tiempos de interrupción, prompt del Turno 2, texto alcanzado). El resumen también está en `docs/evaluacion-voz.md` (sección de Interrupción y Manos libres).
 
+## Banco `latencia` v1 y arnés de latencia y costo
+
+- **Archivo**: `evals/bancos/latencia.json` (`schema_version: 1`, `banco: "latencia"`, `version: 1`, `n_casos: 6`).
+- **Manifiesto SHA-256**: `7f7cde9971dad78f49df5ffcda7d3407e0ad41a416cea63f1f1e4aea12fad14d` (mismo mecanismo canónico que el resto de bancos; cualquier cambio en el banco invalida el hash hasta correr `python -m evals manifest --banco latencia`).
+- **Composición (6 escenarios fijos, uno por categoría)**:
+
+| id | Categoría | Guion del Proveedor falso | Expectativa |
+|---|---|---|---|
+| `lat-001-sin-herramienta` | `sin_herramienta` | saludo, una frase de respuesta ("Hola, soy Vox.") | Turno `completado`, 0 Herramientas, 1 frase TTS |
+| `lat-002-una-herramienta` | `una_herramienta` | tool_call a `hora_fecha` y segundo paso con respuesta | Turno `completado`, `hora_fecha`, 1 frase TTS |
+| `lat-003-varias-frases-tts` | `varias_frases_tts` | respuesta de 3 frases ("Soy Vox. Hablo poco. Y escucho mucho.") | Turno `completado`, 3 frases TTS (3 síntesis) |
+| `lat-004-interrumpido` | `interrumpido` | respuesta de 4 frases en `piezas` con `retraso` 0,3 s | el arnés envía `cancel` al recibir el primer `assistant.audio`; Turno `interrumpido` |
+| `lat-005-fallido` | `fallido` | `mode_por_ruta` `{"/v1/chat/completions": "500"}` | Turno `fallido`, código `proveedor_no_disponible`, sin audio |
+| `lat-006-memoria-con-inyeccion` | `memoria_con_inyeccion` | `precarga` no medida con la Herramienta `recuerdo` `guardar` y Turno medido «¿Dónde vivo?» | Turno `completado` con `recuerdos_inyectados >= 1` y `modo_recuperacion=vectorial` |
+
+- **Validador offline** (`evals/latencia.py`, despachado desde `evals/esquema.py`): exige exactamente 6 escenarios (uno por categoría), coherencia entre `esperado.herramientas` y los `tool_calls` del guion, expectativas por categoría (`frases_tts >= 3` en `varias_frases_tts`; `cancelar_tras` y `retraso > 0` con al menos 2 fragmentos/frases en `interrumpido`; `codigo_error_turno` y error inyectado en `fallido`; `precarga` con `recuerdo` `guardar` y `recuerdos_inyectados_min >= 1` en `memoria_con_inyeccion`) y rechaza inyectar errores en escenarios que no esperan `fallido`.
+- **Arnés** (`evals/latencia.py`, integrado a `python -m evals run --banco latencia --modo fake`): ejecuta cada escenario `--repeticiones` veces contra el backend real, PostgreSQL y el Proveedor falso, con un **calentamiento declarado de 1 Turno no medido** antes de la primera repetición. Cada repetición estrena Perfil y Conversación; en `memoria_con_inyeccion` corre primero la precarga no medida en el mismo Perfil y verifica `GET /api/memories`. En `interrumpido`, el hilo principal envía `{"type":"cancel"}` por el WebSocket al recibir el primer `assistant.audio`; el `retraso` de 0,3 s por pieza deja streaming pendiente de forma determinista. En `fallido`, un `turn.failed` con el código esperado es el resultado válido del escenario: cuenta en la tasa de error y no es un error del arnés.
+- **Métricas y esquema del resultado crudo**: mismo esquema de nivel superior que el resto (`schema_version`, `fecha`, `commit`, `modo`, `proveedor`, `modelos`, `banco`, `configuracion`, `resumen`, `casos`) con `configuracion = {semilla, repeticiones, max_casos, presupuesto_max_usd, calentamiento}` y `por_escenario` en lugar de `por_categoria`. Se añaden `condiciones` (sistema operativo, CPU, núcleos, Python y base de datos sin credenciales) y `tabla_precios` (`null` en fake). Por caso: `id`, `categoria`, `repeticion`, `passed` (expectativas), `estado` (`completado`/`interrumpido`/`fallido`/`error`), `error` (solo `fallido` del Proveedor o error del arnés), `errores`, `error_code`, `herramientas_llamadas`, `frases_tts` (eventos `assistant.audio`), `interrumpido`, `cancel_enviado`, `recuerdos_inyectados`, `modo_recuperacion`, `latencia_ms`, `stt_ms`, `contexto_ms`, `primer_delta_ms`, `tts_ms`, `primer_audio_ms`, `total_ms`, `tokens` (`entrada`/`salida`/`total`/`disponible`), `costo_usd` y `turn_metrics` resumido. El JSON no guarda texto de conversación, audio ni Clave.
+- **Agregados** (`resumen` global y cada entrada de `por_escenario`, con p50/p95 nearest-rank y media): `n`, `intentos`, `aciertos` (expectativas cumplidas), `estados` (`completado`, `interrumpido`, `fallido`, `error`), `fallidos`, `interrupciones`, `errores` (del arnés), `tasa_error = fallidos / intentos`, `tasa_error_ic95_wilson`, `primer_audio_ms` (`n`, p50, p95, media), `etapas_ms` (`stt_ms`, `contexto_ms`, `primer_delta_ms`, `tts_ms`, `total_ms`), `tokens` y `costo_usd`/`costo_medio_usd`. Las etapas son las de `turn_metrics`: `stt_ms` recepción → fin de STT; `contexto_ms` fin de STT → prompt listo (incluye recuperación e inyección de Memoria); `primer_delta_ms` fin de contexto → primer delta; `tts_ms` inicio → primera síntesis lista; `primer_audio_ms` recepción → primer `assistant.audio`; `total_ms` recepción → fin del Turno. Las interrupciones son estado propio y no cuentan como error.
+- **Costo**: en modo fake los modelos falsos no tienen tarifa verificada, así que `costo_usd` es `null` ("no disponible" en tablas y reporte) aunque el Proveedor falso reporte uso determinista. Si se pasa una tabla de precios versionada (fecha, fuente, `entrada_usd_por_millon`/`salida_usd_por_millon`), el costo por Turno se calcula solo si hay uso reportado y ambos precios; si falta algo queda `null`. No se estiman tarifas aproximadas.
+
+### Corrida determinista publicada de `latencia` v1 (N=20)
+
+- **Archivo**: [`evals/resultados/20261222-020346-latencia-fake.json`](resultados/20261222-020346-latencia-fake.json) (SHA-256 del archivo `da2dee90544c4d7280929685de75ddc06afc7fad18afd6f4b5a3d331ac4ed15c`).
+- **Corrida**: fecha `2026-12-22T02:03:46+00:00`, commit `fb4562f293f101e922722e51576bb8335dd93113`, modo `fake`, proveedor `fake`, banco `latencia` v1 (`7f7cde9971dad78f49df5ffcda7d3407e0ad41a416cea63f1f1e4aea12fad14d`), `repeticiones=20`, `max_casos=null`, `presupuesto_max_usd=null`, `calentamiento=1` (1 Turno no medido). Condiciones: Windows 11 10.0.26300 x64 (`Windows-11-10.0.26300-SP0`), AMD64 Family 23 Model 104 (16 hilos), Python 3.13.0, PostgreSQL con pgvector en `localhost:5433/vox_t07` (base de pruebas), sin red externa.
+- **Resultado**: 120 intentos (6 escenarios × 20): `completado` 80, `interrumpido` 20, `fallido` 20; 120/120 expectativas cumplidas (el escenario `fallido` inyecta el 500 del Proveedor por diseño); interrupciones 20; tasa de error 16.7 % (20/120, IC 95 % Wilson [11.1 %, 24.4 %]); tokens 1220/700 (entrada/salida, uso determinista del Proveedor falso); costo "no disponible" (`costo_usd: null`, modelos falsos sin tarifa).
+- **Tiempos (ms, nearest-rank, N=120 salvo las etapas sin dato en Turnos fallidos)**:
+  - Tiempo a primer audio: N=100, p50 2397.13, p95 3038.46.
+  - `stt_ms`: N=120, p50 516.10, p95 682.25; `contexto_ms`: N=120, p50 621.92, p95 755.16; `primer_delta_ms`: N=100, p50 626.02, p95 1153.99; `tts_ms`: N=100, p50 523.99, p95 678.50; `total_ms`: N=120, p50 2680.64, p95 3570.56.
+- **Por escenario** (primer audio p50/p95 y total p50/p95, ms): `sin_herramienta` 2259.1/2835.3 y 2340.4/2870.4; `una_herramienta` 2734.5/3310.5 y 2762.9/3338.6; `varias_frases_tts` 2271.8/2890.0 y 3433.6/4015.3; `interrumpido` 2434.3/2894.0 y 2956.1/3421.1; `memoria_con_inyeccion` 2214.8/2523.7 y 2279.1/2569.4; `fallido` sin primer audio y total 1727.9/2049.5. La tabla completa por etapa está en [`docs/evaluacion-voz.md`](../../docs/evaluacion-voz.md) y se obtiene con `python -m evals tablas evals/resultados/20261222-020346-latencia-fake.json`.
+- **Lectura y límites**: todas las cifras son overhead propio del pipeline en el entorno de pruebas (`TestClient`, PostgreSQL y Proveedor falso locales, sin red ni modelo real): no representan la latencia de un LLM real. N=20 por escenario (100–120 muestras globales); el escenario `fallido` no tiene primer audio ni TTS por diseño; el calentamiento de 1 Turno no se cuenta. La corrida real (`--modo opencode-go --repeticiones 5 --presupuesto-max-usd 0.5`) queda pendiente de la clave/corrida real del ticket 06.
+
 ## Resultado crudo JSON
 
 Un archivo por corrida en `evals/resultados/<YYYYMMDD-HHMMSS>-<banco>-<modo>.json`:
@@ -448,12 +488,13 @@ Tabla generada con `python -m evals tablas evals/resultados/20261222-001136-memo
 
 - **Proporciones**: intervalo de confianza de Wilson al 95 % con `z = 1.959963984540054`, redondeado a 4 decimales en JSON. Con `n = 0` se publica `[0.0, 1.0]`.
 - **Latencias**: percentil nearest-rank: `rango = ceil(p/100 · n)`, elemento `rango - 1` de los datos ordenados, redondeado a 2 decimales. `p50` y `p95` se calculan sobre `latencia_ms` de los casos (tool calling), sobre `contexto_ms` de los pasos (memoria) o sobre las marcas de tiempo del resultado crudo del banco `interrupcion`.
-- **Tablas Markdown**: `evals.tablas.tabla_resumen(resultado)`, `tabla_categorias(resultado)`, `tablas_markdown(resultado)` y `tabla_consolidada(resultados)` para `tool_calling`. Para resultados con `banco.id == "memoria"`, `tablas_markdown` y `python -m evals tablas` usan `tabla_resumen_memoria(resultado)` (con IC, inyección p50/p95, contaminación, duplicados y tasa de error) y `tabla_categorias_memoria(resultado)` (por categoría con inyección p50/p95 y tasa de error). Para `banco.id == "interrupcion"` usan `tabla_resumen_interrupcion(resultado)` (OK, FP/FN del VAD, audio detenido, persistido interrumpido, contexto conservado y p50/p95 de detección y envío) y `tabla_categorias_interrupcion(resultado)`. La etiqueta de modo `fake` se muestra como `fake (determinista)`; el costo ausente como `no disponible`.
+- **Tablas Markdown**: `evals.tablas.tabla_resumen(resultado)`, `tabla_categorias(resultado)`, `tablas_markdown(resultado)` y `tabla_consolidada(resultados)` para `tool_calling`. Para resultados con `banco.id == "memoria"`, `tablas_markdown` y `python -m evals tablas` usan `tabla_resumen_memoria(resultado)` (con IC, inyección p50/p95, contaminación, duplicados y tasa de error) y `tabla_categorias_memoria(resultado)` (por categoría con inyección p50/p95 y tasa de error). Para `banco.id == "interrupcion"` usan `tabla_resumen_interrupcion(resultado)` (OK, FP/FN del VAD, audio detenido, persistido interrumpido, contexto conservado y p50/p95 de detección y envío) y `tabla_categorias_interrupcion(resultado)`. Para `banco.id == "latencia"` usan `tabla_resumen_latencia(resultado)` (modo, condición —fake = overhead propio sin red ni modelo—, N, estados, interrupciones, tasa de error con IC, primer audio y total p50/p95, tokens y costo) y `tabla_escenarios_latencia(resultado)` (por escenario: N, estados, p50/p95 de primer audio, STT, contexto, primer delta, TTS y total, tasa de error con IC y costo). La etiqueta de modo `fake` se muestra como `fake (determinista)`; el costo ausente como `no disponible`.
+- **Reporte consolidado** (`evals/reporte.py`, `python -m evals reporte`): genera `docs/evaluacion-voz.md` a partir de los resultados crudos (selecciona la corrida más reciente por banco y modo) con problema, método, bancos y hashes, condiciones por corrida, tablas por suite, qué prueba y qué no prueba cada modo, análisis de fallos, límites y comandos de reproducción. Las cifras no se escriben a mano; `python -m evals reporte --verificar` y `tests/test_evals_reporte.py` fallan si el documento queda desincronizado de los JSON.
 
 ## Estructura
 
-- `evals/bancos/`: bancos JSON versionados con manifiesto embebido: `tool_calling.json` v1 (50 casos), `memoria.json` v1 (30 escenarios) e `interrupcion.json` v1 (9 escenarios con WAV etiquetados).
-- `evals/resultados/`: resultados crudos JSON versionados (tracer histórico de 3 casos, corrida de 50 de `tool_calling`, corrida de 30 de `memoria` y corrida de 9 de `interrupcion`).
+- `evals/bancos/`: bancos JSON versionados con manifiesto embebido: `tool_calling.json` v1 (50 casos), `memoria.json` v1 (30 escenarios), `interrupcion.json` v1 (9 escenarios con WAV etiquetados) y `latencia.json` v1 (6 escenarios de medición).
+- `evals/resultados/`: resultados crudos JSON versionados (tracer histórico de 3 casos, corrida de 50 de `tool_calling`, corrida de 30 de `memoria`, corrida de 9 de `interrupcion` y corrida publicada de `latencia` en modo fake).
 - `evals/esquema.py`: carga, validación offline y manifiesto SHA-256; despacha por `banco` a `memoria` y `interrupcion`.
 - `evals/interrupcion.py`: validación específica del banco `interrupcion` (fixtures, etiquetas, SHA-256, expectativas y coherencia con el guion).
 - `evals/memoria.py`: validación específica del banco `memoria`, grader determinista de **Memoria** y arnés de escenarios (Perfiles UUID, extracción en segundo plano con espera acotada, captura de prompt y `turn_metrics`).
@@ -461,16 +502,18 @@ Tabla generada con `python -m evals tablas evals/resultados/20261222-001136-memo
 - `evals/grader.py`: grader determinista de tool calling (argumentos, resultados, pasos, texto, eventos, API, herramientas ofrecidas y logs).
 - `evals/arnes.py`: arnés contra backend real + Proveedor falso + stub local de Open-Meteo + captura de `turn_metrics`, herramientas ofrecidas y logs del Turno; deriva el banco `memoria` a `evals/memoria.py`.
 - `evals/resultados.py`: agregación y guardado de resultados crudos.
-- `evals/tablas.py`: generador de tablas Markdown (tool calling, memoria e interrupcion).
+- `evals/tablas.py`: generador de tablas Markdown (tool calling, memoria, interrupcion y latencia).
+- `evals/latencia.py`: validación del banco `latencia`, arnés de latencia y costo y agregación por escenario/global (estados, etapas, tokens, costo, tasa de error).
+- `evals/reporte.py`: generador/verificador del reporte consolidado `docs/evaluacion-voz.md` desde los JSON crudos.
 - `evals/cli.py` y `evals/__main__.py`: CLI `python -m evals`.
 - `frontend/e2e/eval-interrupcion.spec.ts`: arnés de navegador (Playwright) para `interrupcion` v1.
 - `frontend/e2e/fixtures/` y `frontend/e2e/fixtures/eval/`: WAV etiquetados y sus JSON `*.etiquetas.json`.
 - `scripts/eval/generar_fixtures_voz.py` y `scripts/eval/etiquetar_wavs.py`: generación reproducible de los WAV nuevos y derivación de etiquetas RMS.
-- Pruebas: `tests/test_evals_estadistica.py`, `tests/test_evals_esquema.py`, `tests/test_evals_grader.py`, `tests/test_evals_banco_tool_calling.py`, `tests/test_evals_arnes.py`, `tests/test_evals_tablas.py`, `tests/test_evals_memoria_esquema.py`, `tests/test_evals_memoria_grader.py`, `tests/test_evals_memoria_arnes.py`, `tests/test_evals_memoria_tablas.py`, `tests/test_evals_interrupcion_esquema.py`, `tests/test_evals_interrupcion_tablas.py` y `tests/test_fake_provider_server.py` (endpoint `/__peticiones`).
+- Pruebas: `tests/test_evals_estadistica.py`, `tests/test_evals_esquema.py`, `tests/test_evals_grader.py`, `tests/test_evals_banco_tool_calling.py`, `tests/test_evals_arnes.py`, `tests/test_evals_tablas.py`, `tests/test_evals_memoria_esquema.py`, `tests/test_evals_memoria_grader.py`, `tests/test_evals_memoria_arnes.py`, `tests/test_evals_memoria_tablas.py`, `tests/test_evals_interrupcion_esquema.py`, `tests/test_evals_interrupcion_tablas.py`, `tests/test_evals_latencia_esquema.py`, `tests/test_evals_latencia_arnes.py`, `tests/test_evals_latencia_tablas.py`, `tests/test_evals_reporte.py` y `tests/test_fake_provider_server.py` (endpoint `/__peticiones`).
 
 ## Reutilización por P4 (Eval-lab ES)
 
-Los bancos `tool_calling` (50 casos, manifiesto SHA-256 `7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5`) y `memoria` (30 escenarios, manifiesto SHA-256 `c6b4da10ca931d96f113c4ae3ac369d7f03e51a3f8893b90c2fd014caa31a8ce`) son originales de **Vox** y se publican bajo la licencia [MIT](../../LICENSE). **P2 confirma que P4 (Eval-lab ES) puede reutilizar hasta 20 escenarios de los bancos de tool calling y memoria de Vox con atribución al repositorio (`JuanAresse/asistente-ia-voz`), cita del banco/versión y de su hash SHA-256**, conservando la licencia MIT y sin PII ni secretos. El banco `interrupcion` y sus WAV etiquetados quedan fuera de esa reutilización: son evidencia reproducible de este repositorio y su audio sintetizado depende de voces SAPI de Windows.
+Los bancos `tool_calling` (50 casos, manifiesto SHA-256 `7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5`) y `memoria` (30 escenarios, manifiesto SHA-256 `c6b4da10ca931d96f113c4ae3ac369d7f03e51a3f8893b90c2fd014caa31a8ce`) son originales de **Vox** y se publican bajo la licencia [MIT](../../LICENSE). **P2 confirma que P4 (Eval-lab ES) puede reutilizar hasta 20 escenarios de los bancos de tool calling y memoria de Vox con atribución al repositorio (`JuanAresse/asistente-ia-voz`), cita del banco/versión y de su hash SHA-256**, conservando la licencia MIT y sin PII ni secretos. El banco `interrupcion` y sus WAV etiquetados quedan fuera de esa reutilización: son evidencia reproducible de este repositorio y su audio sintetizado depende de voces SAPI de Windows. El banco `latencia` tampoco forma parte del paquete reutilizable por P4: sus escenarios miden el overhead propio del pipeline de Vox con el Proveedor falso y no son escenarios de evaluación de calidad transferibles.
 
 ## CI
 
@@ -480,8 +523,10 @@ El job `backend` de `.github/workflows/ci.yml` ejecuta, sin red externa y tras m
 python -m evals validar
 python -m evals run --banco tool_calling --modo fake --no-guardar
 python -m evals run --banco memoria --modo fake --no-guardar
+python -m evals run --banco latencia --modo fake --no-guardar --repeticiones 1
+python -m evals reporte --verificar
 ```
 
-`run` valida primero el banco y ejecuta los 50 casos de `tool_calling` o los 30 escenarios de `memoria` en modo `fake` contra el backend real y PostgreSQL (sin guardar resultado); es una corrida de varios minutos que verifica el arnés y el contrato, no la calidad de un modelo. `validar` incluye también el banco `interrupcion` (esquema, fixtures, etiquetas y hashes) sin levantarse el stack.
+`run` valida primero el banco y ejecuta los 50 casos de `tool_calling`, los 30 escenarios de `memoria` o los 6 escenarios de `latencia` en modo `fake` contra el backend real y PostgreSQL (sin guardar resultado); es una corrida que verifica el arnés y el contrato, no la calidad de un modelo. En CI `latencia` corre acotada con `--repeticiones 1` (6 Turnos, incluido el calentamiento) para no disparar el tiempo total; la cifra publicada en `docs/evaluacion-voz.md` es la de N=20 por escenario del resultado crudo versionado. `reporte --verificar` comprueba que `docs/evaluacion-voz.md` siga derivándose exactamente de los JSON crudos. `validar` incluye también el banco `interrupcion` (esquema, fixtures, etiquetas y hashes) sin levantarse el stack.
 
 El job `e2e` de `.github/workflows/ci.yml` levanta el Proveedor falso, el backend y `vite preview` como se describe arriba y corre `npx playwright test` con `VOX_EVAL_SALIDA=${{ runner.temp }}/eval-interrupcion.json`: los 15 E2E existentes más el escenario de eval `interrupcion` v1 (1 test que recorre sus 9 escenarios y escribe el resultado crudo en el archivo temporal del runner, sin ensuciar el árbol).
