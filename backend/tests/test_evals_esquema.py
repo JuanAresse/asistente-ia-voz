@@ -71,7 +71,7 @@ def _errores(banco: dict[str, Any]) -> list[str]:
     return validar_banco(banco, nombre="prueba.json")
 
 
-def test_banco_tracer_real_valida_y_su_manifiesto_coincide() -> None:
+def test_banco_tool_calling_real_valida_y_su_manifiesto_coincide() -> None:
     ruta = BANCOS_DIR / "tool_calling.json"
     assert ruta.exists()
     datos = cargar_banco(ruta)
@@ -80,8 +80,8 @@ def test_banco_tracer_real_valida_y_su_manifiesto_coincide() -> None:
     manifiesto = datos["manifiesto"]
     assert manifiesto == manifiesto_de(datos)
     assert manifiesto["sha256"] == sha256_banco(datos)
-    assert manifiesto["n_casos"] == 3
-    assert len(datos["casos"]) == 3
+    assert manifiesto["n_casos"] == 50
+    assert len(datos["casos"]) == 50
     assert manifiesto["categorias"] == sorted({caso["categoria"] for caso in datos["casos"]})
     ids = [caso["id"] for caso in datos["casos"]]
     assert len(ids) == len(set(ids))
