@@ -286,9 +286,7 @@ def _validar_guion_generico(guion: dict[str, Any], *, prefijo: str, errores: lis
                         f"{prefijo}: guion_fake.proveedor.capacidades_declaradas debe ser un objeto"
                     )
                 else:
-                    no_permitidas = sorted(
-                        set(capacidades) - {"stt", "tts", "embeddings"}
-                    )
+                    no_permitidas = sorted(set(capacidades) - {"stt", "tts", "embeddings"})
                     if no_permitidas:
                         errores.append(
                             f"{prefijo}: guion_fake.proveedor.capacidades_declaradas tiene "

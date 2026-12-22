@@ -43,8 +43,9 @@ def _errores(banco: dict[str, Any]) -> list[str]:
 
 def _caso(banco: dict[str, Any], id_caso: str) -> dict[str, Any]:
     for caso in banco["casos"]:
-        if caso["id"] == id_caso:
-            return caso
+        if isinstance(caso, dict) and caso.get("id") == id_caso:
+            encontrado: dict[str, Any] = caso
+            return encontrado
     raise AssertionError(f"no existe el caso {id_caso}")
 
 

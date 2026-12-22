@@ -48,10 +48,11 @@ jobs:
         run: alembic upgrade head
       - name: Tests (pytest)
         run: pytest -q
-      - name: Evals deterministas (validar y tracer bullet)
+      - name: Evals deterministas (validar, tool calling y memoria)
         run: |
           python -m evals validar
           python -m evals run --banco tool_calling --modo fake --no-guardar
+          python -m evals run --banco memoria --modo fake --no-guardar
 
   frontend:
     name: Frontend (lint, tipos, tests, build)
