@@ -138,6 +138,8 @@ jobs:
           exit 1
       - name: Run Playwright
         working-directory: frontend
+        env:
+          VOX_EVAL_SALIDA: ${{ runner.temp }}/eval-interrupcion.json
         run: npx playwright test
       - name: Upload Playwright report on failure
         if: failure()
