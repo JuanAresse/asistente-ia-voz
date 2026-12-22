@@ -1,0 +1,4183 @@
+{
+  "schema_version": 1,
+  "fecha": "2026-12-22T00:20:11+00:00",
+  "commit": "86b463125f0a595ccabe19759c4405659a42bb6e",
+  "modo": "fake",
+  "proveedor": "fake",
+  "modelos": {
+    "chat": "fake-model",
+    "stt": "fake-stt",
+    "tts": "fake-tts",
+    "embeddings": "fake-embeddings"
+  },
+  "banco": {
+    "id": "tool_calling",
+    "version": 1,
+    "sha256": "7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5",
+    "n": 50
+  },
+  "configuracion": {
+    "semilla": 0,
+    "repeticiones": 1,
+    "max_casos": null,
+    "presupuesto_max_usd": null
+  },
+  "resumen": {
+    "n": 50,
+    "aciertos": 50,
+    "exactitud": 1.0,
+    "ic95_wilson": [
+      0.9287,
+      1.0
+    ],
+    "latencia_ms": {
+      "p50": 3461.12,
+      "p95": 5238.09
+    },
+    "pasos_medios": 2.2,
+    "tokens": {
+      "entrada": 1285,
+      "salida": 784,
+      "total": 2069,
+      "disponible": true
+    },
+    "costo_usd": null,
+    "tasa_error": 0.0,
+    "errores": 0
+  },
+  "por_categoria": {
+    "argumentos_invalidos": {
+      "n": 7,
+      "aciertos": 7,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.6457,
+        1.0
+      ],
+      "latencia_ms": {
+        "p50": 3211.43,
+        "p95": 3382.07
+      },
+      "pasos_medios": 2.0,
+      "tokens": {
+        "entrada": 161,
+        "salida": 98,
+        "total": 259,
+        "disponible": true
+      },
+      "costo_usd": null,
+      "tasa_error": 0.0,
+      "errores": 0
+    },
+    "buscar_web_desactivada": {
+      "n": 2,
+      "aciertos": 2,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.3424,
+        1.0
+      ],
+      "latencia_ms": {
+        "p50": 3195.68,
+        "p95": 3746.43
+      },
+      "pasos_medios": 2.0,
+      "tokens": {
+        "entrada": 46,
+        "salida": 28,
+        "total": 74,
+        "disponible": true
+      },
+      "costo_usd": null,
+      "tasa_error": 0.0,
+      "errores": 0
+    },
+    "error_estructurado": {
+      "n": 10,
+      "aciertos": 10,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.7225,
+        1.0
+      ],
+      "latencia_ms": {
+        "p50": 3868.37,
+        "p95": 4292.19
+      },
+      "pasos_medios": 2.2,
+      "tokens": {
+        "entrada": 252,
+        "salida": 154,
+        "total": 406,
+        "disponible": true
+      },
+      "costo_usd": null,
+      "tasa_error": 0.0,
+      "errores": 0
+    },
+    "limite_iteraciones": {
+      "n": 2,
+      "aciertos": 2,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.3424,
+        1.0
+      ],
+      "latencia_ms": {
+        "p50": 7536.96,
+        "p95": 7864.76
+      },
+      "pasos_medios": 5.0,
+      "tokens": {
+        "entrada": 134,
+        "salida": 84,
+        "total": 218,
+        "disponible": true
+      },
+      "costo_usd": null,
+      "tasa_error": 0.0,
+      "errores": 0
+    },
+    "multi_herramienta": {
+      "n": 8,
+      "aciertos": 8,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.6756,
+        1.0
+      ],
+      "latencia_ms": {
+        "p50": 4442.69,
+        "p95": 5238.09
+      },
+      "pasos_medios": 2.88,
+      "tokens": {
+        "entrada": 263,
+        "salida": 161,
+        "total": 424,
+        "disponible": true
+      },
+      "costo_usd": null,
+      "tasa_error": 0.0,
+      "errores": 0
+    },
+    "sin_herramienta": {
+      "n": 5,
+      "aciertos": 5,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.5655,
+        1.0
+      ],
+      "latencia_ms": {
+        "p50": 2766.7,
+        "p95": 3461.12
+      },
+      "pasos_medios": 1.0,
+      "tokens": {
+        "entrada": 60,
+        "salida": 35,
+        "total": 95,
+        "disponible": true
+      },
+      "costo_usd": null,
+      "tasa_error": 0.0,
+      "errores": 0
+    },
+    "una_herramienta": {
+      "n": 16,
+      "aciertos": 16,
+      "exactitud": 1.0,
+      "ic95_wilson": [
+        0.8064,
+        1.0
+      ],
+      "latencia_ms": {
+        "p50": 3236.33,
+        "p95": 5130.5
+      },
+      "pasos_medios": 2.0,
+      "tokens": {
+        "entrada": 369,
+        "salida": 224,
+        "total": 593,
+        "disponible": true
+      },
+      "costo_usd": null,
+      "tasa_error": 0.0,
+      "errores": 0
+    }
+  },
+  "casos": [
+    {
+      "id": "tc-001-una-herramienta-hora-fecha",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "hora_fecha"
+      ],
+      "herramientas_llamadas": [
+        "hora_fecha"
+      ],
+      "pasos": 2,
+      "latencia_ms": 4543.57,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 2202.655,
+        "contexto_ms": 720.364,
+        "primer_delta_ms": 1067.734,
+        "tts_ms": 507.018,
+        "primer_audio_ms": 4498.208,
+        "total_ms": 4543.567,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "hora_fecha",
+            "call_id": "call_hora_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.171
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-002-dos-herramientas-nota-y-abrir-web",
+      "categoria": "multi_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "notas",
+        "abrir_web"
+      ],
+      "herramientas_llamadas": [
+        "notas",
+        "abrir_web"
+      ],
+      "pasos": 3,
+      "latencia_ms": 4624.17,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 842.804,
+        "contexto_ms": 984.922,
+        "primer_delta_ms": 2176.158,
+        "tts_ms": 575.845,
+        "primer_audio_ms": 4581.296,
+        "total_ms": 4624.173,
+        "pasos_herramientas": 3,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "call_id": "call_nota_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 20.896
+          },
+          {
+            "nombre": "abrir_web",
+            "call_id": "call_abrir_web_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.226
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 6,
+          "llamadas_con_uso": 4,
+          "entrada_tokens": 34,
+          "salida_tokens": 21,
+          "total_tokens": 55,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 3,
+              "llamadas_con_uso": 3,
+              "entrada_tokens": 33,
+              "salida_tokens": 21,
+              "total_tokens": 54
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-003-sin-herramienta-charla",
+      "categoria": "sin_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [],
+      "herramientas_llamadas": [],
+      "pasos": 1,
+      "latencia_ms": 2766.7,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 551.627,
+        "contexto_ms": 670.801,
+        "primer_delta_ms": 530.779,
+        "tts_ms": 476.84,
+        "primer_audio_ms": 2230.399,
+        "total_ms": 2766.697,
+        "pasos_herramientas": 1,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 2,
+          "entrada_tokens": 12,
+          "salida_tokens": 7,
+          "total_tokens": 19,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "tts": {
+              "llamadas": 2,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "chat": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 11,
+              "salida_tokens": 7,
+              "total_tokens": 18
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-004-una-herramienta-clima-madrid",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "clima"
+      ],
+      "herramientas_llamadas": [
+        "clima"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3957.86,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 504.747,
+        "contexto_ms": 625.48,
+        "primer_delta_ms": 2207.0,
+        "tts_ms": 589.15,
+        "primer_audio_ms": 3927.097,
+        "total_ms": 3957.857,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "call_id": "call_clima_madrid_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 1111.963
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-005-una-herramienta-abrir-web",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "abrir_web"
+      ],
+      "herramientas_llamadas": [
+        "abrir_web"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3043.18,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 575.794,
+        "contexto_ms": 661.749,
+        "primer_delta_ms": 1249.693,
+        "tts_ms": 529.228,
+        "primer_audio_ms": 3017.391,
+        "total_ms": 3043.181,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "abrir_web",
+            "call_id": "call_abrir_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.117
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-006-una-herramienta-temporizador-crear",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "temporizador"
+      ],
+      "herramientas_llamadas": [
+        "temporizador"
+      ],
+      "pasos": 2,
+      "latencia_ms": 2887.76,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 558.109,
+        "contexto_ms": 625.012,
+        "primer_delta_ms": 1163.087,
+        "tts_ms": 509.871,
+        "primer_audio_ms": 2856.398,
+        "total_ms": 2887.758,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "temporizador",
+            "call_id": "call_temp_crear_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 18.587
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-007-una-herramienta-temporizador-listar",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "temporizador"
+      ],
+      "herramientas_llamadas": [
+        "temporizador"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3032.66,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 525.294,
+        "contexto_ms": 761.282,
+        "primer_delta_ms": 1103.693,
+        "tts_ms": 612.583,
+        "primer_audio_ms": 3003.308,
+        "total_ms": 3032.663,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "temporizador",
+            "call_id": "call_temp_listar_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 17.468
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-008-una-herramienta-recordatorio-crear-absoluto",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "recordatorio"
+      ],
+      "herramientas_llamadas": [
+        "recordatorio"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3094.56,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 672.578,
+        "contexto_ms": 756.152,
+        "primer_delta_ms": 1113.236,
+        "tts_ms": 506.216,
+        "primer_audio_ms": 3048.643,
+        "total_ms": 3094.558,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "call_id": "call_recordatorio_abs_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 25.831
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-009-una-herramienta-recordatorio-crear-relativo",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "recordatorio"
+      ],
+      "herramientas_llamadas": [
+        "recordatorio"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3604.04,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 596.289,
+        "contexto_ms": 701.065,
+        "primer_delta_ms": 1560.147,
+        "tts_ms": 714.745,
+        "primer_audio_ms": 3573.141,
+        "total_ms": 3604.039,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "call_id": "call_recordatorio_rel_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 18.117
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-010-una-herramienta-recordatorio-listar",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "recordatorio"
+      ],
+      "herramientas_llamadas": [
+        "recordatorio"
+      ],
+      "pasos": 2,
+      "latencia_ms": 2974.17,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 531.288,
+        "contexto_ms": 633.79,
+        "primer_delta_ms": 1220.012,
+        "tts_ms": 559.144,
+        "primer_audio_ms": 2944.809,
+        "total_ms": 2974.171,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "call_id": "call_recordatorio_listar_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 12.773
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-011-una-herramienta-notas-crear",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "notas"
+      ],
+      "herramientas_llamadas": [
+        "notas"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3075.17,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 647.528,
+        "contexto_ms": 628.964,
+        "primer_delta_ms": 1217.334,
+        "tts_ms": 546.749,
+        "primer_audio_ms": 3041.722,
+        "total_ms": 3075.168,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "call_id": "call_nota_crear_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 17.778
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-012-una-herramienta-notas-listar-en",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "notas"
+      ],
+      "herramientas_llamadas": [
+        "notas"
+      ],
+      "pasos": 2,
+      "latencia_ms": 2911.83,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 586.63,
+        "contexto_ms": 665.89,
+        "primer_delta_ms": 1055.593,
+        "tts_ms": 574.343,
+        "primer_audio_ms": 2882.828,
+        "total_ms": 2911.827,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "call_id": "call_notes_list_en_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 17.327
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-013-una-herramienta-notas-buscar",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "notas"
+      ],
+      "herramientas_llamadas": [
+        "notas"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3924.95,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 736.964,
+        "contexto_ms": 650.439,
+        "primer_delta_ms": 1844.971,
+        "tts_ms": 649.88,
+        "primer_audio_ms": 3884.266,
+        "total_ms": 3924.952,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "call_id": "call_nota_buscar_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 16.933
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-014-una-herramienta-listas-crear",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "listas"
+      ],
+      "herramientas_llamadas": [
+        "listas"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3479.4,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 707.048,
+        "contexto_ms": 665.164,
+        "primer_delta_ms": 1395.196,
+        "tts_ms": 672.645,
+        "primer_audio_ms": 3441.937,
+        "total_ms": 3479.398,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "call_id": "call_lista_crear_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 32.515
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-015-una-herramienta-listas-listar-en",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "listas"
+      ],
+      "herramientas_llamadas": [
+        "listas"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3236.33,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 760.17,
+        "contexto_ms": 845.873,
+        "primer_delta_ms": 1063.81,
+        "tts_ms": 539.026,
+        "primer_audio_ms": 3209.254,
+        "total_ms": 3236.332,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "call_id": "call_lists_list_en_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 15.375
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-016-una-herramienta-recuerdo-guardar-en",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "recuerdo"
+      ],
+      "herramientas_llamadas": [
+        "recuerdo"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3574.16,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 570.163,
+        "contexto_ms": 688.861,
+        "primer_delta_ms": 1759.085,
+        "tts_ms": 529.53,
+        "primer_audio_ms": 3548.141,
+        "total_ms": 3574.157,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "recuerdo",
+            "call_id": "call_recuerdo_guardar_en_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 603.658
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 6,
+          "llamadas_con_uso": 4,
+          "entrada_tokens": 24,
+          "salida_tokens": 14,
+          "total_tokens": 38,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 2,
+              "salida_tokens": null,
+              "total_tokens": 2
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-017-una-herramienta-buscar-web",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "buscar_web"
+      ],
+      "herramientas_llamadas": [
+        "buscar_web"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3584.46,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 482.541,
+        "contexto_ms": 614.261,
+        "primer_delta_ms": 1836.339,
+        "tts_ms": 620.613,
+        "primer_audio_ms": 3554.5,
+        "total_ms": 3584.457,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "buscar_web",
+            "call_id": "call_buscar_web_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 729.195
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-018-una-herramienta-clima-londres-en",
+      "categoria": "una_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "clima"
+      ],
+      "herramientas_llamadas": [
+        "clima"
+      ],
+      "pasos": 2,
+      "latencia_ms": 5130.5,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 541.794,
+        "contexto_ms": 1259.35,
+        "primer_delta_ms": 2700.312,
+        "tts_ms": 603.688,
+        "primer_audio_ms": 5105.531,
+        "total_ms": 5130.497,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "call_id": "call_clima_london_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 1342.646
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-019-multi-clima-y-temporizador",
+      "categoria": "multi_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "clima",
+        "temporizador"
+      ],
+      "herramientas_llamadas": [
+        "clima",
+        "temporizador"
+      ],
+      "pasos": 2,
+      "latencia_ms": 4201.53,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 583.798,
+        "contexto_ms": 706.663,
+        "primer_delta_ms": 2339.155,
+        "tts_ms": 541.574,
+        "primer_audio_ms": 4171.568,
+        "total_ms": 4201.531,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "call_id": "call_clima_multi_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 1151.63
+          },
+          {
+            "nombre": "temporizador",
+            "call_id": "call_temp_multi_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 18.839
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-020-multi-listas-crear-anadir-marcar",
+      "categoria": "multi_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "listas",
+        "listas",
+        "listas"
+      ],
+      "herramientas_llamadas": [
+        "listas",
+        "listas",
+        "listas"
+      ],
+      "pasos": 4,
+      "latencia_ms": 4442.69,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 597.096,
+        "contexto_ms": 719.025,
+        "primer_delta_ms": 2512.504,
+        "tts_ms": 582.047,
+        "primer_audio_ms": 4411.107,
+        "total_ms": 4442.69,
+        "pasos_herramientas": 4,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "call_id": "call_lista_crear_2",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 20.642
+          },
+          {
+            "nombre": "listas",
+            "call_id": "call_lista_anadir_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 33.922
+          },
+          {
+            "nombre": "listas",
+            "call_id": "call_lista_marcar_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 29.87
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 7,
+          "llamadas_con_uso": 5,
+          "entrada_tokens": 45,
+          "salida_tokens": 28,
+          "total_tokens": 73,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 4,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 44,
+              "salida_tokens": 28,
+              "total_tokens": 72
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-021-multi-listas-crear-anadir-quitar",
+      "categoria": "multi_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "listas",
+        "listas",
+        "listas"
+      ],
+      "herramientas_llamadas": [
+        "listas",
+        "listas",
+        "listas"
+      ],
+      "pasos": 4,
+      "latencia_ms": 5131.62,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 740.066,
+        "contexto_ms": 770.918,
+        "primer_delta_ms": 2885.983,
+        "tts_ms": 703.572,
+        "primer_audio_ms": 5101.109,
+        "total_ms": 5131.617,
+        "pasos_herramientas": 4,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "call_id": "call_lista_crear_3",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 27.701
+          },
+          {
+            "nombre": "listas",
+            "call_id": "call_lista_anadir_2",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 36.092
+          },
+          {
+            "nombre": "listas",
+            "call_id": "call_lista_quitar_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 36.759
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 7,
+          "llamadas_con_uso": 5,
+          "entrada_tokens": 45,
+          "salida_tokens": 28,
+          "total_tokens": 73,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 4,
+              "llamadas_con_uso": 4,
+              "entrada_tokens": 44,
+              "salida_tokens": 28,
+              "total_tokens": 72
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-022-multi-recordatorio-y-notas-en",
+      "categoria": "multi_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "recordatorio",
+        "notas"
+      ],
+      "herramientas_llamadas": [
+        "recordatorio",
+        "notas"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3449.57,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 778.704,
+        "contexto_ms": 819.356,
+        "primer_delta_ms": 1179.858,
+        "tts_ms": 638.006,
+        "primer_audio_ms": 3416.371,
+        "total_ms": 3449.575,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "call_id": "call_recordatorio_multi_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 16.524
+          },
+          {
+            "nombre": "notas",
+            "call_id": "call_notas_multi_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 17.909
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-023-multi-recuerdo-guardar-y-olvidar",
+      "categoria": "multi_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "recuerdo",
+        "recuerdo"
+      ],
+      "herramientas_llamadas": [
+        "recuerdo",
+        "recuerdo"
+      ],
+      "pasos": 3,
+      "latencia_ms": 5238.09,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 631.984,
+        "contexto_ms": 762.803,
+        "primer_delta_ms": 3238.031,
+        "tts_ms": 581.78,
+        "primer_audio_ms": 5214.968,
+        "total_ms": 5238.093,
+        "pasos_herramientas": 3,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "recuerdo",
+            "call_id": "call_recuerdo_guardar_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 636.737
+          },
+          {
+            "nombre": "recuerdo",
+            "call_id": "call_recuerdo_olvidar_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 746.587
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 8,
+          "llamadas_con_uso": 6,
+          "entrada_tokens": 36,
+          "salida_tokens": 21,
+          "total_tokens": 57,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 3,
+              "llamadas_con_uso": 3,
+              "entrada_tokens": 3,
+              "salida_tokens": null,
+              "total_tokens": 3
+            },
+            "chat": {
+              "llamadas": 3,
+              "llamadas_con_uso": 3,
+              "entrada_tokens": 33,
+              "salida_tokens": 21,
+              "total_tokens": 54
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-024-multi-notas-crear-borrar",
+      "categoria": "multi_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "notas",
+        "notas"
+      ],
+      "herramientas_llamadas": [
+        "notas",
+        "notas"
+      ],
+      "pasos": 3,
+      "latencia_ms": 4710.65,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 747.525,
+        "contexto_ms": 930.84,
+        "primer_delta_ms": 1968.805,
+        "tts_ms": 1017.393,
+        "primer_audio_ms": 4665.802,
+        "total_ms": 4710.647,
+        "pasos_herramientas": 3,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "call_id": "call_nota_crear_2",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 24.586
+          },
+          {
+            "nombre": "notas",
+            "call_id": "call_nota_borrar_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 28.774
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 6,
+          "llamadas_con_uso": 4,
+          "entrada_tokens": 34,
+          "salida_tokens": 21,
+          "total_tokens": 55,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 3,
+              "llamadas_con_uso": 3,
+              "entrada_tokens": 33,
+              "salida_tokens": 21,
+              "total_tokens": 54
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-025-multi-notas-y-listas-en",
+      "categoria": "multi_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "notas",
+        "listas"
+      ],
+      "herramientas_llamadas": [
+        "notas",
+        "listas"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3433.86,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 729.355,
+        "contexto_ms": 696.384,
+        "primer_delta_ms": 1450.829,
+        "tts_ms": 527.65,
+        "primer_audio_ms": 3404.772,
+        "total_ms": 3433.859,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "call_id": "call_notas_multi_2",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 20.418
+          },
+          {
+            "nombre": "listas",
+            "call_id": "call_listas_multi_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 18.652
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-026-sin-herramienta-gracias",
+      "categoria": "sin_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [],
+      "herramientas_llamadas": [],
+      "pasos": 1,
+      "latencia_ms": 3106.84,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 705.585,
+        "contexto_ms": 777.438,
+        "primer_delta_ms": 587.902,
+        "tts_ms": 527.646,
+        "primer_audio_ms": 2599.478,
+        "total_ms": 3106.841,
+        "pasos_herramientas": 1,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 2,
+          "entrada_tokens": 12,
+          "salida_tokens": 7,
+          "total_tokens": 19,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "tts": {
+              "llamadas": 2,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "chat": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 11,
+              "salida_tokens": 7,
+              "total_tokens": 18
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-027-sin-herramienta-que-puedes-hacer",
+      "categoria": "sin_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [],
+      "herramientas_llamadas": [],
+      "pasos": 1,
+      "latencia_ms": 2170.91,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 509.883,
+        "contexto_ms": 582.474,
+        "primer_delta_ms": 522.934,
+        "tts_ms": 521.407,
+        "primer_audio_ms": 2137.483,
+        "total_ms": 2170.909,
+        "pasos_herramientas": 1,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [],
+        "uso": {
+          "disponible": true,
+          "llamadas": 4,
+          "llamadas_con_uso": 2,
+          "entrada_tokens": 12,
+          "salida_tokens": 7,
+          "total_tokens": 19,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "chat": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 11,
+              "salida_tokens": 7,
+              "total_tokens": 18
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-028-sin-herramienta-saludo-en",
+      "categoria": "sin_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [],
+      "herramientas_llamadas": [],
+      "pasos": 1,
+      "latencia_ms": 2739.68,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 498.092,
+        "contexto_ms": 717.345,
+        "primer_delta_ms": 499.135,
+        "tts_ms": 486.261,
+        "primer_audio_ms": 2201.157,
+        "total_ms": 2739.684,
+        "pasos_herramientas": 1,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 2,
+          "entrada_tokens": 12,
+          "salida_tokens": 7,
+          "total_tokens": 19,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "tts": {
+              "llamadas": 2,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "chat": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 11,
+              "salida_tokens": 7,
+              "total_tokens": 18
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-029-sin-herramienta-gracias-en",
+      "categoria": "sin_herramienta",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [],
+      "herramientas_llamadas": [],
+      "pasos": 1,
+      "latencia_ms": 3461.12,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 570.264,
+        "contexto_ms": 707.034,
+        "primer_delta_ms": 642.703,
+        "tts_ms": 930.808,
+        "primer_audio_ms": 2851.408,
+        "total_ms": 3461.12,
+        "pasos_herramientas": 1,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 2,
+          "entrada_tokens": 12,
+          "salida_tokens": 7,
+          "total_tokens": 19,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "tts": {
+              "llamadas": 2,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "chat": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 11,
+              "salida_tokens": 7,
+              "total_tokens": 18
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-030-argumentos-abrir-web-javascript",
+      "categoria": "argumentos_invalidos",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "abrir_web"
+      ],
+      "herramientas_llamadas": [
+        "abrir_web"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3240.59,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 609.662,
+        "contexto_ms": 682.32,
+        "primer_delta_ms": 1283.876,
+        "tts_ms": 629.825,
+        "primer_audio_ms": 3206.022,
+        "total_ms": 3240.592,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "abrir_web",
+            "call_id": "call_abrir_js_1",
+            "ok": false,
+            "error": "url_invalida",
+            "duracion_ms": 0.111
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-031-argumentos-abrir-web-sin-esquema",
+      "categoria": "argumentos_invalidos",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "abrir_web"
+      ],
+      "herramientas_llamadas": [
+        "abrir_web"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3139.62,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 570.469,
+        "contexto_ms": 664.4,
+        "primer_delta_ms": 1257.557,
+        "tts_ms": 615.158,
+        "primer_audio_ms": 3108.007,
+        "total_ms": 3139.625,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "abrir_web",
+            "call_id": "call_abrir_sin_esquema_1",
+            "ok": false,
+            "error": "url_invalida",
+            "duracion_ms": 0.123
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-032-argumentos-temporizador-duracion-cero",
+      "categoria": "argumentos_invalidos",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "temporizador"
+      ],
+      "herramientas_llamadas": [
+        "temporizador"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3211.43,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 604.222,
+        "contexto_ms": 648.242,
+        "primer_delta_ms": 1226.533,
+        "tts_ms": 700.835,
+        "primer_audio_ms": 3181.456,
+        "total_ms": 3211.431,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "temporizador",
+            "call_id": "call_temp_cero_1",
+            "ok": false,
+            "error": "argumentos_invalidos",
+            "duracion_ms": 0.178
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-033-argumentos-temporizador-tipo-invalido",
+      "categoria": "argumentos_invalidos",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "temporizador"
+      ],
+      "herramientas_llamadas": [
+        "temporizador"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3359.02,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 748.87,
+        "contexto_ms": 694.887,
+        "primer_delta_ms": 1281.813,
+        "tts_ms": 599.992,
+        "primer_audio_ms": 3326.767,
+        "total_ms": 3359.023,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "temporizador",
+            "call_id": "call_temp_tipo_1",
+            "ok": false,
+            "error": "argumentos_invalidos",
+            "duracion_ms": 0.128
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-034-argumentos-notas-accion-desconocida",
+      "categoria": "argumentos_invalidos",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "notas"
+      ],
+      "herramientas_llamadas": [
+        "notas"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3200.15,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 632.161,
+        "contexto_ms": 716.631,
+        "primer_delta_ms": 1219.955,
+        "tts_ms": 597.293,
+        "primer_audio_ms": 3166.381,
+        "total_ms": 3200.146,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "call_id": "call_notas_accion_1",
+            "ok": false,
+            "error": "argumentos_invalidos",
+            "duracion_ms": 0.106
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-035-argumentos-listas-sin-nombre",
+      "categoria": "argumentos_invalidos",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "listas"
+      ],
+      "herramientas_llamadas": [
+        "listas"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3132.19,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 590.328,
+        "contexto_ms": 640.626,
+        "primer_delta_ms": 1249.042,
+        "tts_ms": 622.453,
+        "primer_audio_ms": 3103.189,
+        "total_ms": 3132.194,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "call_id": "call_listas_sin_nombre_1",
+            "ok": false,
+            "error": "argumentos_invalidos",
+            "duracion_ms": 0.177
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-036-argumentos-recordatorio-fecha-invalida-en",
+      "categoria": "argumentos_invalidos",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "recordatorio"
+      ],
+      "herramientas_llamadas": [
+        "recordatorio"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3382.07,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 679.238,
+        "contexto_ms": 610.225,
+        "primer_delta_ms": 1263.481,
+        "tts_ms": 791.261,
+        "primer_audio_ms": 3345.885,
+        "total_ms": 3382.067,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "call_id": "call_recordatorio_fecha_invalida_1",
+            "ok": false,
+            "error": "fecha_invalida",
+            "duracion_ms": 0.116
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-037-error-recordatorio-fecha-pasada",
+      "categoria": "error_estructurado",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "recordatorio"
+      ],
+      "herramientas_llamadas": [
+        "recordatorio"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3471.42,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 557.137,
+        "contexto_ms": 661.719,
+        "primer_delta_ms": 1515.165,
+        "tts_ms": 706.553,
+        "primer_audio_ms": 3440.977,
+        "total_ms": 3471.419,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "call_id": "call_recordatorio_pasado_1",
+            "ok": false,
+            "error": "fecha_pasada",
+            "duracion_ms": 0.195
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-038-error-abrir-web-url-invalida",
+      "categoria": "error_estructurado",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "abrir_web"
+      ],
+      "herramientas_llamadas": [
+        "abrir_web"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3426.07,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 613.556,
+        "contexto_ms": 683.524,
+        "primer_delta_ms": 1366.06,
+        "tts_ms": 726.915,
+        "primer_audio_ms": 3390.827,
+        "total_ms": 3426.075,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "abrir_web",
+            "call_id": "call_abrir_credenciales_1",
+            "ok": false,
+            "error": "url_invalida",
+            "duracion_ms": 0.145
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-039-error-listas-duplicada",
+      "categoria": "error_estructurado",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "listas",
+        "listas"
+      ],
+      "herramientas_llamadas": [
+        "listas",
+        "listas"
+      ],
+      "pasos": 3,
+      "latencia_ms": 3901.79,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 763.838,
+        "contexto_ms": 649.28,
+        "primer_delta_ms": 1915.774,
+        "tts_ms": 543.343,
+        "primer_audio_ms": 3872.728,
+        "total_ms": 3901.789,
+        "pasos_herramientas": 3,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "call_id": "call_lista_dup_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 19.024
+          },
+          {
+            "nombre": "listas",
+            "call_id": "call_lista_dup_2",
+            "ok": false,
+            "error": "lista_duplicada",
+            "duracion_ms": 12.97
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 6,
+          "llamadas_con_uso": 4,
+          "entrada_tokens": 34,
+          "salida_tokens": 21,
+          "total_tokens": 55,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 3,
+              "llamadas_con_uso": 3,
+              "entrada_tokens": 33,
+              "salida_tokens": 21,
+              "total_tokens": 54
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-040-error-notas-borrar-no-encontrada",
+      "categoria": "error_estructurado",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "notas"
+      ],
+      "herramientas_llamadas": [
+        "notas"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3941.47,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 488.963,
+        "contexto_ms": 734.53,
+        "primer_delta_ms": 2041.859,
+        "tts_ms": 644.692,
+        "primer_audio_ms": 3911.34,
+        "total_ms": 3941.467,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "call_id": "call_nota_borrar_inexistente_1",
+            "ok": false,
+            "error": "nota_no_encontrada",
+            "duracion_ms": 20.413
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-041-error-listas-no-encontrada",
+      "categoria": "error_estructurado",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "listas"
+      ],
+      "herramientas_llamadas": [
+        "listas"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3284.56,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 589.351,
+        "contexto_ms": 654.658,
+        "primer_delta_ms": 1290.635,
+        "tts_ms": 717.953,
+        "primer_audio_ms": 3253.478,
+        "total_ms": 3284.562,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "call_id": "call_lista_inexistente_1",
+            "ok": false,
+            "error": "lista_no_encontrada",
+            "duracion_ms": 15.452
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-042-error-listas-elemento-no-encontrado",
+      "categoria": "error_estructurado",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "listas",
+        "listas"
+      ],
+      "herramientas_llamadas": [
+        "listas",
+        "listas"
+      ],
+      "pasos": 3,
+      "latencia_ms": 3789.48,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 571.847,
+        "contexto_ms": 635.899,
+        "primer_delta_ms": 1910.738,
+        "tts_ms": 638.708,
+        "primer_audio_ms": 3758.215,
+        "total_ms": 3789.477,
+        "pasos_herramientas": 3,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "call_id": "call_lista_elem_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 19.219
+          },
+          {
+            "nombre": "listas",
+            "call_id": "call_lista_elem_2",
+            "ok": false,
+            "error": "elemento_no_encontrado",
+            "duracion_ms": 15.681
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 6,
+          "llamadas_con_uso": 4,
+          "entrada_tokens": 34,
+          "salida_tokens": 21,
+          "total_tokens": 55,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 3,
+              "llamadas_con_uso": 3,
+              "entrada_tokens": 33,
+              "salida_tokens": 21,
+              "total_tokens": 54
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-043-error-clima-ciudad-no-encontrada",
+      "categoria": "error_estructurado",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "clima"
+      ],
+      "herramientas_llamadas": [
+        "clima"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3900.75,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 611.333,
+        "contexto_ms": 673.093,
+        "primer_delta_ms": 1970.955,
+        "tts_ms": 618.383,
+        "primer_audio_ms": 3874.651,
+        "total_ms": 3900.753,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "call_id": "call_clima_inexistente_1",
+            "ok": false,
+            "error": "ciudad_no_encontrada",
+            "duracion_ms": 695.671
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-044-error-temporizador-cancelar-no-encontrado",
+      "categoria": "error_estructurado",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "temporizador"
+      ],
+      "herramientas_llamadas": [
+        "temporizador"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3868.37,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 700.206,
+        "contexto_ms": 1147.75,
+        "primer_delta_ms": 1317.746,
+        "tts_ms": 668.327,
+        "primer_audio_ms": 3834.68,
+        "total_ms": 3868.366,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "temporizador",
+            "call_id": "call_temp_cancelar_inexistente_1",
+            "ok": false,
+            "error": "aviso_no_encontrado",
+            "duracion_ms": 20.239
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-045-error-recordatorio-cancelar-no-encontrado",
+      "categoria": "error_estructurado",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "recordatorio"
+      ],
+      "herramientas_llamadas": [
+        "recordatorio"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3991.64,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 835.691,
+        "contexto_ms": 821.9,
+        "primer_delta_ms": 1560.221,
+        "tts_ms": 735.747,
+        "primer_audio_ms": 3954.32,
+        "total_ms": 3991.642,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "call_id": "call_recordatorio_cancelar_inexistente_1",
+            "ok": false,
+            "error": "aviso_no_encontrado",
+            "duracion_ms": 16.536
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-046-error-buscar-web-proveedor-en",
+      "categoria": "error_estructurado",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "buscar_web"
+      ],
+      "herramientas_llamadas": [
+        "buscar_web"
+      ],
+      "pasos": 2,
+      "latencia_ms": 4292.19,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 665.106,
+        "contexto_ms": 795.991,
+        "primer_delta_ms": 2085.923,
+        "tts_ms": 713.008,
+        "primer_audio_ms": 4260.734,
+        "total_ms": 4292.192,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "buscar_web",
+            "call_id": "call_buscar_web_error_1",
+            "ok": false,
+            "error": "proveedor_no_disponible",
+            "duracion_ms": 689.187
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-047-buscar-web-desactivada",
+      "categoria": "buscar_web_desactivada",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "buscar_web"
+      ],
+      "herramientas_llamadas": [
+        "buscar_web"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3746.43,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 527.021,
+        "contexto_ms": 825.385,
+        "primer_delta_ms": 1496.877,
+        "tts_ms": 850.351,
+        "primer_audio_ms": 3700.207,
+        "total_ms": 3746.43,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "buscar_web",
+            "call_id": "call_buscar_desactivada_1",
+            "ok": false,
+            "error": "herramienta_desconocida",
+            "duracion_ms": 0.044
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-048-buscar-web-desactivada-en",
+      "categoria": "buscar_web_desactivada",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "buscar_web"
+      ],
+      "herramientas_llamadas": [
+        "buscar_web"
+      ],
+      "pasos": 2,
+      "latencia_ms": 3195.68,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 734.043,
+        "contexto_ms": 769.586,
+        "primer_delta_ms": 1172.073,
+        "tts_ms": 490.842,
+        "primer_audio_ms": 3166.939,
+        "total_ms": 3195.675,
+        "pasos_herramientas": 2,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "buscar_web",
+            "call_id": "call_buscar_desactivada_en_1",
+            "ok": false,
+            "error": "herramienta_desconocida",
+            "duracion_ms": 0.045
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 5,
+          "llamadas_con_uso": 3,
+          "entrada_tokens": 23,
+          "salida_tokens": 14,
+          "total_tokens": 37,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 2,
+              "llamadas_con_uso": 2,
+              "entrada_tokens": 22,
+              "salida_tokens": 14,
+              "total_tokens": 36
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-049-limite-iteraciones-respuesta-final",
+      "categoria": "limite_iteraciones",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "hora_fecha",
+        "hora_fecha",
+        "hora_fecha",
+        "hora_fecha",
+        "hora_fecha"
+      ],
+      "herramientas_llamadas": [
+        "hora_fecha",
+        "hora_fecha",
+        "hora_fecha",
+        "hora_fecha",
+        "hora_fecha"
+      ],
+      "pasos": 5,
+      "latencia_ms": 7864.76,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 687.783,
+        "contexto_ms": 810.738,
+        "primer_delta_ms": 5680.824,
+        "tts_ms": 646.883,
+        "primer_audio_ms": 7828.055,
+        "total_ms": 7864.762,
+        "pasos_herramientas": 5,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "hora_fecha",
+            "call_id": "call_limite_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.314
+          },
+          {
+            "nombre": "hora_fecha",
+            "call_id": "call_limite_2",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.22
+          },
+          {
+            "nombre": "hora_fecha",
+            "call_id": "call_limite_3",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.246
+          },
+          {
+            "nombre": "hora_fecha",
+            "call_id": "call_limite_4",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.224
+          },
+          {
+            "nombre": "hora_fecha",
+            "call_id": "call_limite_5",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.243
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 9,
+          "llamadas_con_uso": 7,
+          "entrada_tokens": 67,
+          "salida_tokens": 42,
+          "total_tokens": 109,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 6,
+              "llamadas_con_uso": 6,
+              "entrada_tokens": 66,
+              "salida_tokens": 42,
+              "total_tokens": 108
+            },
+            "tts": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tc-050-limite-iteraciones-texto-respaldo-en",
+      "categoria": "limite_iteraciones",
+      "repeticion": 0,
+      "passed": true,
+      "estado": "ok",
+      "error": null,
+      "errores": [],
+      "herramientas_esperadas": [
+        "hora_fecha",
+        "hora_fecha",
+        "hora_fecha",
+        "hora_fecha",
+        "hora_fecha"
+      ],
+      "herramientas_llamadas": [
+        "hora_fecha",
+        "hora_fecha",
+        "hora_fecha",
+        "hora_fecha",
+        "hora_fecha"
+      ],
+      "pasos": 5,
+      "latencia_ms": 7536.96,
+      "turn_metrics": {
+        "estado": "completado",
+        "error_code": null,
+        "stt_ms": 651.984,
+        "contexto_ms": 763.355,
+        "primer_delta_ms": null,
+        "tts_ms": 684.49,
+        "primer_audio_ms": 6712.476,
+        "total_ms": 7536.956,
+        "pasos_herramientas": 5,
+        "recuerdos_inyectados": 0,
+        "modo_recuperacion": "fallback",
+        "herramientas": [
+          {
+            "nombre": "hora_fecha",
+            "call_id": "call_limit_en_1",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.298
+          },
+          {
+            "nombre": "hora_fecha",
+            "call_id": "call_limit_en_2",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.218
+          },
+          {
+            "nombre": "hora_fecha",
+            "call_id": "call_limit_en_3",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.261
+          },
+          {
+            "nombre": "hora_fecha",
+            "call_id": "call_limit_en_4",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.226
+          },
+          {
+            "nombre": "hora_fecha",
+            "call_id": "call_limit_en_5",
+            "ok": true,
+            "error": null,
+            "duracion_ms": 0.239
+          }
+        ],
+        "uso": {
+          "disponible": true,
+          "llamadas": 10,
+          "llamadas_con_uso": 7,
+          "entrada_tokens": 67,
+          "salida_tokens": 42,
+          "total_tokens": 109,
+          "por_operacion": {
+            "stt": {
+              "llamadas": 1,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            },
+            "embeddings": {
+              "llamadas": 1,
+              "llamadas_con_uso": 1,
+              "entrada_tokens": 1,
+              "salida_tokens": null,
+              "total_tokens": 1
+            },
+            "chat": {
+              "llamadas": 6,
+              "llamadas_con_uso": 6,
+              "entrada_tokens": 66,
+              "salida_tokens": 42,
+              "total_tokens": 108
+            },
+            "tts": {
+              "llamadas": 2,
+              "llamadas_con_uso": 0,
+              "entrada_tokens": null,
+              "salida_tokens": null,
+              "total_tokens": null
+            }
+          }
+        }
+      }
+    }
+  ]
+}
