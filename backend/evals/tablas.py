@@ -26,6 +26,14 @@ _ENCABEZADO_CATEGORIAS_MEMORIA = (
     "| Inyección p95 (ms) | Tasa de error |"
 )
 _SEPARADOR_CATEGORIAS_MEMORIA = "|---|---|---|---|---|---|---|"
+_ENCABEZADO_RESUMEN_INTERRUPCION = (
+    "| Modo | Banco | N | OK | FP VAD | FN VAD | Audio detenido "
+    "| Persistido interrumpido | Contexto conservado "
+    "| Detección p50/p95 (ms) | Envío p50/p95 (ms) |"
+)
+_SEPARADOR_RESUMEN_INTERRUPCION = "|---|---|---|---|---|---|---|---|---|---|---|"
+_ENCABEZADO_CATEGORIAS_INTERRUPCION = "| Categoría | N | OK |"
+_SEPARADOR_CATEGORIAS_INTERRUPCION = "|---|---|---|"
 
 
 def _etiqueta_modo(modo: object) -> str:
@@ -212,8 +220,104 @@ def _es_resultado_memoria(resultado: Mapping[str, Any]) -> bool:
     return isinstance(banco, Mapping) and banco.get("id") == "memoria"
 
 
+def _es_resultado_interrupcion(resultado: Mapping[str, Any]) -> bool:
+    banco = resultado.get("banco")
+    return isinstance(banco, Mapping) and banco.get("id") == "interrupcion"
+
+
+def _par_latencias(bloque: object) -> str:
+    p50 = _latencia(bloque, "p50")
+    p95 = _latencia(bloque, "p95")
+    return f"{p50} / {p95}"
+
+
+def _fila_resumen_interrupcion(resultado: Mapping[str, Any]) -> str:
+    resumen = resultado.get("resumen")
+    stats: Mapping[str, Any] = resumen if isinstance(resumen, Mapping) else {}
+    banco = resultado.get("banco")
+    datos_banco: Mapping[str, Any] = banco if isinstance(banco, Mapping) else {}
+    vad = stats.get("vad")
+    datos_vad: Mapping[str, Any] = vad if isinstance(vad, Mapping) else {}
+    interrupcion = stats.get("interrupcion")
+    datos_interrupcion: Mapping[str, Any] = (
+        interrupcion if isinstance(interrupcion, Mapping) else {}
+    )
+    tiempos = stats.get("tiempos_ms")
+    datos_tiempos: Mapping[str, Any] = tiempos if isinstance(tiempos, Mapping) else {}
+    n = stats.get("n", 0)
+    passed = stats.get("passed", 0)
+    falsos_negativos = datos_vad.get("falsos_negativos", 0)
+    documentados = datos_vad.get("falsos_negativos_documentados", 0)
+    celda_fn = (
+        f"{falsos_negativos} ({documentados} doc.)"
+        if isinstance(documentados, int) and documentados > 0
+        else str(falsos_negativos)
+    )
+    celda_audio = (
+        f"{datos_interrupcion.get('audio_detenido', 0)}/"
+        f"{datos_interrupcion.get('interrupciones_con_audio_sonando', 0)} "
+        f"({_porcentaje(datos_interrupcion.get('porcentaje_audio_detenido'))})"
+    )
+    total_interrupciones = datos_interrupcion.get("n", 0)
+    celda_persistido = (
+        f"{datos_interrupcion.get('persistidas_interrumpido', 0)}/{total_interrupciones} "
+        f"({_porcentaje(datos_interrupcion.get('porcentaje_persistido_interrumpido'))})"
+    )
+    celda_contexto = (
+        f"{datos_interrupcion.get('contexto_conservado', 0)}/{total_interrupciones} "
+        f"({_porcentaje(datos_interrupcion.get('porcentaje_contexto_conservado'))})"
+    )
+    celdas = [
+        _etiqueta_modo(resultado.get("modo", "")),
+        f"{datos_banco.get('id', '')} v{datos_banco.get('version', '')}",
+        str(n),
+        f"{passed}/{n}",
+        str(datos_vad.get("falsos_positivos", 0)),
+        celda_fn,
+        celda_audio,
+        celda_persistido,
+        celda_contexto,
+        _par_latencias(datos_tiempos.get("deteccion_inicio_ms")),
+        _par_latencias(datos_tiempos.get("envio_fin_voz_ms")),
+    ]
+    return "| " + " | ".join(celdas) + " |"
+
+
+def tabla_resumen_interrupcion(resultado: Mapping[str, Any]) -> str:
+    """Tabla Markdown de la fila global de un resultado del banco ``interrupcion``."""
+    return "\n".join(
+        [
+            _ENCABEZADO_RESUMEN_INTERRUPCION,
+            _SEPARADOR_RESUMEN_INTERRUPCION,
+            _fila_resumen_interrupcion(resultado),
+        ]
+    )
+
+
+def tabla_categorias_interrupcion(resultado: Mapping[str, Any]) -> str:
+    """Tabla Markdown por categoría de un resultado del banco ``interrupcion``."""
+    resumen = resultado.get("resumen")
+    stats: Mapping[str, Any] = resumen if isinstance(resumen, Mapping) else {}
+    por_categoria = stats.get("por_categoria", resultado.get("por_categoria"))
+    categorias: Mapping[str, Any] = por_categoria if isinstance(por_categoria, Mapping) else {}
+    lineas = [_ENCABEZADO_CATEGORIAS_INTERRUPCION, _SEPARADOR_CATEGORIAS_INTERRUPCION]
+    for categoria in sorted(categorias):
+        datos = categorias[categoria]
+        stats_categoria: Mapping[str, Any] = datos if isinstance(datos, Mapping) else {}
+        n = stats_categoria.get("n", 0)
+        passed = stats_categoria.get("passed", 0)
+        lineas.append(f"| {categoria} | {n} | {passed}/{n} |")
+    return "\n".join(lineas)
+
+
 def tablas_markdown(resultado: Mapping[str, Any]) -> str:
     """Tabla global + tabla por categoría de un resultado crudo."""
     if _es_resultado_memoria(resultado):
         return tabla_resumen_memoria(resultado) + "\n\n" + tabla_categorias_memoria(resultado)
+    if _es_resultado_interrupcion(resultado):
+        return (
+            tabla_resumen_interrupcion(resultado)
+            + "\n\n"
+            + tabla_categorias_interrupcion(resultado)
+        )
     return tabla_resumen(resultado) + "\n\n" + tabla_categorias(resultado)
