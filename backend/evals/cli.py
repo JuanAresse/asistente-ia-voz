@@ -163,6 +163,14 @@ def _comando_run(args: argparse.Namespace) -> int:
         return 1
     try:
         banco = cargar_banco(ruta)
+        if banco.get("banco") == "interrupcion":
+            print(
+                "ERROR el banco 'interrupcion' se ejecuta en el navegador (Playwright), no en "
+                "el arnés de backend: levantá app compilada + backend + Proveedor falso y corré "
+                "`npm run eval:interrupcion` en frontend/.",
+                file=sys.stderr,
+            )
+            return 1
         with warnings.catch_warnings():
             warnings.filterwarnings(
                 "ignore",

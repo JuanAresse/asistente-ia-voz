@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "id": "interrupcion",
+  "archivo": "interrupcion.wav",
+  "tipo": "voz_es",
+  "descripcion": "Dos tramos de voz sintetizada en español ('hola vox' y 'espera un momento') separados por un silencio largo; el segundo tramo dispara la Interrupción mientras Vox responde; fixture existente reutilizado.",
+  "texto": "hola vox / espera un momento",
+  "origen": "voz sintetizada es-ES (Microsoft Helena), fixture previo del repositorio",
+  "pii": "sin PII: voz sintética con texto fijo",
+  "formato": {
+    "tasa_hz": 22050,
+    "canales": 1,
+    "bits": 16,
+    "duracion_ms": 14218
+  },
+  "wav_sha256": "cbd5555b64ffe6d2e8571df13e0171b9f2a1027e76c2c553e336f1761a6a2fcc",
+  "etiquetado": {
+    "metodo": "envolvente_rms",
+    "ventana_ms": 20,
+    "hop_ms": 10,
+    "umbral_rms": 0.01,
+    "umbral_dbfs": -40.0,
+    "hueco_min_ms": 120,
+    "duracion_min_ms": 40,
+    "script": "scripts/eval/etiquetar_wavs.py",
+    "nota": "Intervalos derivados del audio real mediante el script reproducible; no se usan tiempos de comentarios."
+  },
+  "intervalos": [
+    {
+      "tipo": "silencio",
+      "inicio_ms": 0,
+      "fin_ms": 509
+    },
+    {
+      "tipo": "voz",
+      "inicio_ms": 509,
+      "fin_ms": 1048
+    },
+    {
+      "tipo": "silencio",
+      "inicio_ms": 1048,
+      "fin_ms": 7503
+    },
+    {
+      "tipo": "voz",
+      "inicio_ms": 7503,
+      "fin_ms": 8431
+    },
+    {
+      "tipo": "silencio",
+      "inicio_ms": 8431,
+      "fin_ms": 14218
+    }
+  ],
+  "tramos_voz": [
+    {
+      "inicio_ms": 509,
+      "fin_ms": 1048
+    },
+    {
+      "inicio_ms": 7503,
+      "fin_ms": 8431
+    }
+  ]
+}

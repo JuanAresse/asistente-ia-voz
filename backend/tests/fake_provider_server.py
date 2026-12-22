@@ -52,7 +52,35 @@ class E2EProvider(FakeProvider):
         if ruta == "/__script":
             self._guionizar(handler, raw)
             return
+        if ruta == "/__peticiones":
+            self._peticiones(handler, raw)
+            return
         super()._handle(handler, raw)
+
+    def _peticiones(self, handler: BaseHTTPRequestHandler, raw: bytes) -> None:
+        try:
+            datos: object = json.loads(raw.decode("utf-8")) if raw else {}
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._send_json(handler, 400, {"error": "JSON no válido"})
+            return
+        if not isinstance(datos, dict):
+            self._send_json(handler, 400, {"error": "Se esperaba un objeto JSON"})
+            return
+        ruta = datos.get("ruta")
+        filtro = ruta if isinstance(ruta, str) and ruta else None
+        with self._lock:
+            peticiones = [
+                {
+                    "method": peticion.get("method"),
+                    "path": peticion.get("path"),
+                    "json": peticion.get("json"),
+                }
+                for peticion in self.requests
+                if filtro is None or peticion.get("path") == filtro
+            ]
+            if datos.get("vaciar") is True:
+                self.requests.clear()
+        self._send_json(handler, 200, {"peticiones": peticiones})
 
     def _guionizar(self, handler: BaseHTTPRequestHandler, raw: bytes) -> None:
         try:

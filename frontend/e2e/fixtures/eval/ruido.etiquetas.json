@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "id": "ruido",
+  "archivo": "eval/ruido.wav",
+  "tipo": "ruido",
+  "descripcion": "3,5 s de ruido blanco pseudoaleatorio con semilla fija 20261221, sin voz; candidato a falso positivo del VAD.",
+  "texto": null,
+  "origen": "generado por scripts/eval/generar_fixtures_voz.py (random.Random(20261221), amplitud uniforme int16 [-3932, 3932])",
+  "pii": "sin PII: ruido pseudoaleatorio",
+  "formato": {
+    "tasa_hz": 22050,
+    "canales": 1,
+    "bits": 16,
+    "duracion_ms": 3500
+  },
+  "wav_sha256": "8e3523b626dd2b0efdd6e508e28084f5ddf67a70e4641a7b14d9272771111f2b",
+  "etiquetado": {
+    "metodo": "envolvente_rms",
+    "ventana_ms": 20,
+    "hop_ms": 10,
+    "umbral_rms": 0.01,
+    "umbral_dbfs": -40.0,
+    "hueco_min_ms": 120,
+    "duracion_min_ms": 40,
+    "script": "scripts/eval/etiquetar_wavs.py",
+    "nota": "Intervalos derivados del audio real mediante el script reproducible; no se usan tiempos de comentarios."
+  },
+  "intervalos": [
+    {
+      "tipo": "ruido",
+      "inicio_ms": 0,
+      "fin_ms": 3492
+    },
+    {
+      "tipo": "silencio",
+      "inicio_ms": 3492,
+      "fin_ms": 3500
+    }
+  ],
+  "tramos_voz": []
+}

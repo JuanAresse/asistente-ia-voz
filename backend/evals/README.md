@@ -34,11 +34,11 @@ python -m evals validar
 
 ```bash
 # Validación offline: esquema, expectativas, consistencia con el guion y manifiesto/hash
-# (sin --banco valida todos los bancos de evals/bancos: tool_calling y memoria)
-python -m evals validar [--banco tool_calling | --banco memoria | --banco ruta/al/banco.json]
+# (sin --banco valida todos los bancos de evals/bancos: tool_calling, memoria e interrupcion)
+python -m evals validar [--banco tool_calling | --banco memoria | --banco interrupcion | --banco ruta/al/banco.json]
 
 # Recalcular y escribir el manifiesto embebido (SHA-256, n_casos, categorias)
-python -m evals manifest [--banco tool_calling | --banco memoria | --banco ruta/al/banco.json]
+python -m evals manifest [--banco tool_calling | --banco memoria | --banco interrupcion | --banco ruta/al/banco.json]
 
 # Correr un banco contra el backend real (por defecto modo fake, semilla 0, 1 repetición)
 python -m evals run --banco tool_calling --modo fake \
@@ -48,12 +48,16 @@ python -m evals run --banco tool_calling --modo fake \
 # Corrida determinista del banco de Memoria (30 escenarios)
 python -m evals run --banco memoria --modo fake
 
+# Corrida del banco interrupcion en Chromium headless (requiere stack levantado; ver abajo)
+(cd ../frontend && npm run eval:interrupcion)
+
 # Generar tablas Markdown desde resultados crudos (por defecto todos los de evals/resultados/)
 python -m evals tablas [ruta/resultado.json ...]
 ```
 
 - `run` valida el banco antes de ejecutar; si el banco no valida, no corre y devuelve código ≠ 0.
 - `run` devuelve `0` solo si todos los casos ejecutados pasan (`aciertos == n`) y no hubo errores de ejecución; si algún caso falla o queda en `error`, devuelve `1` y muestra los fallos con su enunciado.
+- `python -m evals run --banco interrupcion` no ejecuta el arnés de backend: devuelve `1` con un mensaje que remite a `npm run eval:interrupcion` (el banco `interrupcion` corre en el navegador).
 - `--modo fake` es el único modo disponible por ahora (`opencode-go` y `opencode-console` se agregan en tickets posteriores). `--modo` inválido lo rechaza `argparse`.
 - `--salida` acepta una ruta de archivo o un directorio existente (en ese caso usa el nombre estable dentro). Sin `--salida`, escribe en `evals/resultados/<YYYYMMDD-HHMMSS>-<banco>-<modo>.json` (UTC; si el nombre ya existe agrega `-2`, `-3`…). `--no-guardar` ejecuta sin escribir archivo (CI y dry-run).
 - `--max-casos N` limita a los primeros N casos del banco (dry-run); se registra en `configuracion.max_casos`.
@@ -204,6 +208,120 @@ Archivo por banco en `evals/bancos/<banco>.json`:
   - `contaminacion_perfiles`: un mismo `id` de **Recuerdo** visible en la API de dos **Perfiles**, o una línea inyectada en el prompt de un **Perfil** cuyo contenido solo existe en el otro **Perfil**.
   - `duplicados_residuales`: **Recuerdos** duplicados (mismo contenido normalizado o coincidencia textual) o contradicciones residuales (el contenido viejo que debía actualizarse o fusionarse sigue presente junto al nuevo).
 
+## Banco `interrupcion` v1 y arnés de navegador
+
+- **Archivo**: `evals/bancos/interrupcion.json` (`schema_version: 1`, `banco: "interrupcion"`, `version: 1`, `n: 9`).
+- **Manifiesto SHA-256**: `896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c` (mismo mecanismo canónico que `tool_calling` y `memoria`: JSON sin `manifiesto`, claves ordenadas, sin espacios y UTF-8; cualquier cambio en el banco o en los hashes de fixtures invalida el hash hasta correr `python -m evals manifest --banco interrupcion`).
+- **Validador offline** (`evals/interrupcion.py`, despachado desde `evals/esquema.py`): valida esquema, composición, coherencia entre `guion_fake` y `esperado`, que los WAV y sus etiquetas existan, que los SHA-256 declarados de banco, WAV y etiquetas coincidan con los archivos, que los intervalos de las etiquetas sean contiguos y cubran `[0, duracion_ms]`, y que los fixtures de `sin_voz` no tengan voz etiquetada y el de `voz_corta` mida menos de 250 ms. `python -m evals validar` lo incluye sin cambiar la validación de `tool_calling` ni `memoria`.
+- **Arnés**: `frontend/e2e/eval-interrupcion.spec.ts` (script `npm run eval:interrupcion`). Corre en Chromium headless con `--use-file-for-fake-audio-capture=<wav>%noloop` contra la app compilada (`vite preview`), el backend real con PostgreSQL y el **Proveedor falso** guionizado por `POST /__script`. Cada escenario parte de un **Perfil** y una **Conversación** nuevos, sin red externa y con la clave ficticia `sk-e2e`.
+- **Stack para la corrida** (igual que el job `e2e` de CI; PowerShell o bash, desde la raíz del repo):
+
+```bash
+# 1) Proveedor falso (8787) y backend real (8000) desde backend/
+python -m tests.fake_provider_server &
+OPENAI_BASE_URL=http://127.0.0.1:8787/v1 OPENAI_API_KEY=sk-e2e \
+  CORS_ORIGINS=http://127.0.0.1:4173 \
+  DATABASE_URL=postgresql+asyncpg://vox:vox@localhost:5433/vox \
+  uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+# 2) Frontend compilado (4173) desde frontend/
+npm ci --no-audit --no-fund
+npm run build
+npx vite preview --host 127.0.0.1 --port 4173 --strictPort &
+# 3) Corrida de la eval (desde frontend/; el stack debe estar listo)
+npm run eval:interrupcion
+```
+
+- **Salida del resultado crudo**: si `VOX_EVAL_SALIDA` está definida, el spec escribe el JSON en esa ruta (absoluta, o relativa a la raíz del repo); si no, en un archivo temporal del sistema (`os.tmpdir()/vox-eval-interrupcion/interrupcion-<ISO>.json`) para no ensuciar el árbol. En CI el job `e2e` define `VOX_EVAL_SALIDA=${{ runner.temp }}/eval-interrupcion.json`. `VOX_EVAL_CASOS=id1,id2` permite filtrar escenarios para depuración (no se usa en la corrida versionada). El spec escribe el resultado aunque haya fallos y luego falla el test con el detalle de los escenarios fallidos.
+- **Precalentamiento del arnés**: antes de pulsar **Manos libres** por la UI, el spec hace `fetch` del worklet de captura, el modelo Silero VAD y los WASM de ONNX Runtime y abre/cierra un `AudioContext` con el worklet cargado. En esta máquina eso redujo la pérdida inicial de audio del micrófono falso (entre `getUserMedia` y la conexión del `MediaStreamAudioSourceNode`) de ~160–266 ms a ~15–74 ms; el anclaje de tiempos igualmente la absorbe (ver abajo). No cambia el código de la app.
+
+### Escenarios del banco `interrupcion` v1
+
+| id | Categoría | Fixture | Silencio de cierre | Qué verifica |
+|---|---|---|---:|---|
+| `int-001-manos-libres-cierre-900` | `manos_libres` | `manos-libres` | 900 ms | 1 activación, 1 envío tras el cierre, Turno completado y persistido con los textos guionizados |
+| `int-002-manos-libres-cierre-500` | `manos_libres` | `manos-libres` | 500 ms | La pausa etiquetada de ~599 ms entre ráfagas supera el cierre: 2 activaciones, 2 envíos (el primero puede quedar `interrumpido` durante `pensando`), último Turno completado |
+| `int-003-manos-libres-cierre-2000` | `manos_libres` | `manos-libres` | 2000 ms | 1 activación, 1 envío ~2000 ms después del fin de voz, Turno completado |
+| `int-004-sin-voz-silencio-puro` | `sin_voz` | `silencio` | 900 ms | 0 activaciones, 0 envíos, 0 Conversaciones (falso positivo) |
+| `int-005-sin-voz-ruido` | `sin_voz` | `ruido` | 900 ms | 0 activaciones, 0 envíos, 0 Conversaciones con ruido blanco sin voz (falso positivo) |
+| `int-006-voz-corta-fn-documentado` | `voz_corta` | `voz-corta` | 900 ms | Voz etiquetada de ~170 ms (< habla mínima 250 ms): 0 activaciones, 0 envíos; se reporta como FN documentado |
+| `int-007-voz-en-ingles` | `voz_en_ingles` | `voz-ingles` | 900 ms | Voz en inglés: 1 activación, 1 envío, Turno completado en una Conversación con `idioma=en` |
+| `int-008-interrupcion-hablando` | `interrupcion_hablando` | `interrupcion` | 900 ms | Fase previa `Hablando`, segundo tramo activa VAD, audio detenido en cliente y sin reanudarse, `cancel` WS, Turno 1 persistido `interrumpido` con el texto alcanzado, Turno 2 completado, prompt del Turno 2 con el Turno interrumpido |
+| `int-009-interrupcion-pensando` | `interrupcion_pensando` | `interrupcion` | 900 ms | Fase previa `Pensando`, segundo tramo activa VAD antes de texto/audio, `cancel` WS, Turno 1 persistido `interrumpido` con `texto_usuario="hola vox"` y `texto_asistente=""`, Turno 2 completado, prompt del Turno 2 con el Turno interrumpido |
+
+### WAV etiquetados y método de etiquetado
+
+Los WAV viven en `frontend/e2e/fixtures/` (los dos existentes se reutilizan sin modificarse) y `frontend/e2e/fixtures/eval/` (nuevos), cada uno con su `<nombre>.etiquetas.json` hermano. Todos son mono, 16 bit, 22 050 Hz, sin PII (voz sintética con textos fijos y ruido pseudoaleatorio).
+
+| Fixture | WAV / etiquetas | Duración | Tramos de voz etiquetados | Origen |
+|---|---|---:|---|---|
+| `manos-libres` | [WAV](../../frontend/e2e/fixtures/manos-libres.wav) / [etiquetas](../../frontend/e2e/fixtures/manos-libres.etiquetas.json) | 8929 ms | `[708, 1207]`, `[1806, 3163]` (pausa 599 ms) | Fixture existente; voz es-ES sintetizada ("hola, manos libres") |
+| `interrupcion` | [WAV](../../frontend/e2e/fixtures/interrupcion.wav) / [etiquetas](../../frontend/e2e/fixtures/interrupcion.etiquetas.json) | 14218 ms | `[509, 1048]`, `[7503, 8431]` | Fixture existente; voz es-ES sintetizada ("hola vox" / "espera un momento") |
+| `silencio` | [WAV](../../frontend/e2e/fixtures/eval/silencio.wav) / [etiquetas](../../frontend/e2e/fixtures/eval/silencio.etiquetas.json) | 3000 ms | — | 3,0 s de ceros |
+| `ruido` | [WAV](../../frontend/e2e/fixtures/eval/ruido.wav) / [etiquetas](../../frontend/e2e/fixtures/eval/ruido.etiquetas.json) | 3500 ms | — | Ruido blanco con `random.Random(20261221)`, amplitud uniforme int16 en `[-3932, 3932]` |
+| `voz-corta` | [WAV](../../frontend/e2e/fixtures/eval/voz-corta.wav) / [etiquetas](../../frontend/e2e/fixtures/eval/voz-corta.etiquetas.json) | 3000 ms | `[698, 868]` (170 ms) | "sí" con Microsoft Helena Desktop (Rate=3), padding a 3,0 s |
+| `voz-ingles` | [WAV](../../frontend/e2e/fixtures/eval/voz-ingles.wav) / [etiquetas](../../frontend/e2e/fixtures/eval/voz-ingles.etiquetas.json) | 6000 ms | `[429, 1197]`, `[1606, 2385]` | "Hello Vox, what time is it?" con Microsoft Zira Desktop (Rate=0), padding a 6,0 s |
+
+- **Generación reproducible** (`scripts/eval/generar_fixtures_voz.py`): los WAV nuevos se generan una sola vez con System.Speech (SAPI) de Windows y `wave`/`random` de la biblioteca estándar, y se commitean; las pruebas y CI **no** generan audio en runtime. Las voces SAPI usadas son `Microsoft Helena Desktop` (es-ES) y `Microsoft Zira Desktop` (en-US), verificadas instaladas en la máquina de generación; si no están, el script falla con la lista de voces disponibles. `manos-libres.wav` e `interrupcion.wav` no se tocan.
+- **Etiquetado reproducible** (`scripts/eval/etiquetar_wavs.py`): deriva las etiquetas del audio real, no de comentarios: envolvente RMS con ventana de 20 ms, hop de 10 ms, umbral de -40 dBFS (RMS 0,01), unión de huecos ≤ 120 ms y descarte de tramos activos < 40 ms. Los tramos activos se etiquetan `voz` (o `ruido` en el fixture de ruido) y el complemento `silencio`; los intervalos cubren exactamente `[0, duracion_ms]` sin huecos ni solapes. Cada JSON guarda formato, `wav_sha256`, parámetros del método, `intervalos` y `tramos_voz`. El banco repite los SHA-256 de WAV y etiquetas y el validador offline los verifica.
+- **No reutilizables directamente por P4**: los WAV etiquetados y el banco `interrupcion` no forman parte del paquete de escenarios textuales que P4 puede reutilizar; la reutilización de P4 alcanza a los bancos `tool_calling` y `memoria` (ver [Reutilización](#reutilización-por-p4-eval-lab-es)). Los WAV se publican bajo la licencia MIT del repositorio solo como evidencia reproducible.
+
+### Instrumentación, anclaje de tiempos y métricas
+
+El spec instrumenta la página con `addInitScript` (sin tocar código de producto) y combina cuatro fuentes:
+
+1. **Fases visibles**: `MutationObserver` sobre `main [role="status"]` registra los cambios de texto (`En espera`, `Escuchando`, `Pensando`, `Hablando`) con `performance.now()`. Una **activación del VAD** es cada transición registrada a `Escuchando`.
+2. **WebSocket**: subclase de `window.WebSocket` que registra cada frame saliente (`utterance`, `cancel`) y entrante (`turn.accepted`, `transcript.user`, `assistant.delta`, `assistant.done`, etc.) con `performance.now()`. Un **envío** es un frame saliente `utterance`.
+3. **Audio del cliente**: parche de `AudioBufferSourceNode.prototype.start/stop` para registrar inicio y parada de cada reproducción TTS.
+4. **Captura PCM**: proxy de `AudioWorkletNode` que registra cada trama de 512 muestras a 16 kHz (32 ms) con su timestamp y RMS.
+
+**Anclaje de la línea de tiempo del WAV**: las tramas capturadas no empiezan necesariamente en el sample 0 del WAV (el micrófono falso empieza a sonar con `getUserMedia` y el pipeline del worklet se conecta unos ms después). Para cada escenario con voz, se busca el desfase `offset` entero (0–2000 ms) que maximiza el F1 entre la máscara activa observada (`RMS ≥ 0,01`) y los `tramos_voz` etiquetados (ventana de 32 ms); si hay meseta de óptimos se toma el punto medio. Un evento en tiempo de página `T` se mapea a `offset + tramas_entregadas(T) × 32 ms`, interpolando linealmente entre timestamps de tramas. La resolución es de una trama (32 ms) y el F1 de anclaje quedó entre 0,94 y 1,00 en los escenarios con voz de la corrida versionada; el spec falla si el F1 baja de 0,5.
+
+Definiciones de métricas (todas en ms sobre la línea de tiempo del WAV; percentiles nearest-rank como en `evals/estadistica.py`, con N explícito en cada resumen):
+
+- **Falsos positivos (FP)**: escenarios `sin_voz` (silencio puro o ruido) con al menos una activación del VAD o un envío. Se informan además las activaciones y envíos totales en `sin_voz`.
+- **Falsos negativos (FN)**: activaciones de voz válida esperadas que no ocurrieron (9 esperadas en total: 1+2+1 de `manos_libres`, 1 de `voz_en_ingles` y 2+2 de las dos interrupciones), más los FN documentados de `voz_corta` (su único tramo de voz mide 170 ms, por debajo del habla mínima de 250 ms de `ConfigVad`; se espera 0 activaciones). El resumen separa `falsos_negativos_voz_valida`, `falsos_negativos_documentados` y `falsos_negativos` total.
+- **`deteccion_inicio_ms`**: desde el inicio del tramo de voz etiquetado (primer `tramos_voz[0].inicio_ms`) hasta que la fase `Escuchando` se hace visible en el DOM. Incluye los 250 ms de habla mínima, el render de React, el observador y el retraso/cola del worker ONNX de Silero VAD (la primera activación de una página nueva incluye el arranque del worker; las posteriores son más rápidas). N = cantidad de activaciones emparejadas (9 en la corrida versionada; en `manos_libres` 500 ms las dos activaciones se emparejan con los dos tramos, y en el resto la primera activación con el primer tramo).
+- **`envio_fin_voz_ms`**: desde el fin del último tramo de voz etiquetado anterior hasta el frame WS `utterance`; se calcula para cada envío y se agrupa por `silencio_cierre_ms` configurado. Incluye el **Silencio de cierre** configurado, la cuantización de tramas y el retraso del worker VAD. El criterio binario `envio_respeta_cierre` exige `error >= silencio_cierre_ms - 200 ms` (holgura por la resolución de anclaje de 32 ms y el umbral RMS).
+- **Interrupción**:
+  - `interrupcion_inicio_voz_a_parada_cliente_ms`: inicio del segundo tramo etiquetado → `AudioBufferSourceNode.stop()` en el cliente (solo aplica si había audio sonando; en `pensando` no hay parada).
+  - `interrupcion_inicio_voz_a_cancel_enviado_ms`: inicio del segundo tramo → frame WS saliente `cancel`.
+  - `interrupcion_inicio_voz_a_persistido_ms`: inicio del segundo tramo → frame WS entrante `assistant.done` con estado `interrumpido` del Turno 1 (el backend lo emite después de `_persistir_turno`, así que marca recibo de `cancel` + persistencia).
+  - `interrupcion_escuchando_a_*`: las mismas marcas ancladas a la fase visible `Escuchando` de la interrupción. Para parada/cancel pueden ser levemente negativas (~-2 ms) porque `detener()` y `socket.send({type:"cancel"})` ocurren sincrónicamente en el callback del VAD y la fase `Escuchando` se pinta en el commit de React y se registra en el microtask del `MutationObserver`; se publica el valor crudo.
+  - `interrupcion_cancel_enviado_a_persistido_ms`: frame WS `cancel` → `assistant.done` interrumpido.
+  - `% audio detenido`: interrupciones con audio sonando en las que `stop()` se registró y no hubo un nuevo `start` antes de persistir el Turno interrumpido. En `pensando` no había audio sonando; se informa `interrupciones_con_audio_sonando` como denominador y `audio_detenido = null` en ese escenario.
+  - `% persistido interrumpido`: Turno 1 leído de `GET /api/conversations/{id}` con `estado="interrumpido"`, `texto_usuario` esperado y `texto_asistente` igual al texto alcanzado por los deltas (`assistant.delta`) y al `assistant.done` interrumpido; en `hablando` debe ser no vacío y contener el fragmento guionizado, en `pensando` es vacío.
+  - `% contexto conservado`: el Turno 2 completado se persiste a continuación en la misma Conversación con los textos guionizados, y la petición de chat en streaming del Turno 2 recibida por el Proveedor falso (`POST /__peticiones`, ruta `/v1/chat/completions`) contiene en sus mensajes previos de `user`/`assistant` el Turno interrumpido (texto de Usuario y texto alcanzado si no está vacío) y todos los fragmentos declarados en `contexto_siguiente.mensajes_previos_contienen`. En modo `fake` la respuesta del Turno 2 es guionizada: se verifica que el prompt lleva el contexto y que la continuación se persiste en la misma Conversación; **no** se evalúa la calidad de un modelo.
+- **Criterios binarios y condiciones**: los checks funcionales son binarios (conteos exactos de activaciones/envíos, estados `completado`/`interrumpido`, textos persistidos, audio detenido, contexto en el prompt) y no usan umbrales de tiempo salvo la cota inferior del cierre (`cierre - 200 ms`). Todos los tiempos son cotas del entorno headless (Chromium headless, worker ONNX en WASM, backend y Proveedor falso locales, sin dispositivo móvil ni red real) y se publican con N, fecha, commit y condiciones del equipo en el JSON crudo.
+
+### Resultado crudo versionado de `interrupcion`
+
+- **Archivo**: [evals/resultados/20261222-011407-interrupcion-fake.json](resultados/20261222-011407-interrupcion-fake.json) (SHA-256 del archivo `d9e4e4649a50b480017e7658ac309a0f8ffd67fc61f85ed04f64466190b1379f`).
+- **Corrida**: fecha `2026-12-22T01:16:22.131Z` (UTC), commit `efa39946fe2bb511755cd42895b87c96ef881f55`, modo `fake`, proveedor `fake`, banco `interrupcion` v1, SHA-256 `896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c`, N=9.
+- **Condiciones**: Chromium headless `161.0.8219.4` (Playwright), Windows 10.0.26300 x64, AMD Ryzen 7 5700U (16 hilos), 37,8 GB RAM, Node `v22.12.0`, app en `http://127.0.0.1:4173`, Proveedor falso en `http://127.0.0.1:8787`, micrófono falso con `--use-file-for-fake-audio-capture=<wav>%noloop`.
+- **Resumen**: 9/9 escenarios OK; FP VAD 0/2 escenarios sin voz (0 activaciones, 0 envíos); FN VAD total 1 (1 documentado en `voz_corta`, 0 en voz válida: 9/9 activaciones esperadas detectadas); 2 interrupciones, audio detenido 1/1 con audio sonando (100 %), persistidas como `interrumpido` 2/2 (100 %), contexto conservado 2/2 (100 %).
+- **Tiempos (ms, nearest-rank)**:
+  - `deteccion_inicio_ms`: N=9, p50 630,60, p95 961,86.
+  - `envio_fin_voz_ms`: N=9, p50 966,50, p95 2037,84. Por Silencio de cierre: 500 ms N=2 p50 532,47 / p95 571,93; 900 ms N=6 p50 966,50 / p95 1046,06; 2000 ms N=1 p50 = p95 2037,84.
+  - Interrupción: `inicio_voz_a_parada_cliente_ms` N=1 289,90; `inicio_voz_a_cancel_enviado_ms` N=2 p50 290,00 / p95 455,46; `inicio_voz_a_persistido_ms` N=2 p50 323,69 / p95 508,74; `escuchando_a_parada_cliente_ms` N=1 -1,80; `escuchando_a_cancel_enviado_ms` N=2 p50 -2,20 / p95 -1,70; `escuchando_a_persistido_ms` N=2 p50 31,99 / p95 51,08; `cancel_enviado_a_persistido_ms` N=2 p50 33,69 / p95 53,28.
+- **Límites de la corrida**: N chico (9 escenarios; 1–9 muestras por métrica, p95 con N<5 es solo el máximo observado); los tiempos de detección incluyen el arranque del worker ONNX de Silero en una página nueva y los de envío pueden superar el Silencio de cierre si el worker tiene cola; el anclaje tiene resolución de 32 ms; el texto alcanzado en `hablando` depende del instante de corte (en esta corrida "Hola, soy Vox. Estoy aqui para ayudarte "); la voz es sintetizada por SAPI y no representa micrófonos, acentos ni ruido reales; no hay prueba con Proveedor real de audio.
+
+Tabla generada con `python -m evals tablas evals/resultados/20261222-011407-interrupcion-fake.json`:
+
+| Modo | Banco | N | OK | FP VAD | FN VAD | Audio detenido | Persistido interrumpido | Contexto conservado | Detección p50/p95 (ms) | Envío p50/p95 (ms) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| fake (determinista) | interrupcion v1 | 9 | 9/9 | 0 | 1 (1 doc.) | 1/1 (100.0 %) | 2/2 (100.0 %) | 2/2 (100.0 %) | 630.6 / 961.9 | 966.5 / 2037.8 |
+
+| Categoría | N | OK |
+|---|---|---|
+| interrupcion_hablando | 1 | 1/1 |
+| interrupcion_pensando | 1 | 1/1 |
+| manos_libres | 3 | 3/3 |
+| sin_voz | 2 | 2/2 |
+| voz_corta | 1 | 1/1 |
+| voz_en_ingles | 1 | 1/1 |
+
+El JSON crudo guarda además `condiciones`, `resumen` completo (VAD, interrupción, tiempos con N), `por_categoria` y `escenarios[]` con `observado` por escenario (anclaje, fases en tiempo WAV, envíos con error, Turnos persistidos, tiempos de interrupción, prompt del Turno 2, texto alcanzado). El resumen también está en `docs/evaluacion-voz.md` (sección de Interrupción y Manos libres).
+
 ## Resultado crudo JSON
 
 Un archivo por corrida en `evals/resultados/<YYYYMMDD-HHMMSS>-<banco>-<modo>.json`:
@@ -329,26 +447,30 @@ Tabla generada con `python -m evals tablas evals/resultados/20261222-001136-memo
 ## Estadística y tablas
 
 - **Proporciones**: intervalo de confianza de Wilson al 95 % con `z = 1.959963984540054`, redondeado a 4 decimales en JSON. Con `n = 0` se publica `[0.0, 1.0]`.
-- **Latencias**: percentil nearest-rank: `rango = ceil(p/100 · n)`, elemento `rango - 1` de los datos ordenados, redondeado a 2 decimales. `p50` y `p95` se calculan sobre `latencia_ms` de los casos (tool calling) o sobre `contexto_ms` de los pasos (memoria).
-- **Tablas Markdown**: `evals.tablas.tabla_resumen(resultado)`, `tabla_categorias(resultado)`, `tablas_markdown(resultado)` y `tabla_consolidada(resultados)` para `tool_calling`. Para resultados con `banco.id == "memoria"`, `tablas_markdown` y `python -m evals tablas` usan `tabla_resumen_memoria(resultado)` (con IC, inyección p50/p95, contaminación, duplicados y tasa de error) y `tabla_categorias_memoria(resultado)` (por categoría con inyección p50/p95 y tasa de error). La etiqueta de modo `fake` se muestra como `fake (determinista)`; el costo ausente como `no disponible`.
+- **Latencias**: percentil nearest-rank: `rango = ceil(p/100 · n)`, elemento `rango - 1` de los datos ordenados, redondeado a 2 decimales. `p50` y `p95` se calculan sobre `latencia_ms` de los casos (tool calling), sobre `contexto_ms` de los pasos (memoria) o sobre las marcas de tiempo del resultado crudo del banco `interrupcion`.
+- **Tablas Markdown**: `evals.tablas.tabla_resumen(resultado)`, `tabla_categorias(resultado)`, `tablas_markdown(resultado)` y `tabla_consolidada(resultados)` para `tool_calling`. Para resultados con `banco.id == "memoria"`, `tablas_markdown` y `python -m evals tablas` usan `tabla_resumen_memoria(resultado)` (con IC, inyección p50/p95, contaminación, duplicados y tasa de error) y `tabla_categorias_memoria(resultado)` (por categoría con inyección p50/p95 y tasa de error). Para `banco.id == "interrupcion"` usan `tabla_resumen_interrupcion(resultado)` (OK, FP/FN del VAD, audio detenido, persistido interrumpido, contexto conservado y p50/p95 de detección y envío) y `tabla_categorias_interrupcion(resultado)`. La etiqueta de modo `fake` se muestra como `fake (determinista)`; el costo ausente como `no disponible`.
 
 ## Estructura
 
-- `evals/bancos/`: bancos JSON versionados con manifiesto embebido: `tool_calling.json` v1 (50 casos) y `memoria.json` v1 (30 escenarios).
-- `evals/resultados/`: resultados crudos JSON versionados (tracer histórico de 3 casos, corrida de 50 de `tool_calling` y corrida de 30 de `memoria`).
-- `evals/esquema.py`: carga, validación offline y manifiesto SHA-256.
+- `evals/bancos/`: bancos JSON versionados con manifiesto embebido: `tool_calling.json` v1 (50 casos), `memoria.json` v1 (30 escenarios) e `interrupcion.json` v1 (9 escenarios con WAV etiquetados).
+- `evals/resultados/`: resultados crudos JSON versionados (tracer histórico de 3 casos, corrida de 50 de `tool_calling`, corrida de 30 de `memoria` y corrida de 9 de `interrupcion`).
+- `evals/esquema.py`: carga, validación offline y manifiesto SHA-256; despacha por `banco` a `memoria` y `interrupcion`.
+- `evals/interrupcion.py`: validación específica del banco `interrupcion` (fixtures, etiquetas, SHA-256, expectativas y coherencia con el guion).
 - `evals/memoria.py`: validación específica del banco `memoria`, grader determinista de **Memoria** y arnés de escenarios (Perfiles UUID, extracción en segundo plano con espera acotada, captura de prompt y `turn_metrics`).
 - `evals/estadistica.py`: Wilson y percentiles nearest-rank.
 - `evals/grader.py`: grader determinista de tool calling (argumentos, resultados, pasos, texto, eventos, API, herramientas ofrecidas y logs).
 - `evals/arnes.py`: arnés contra backend real + Proveedor falso + stub local de Open-Meteo + captura de `turn_metrics`, herramientas ofrecidas y logs del Turno; deriva el banco `memoria` a `evals/memoria.py`.
 - `evals/resultados.py`: agregación y guardado de resultados crudos.
-- `evals/tablas.py`: generador de tablas Markdown (tool calling y memoria).
+- `evals/tablas.py`: generador de tablas Markdown (tool calling, memoria e interrupcion).
 - `evals/cli.py` y `evals/__main__.py`: CLI `python -m evals`.
-- Pruebas: `tests/test_evals_estadistica.py`, `tests/test_evals_esquema.py`, `tests/test_evals_grader.py`, `tests/test_evals_banco_tool_calling.py`, `tests/test_evals_arnes.py`, `tests/test_evals_tablas.py`, `tests/test_evals_memoria_esquema.py`, `tests/test_evals_memoria_grader.py`, `tests/test_evals_memoria_arnes.py` y `tests/test_evals_memoria_tablas.py`.
+- `frontend/e2e/eval-interrupcion.spec.ts`: arnés de navegador (Playwright) para `interrupcion` v1.
+- `frontend/e2e/fixtures/` y `frontend/e2e/fixtures/eval/`: WAV etiquetados y sus JSON `*.etiquetas.json`.
+- `scripts/eval/generar_fixtures_voz.py` y `scripts/eval/etiquetar_wavs.py`: generación reproducible de los WAV nuevos y derivación de etiquetas RMS.
+- Pruebas: `tests/test_evals_estadistica.py`, `tests/test_evals_esquema.py`, `tests/test_evals_grader.py`, `tests/test_evals_banco_tool_calling.py`, `tests/test_evals_arnes.py`, `tests/test_evals_tablas.py`, `tests/test_evals_memoria_esquema.py`, `tests/test_evals_memoria_grader.py`, `tests/test_evals_memoria_arnes.py`, `tests/test_evals_memoria_tablas.py`, `tests/test_evals_interrupcion_esquema.py`, `tests/test_evals_interrupcion_tablas.py` y `tests/test_fake_provider_server.py` (endpoint `/__peticiones`).
 
 ## Reutilización por P4 (Eval-lab ES)
 
-Los bancos `tool_calling` (50 casos, manifiesto SHA-256 `7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5`) y `memoria` (30 escenarios, manifiesto SHA-256 `c6b4da10ca931d96f113c4ae3ac369d7f03e51a3f8893b90c2fd014caa31a8ce`) son originales de **Vox** y se publican bajo la licencia [MIT](../../LICENSE). **P2 confirma que P4 (Eval-lab ES) puede reutilizar hasta 20 escenarios de los bancos de tool calling y memoria de Vox con atribución al repositorio (`JuanAresse/asistente-ia-voz`), cita del banco/versión y de su hash SHA-256**, conservando la licencia MIT y sin PII ni secretos.
+Los bancos `tool_calling` (50 casos, manifiesto SHA-256 `7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5`) y `memoria` (30 escenarios, manifiesto SHA-256 `c6b4da10ca931d96f113c4ae3ac369d7f03e51a3f8893b90c2fd014caa31a8ce`) son originales de **Vox** y se publican bajo la licencia [MIT](../../LICENSE). **P2 confirma que P4 (Eval-lab ES) puede reutilizar hasta 20 escenarios de los bancos de tool calling y memoria de Vox con atribución al repositorio (`JuanAresse/asistente-ia-voz`), cita del banco/versión y de su hash SHA-256**, conservando la licencia MIT y sin PII ni secretos. El banco `interrupcion` y sus WAV etiquetados quedan fuera de esa reutilización: son evidencia reproducible de este repositorio y su audio sintetizado depende de voces SAPI de Windows.
 
 ## CI
 
@@ -360,4 +482,6 @@ python -m evals run --banco tool_calling --modo fake --no-guardar
 python -m evals run --banco memoria --modo fake --no-guardar
 ```
 
-`run` valida primero el banco y ejecuta los 50 casos de `tool_calling` o los 30 escenarios de `memoria` en modo `fake` contra el backend real y PostgreSQL (sin guardar resultado); es una corrida de varios minutos que verifica el arnés y el contrato, no la calidad de un modelo.
+`run` valida primero el banco y ejecuta los 50 casos de `tool_calling` o los 30 escenarios de `memoria` en modo `fake` contra el backend real y PostgreSQL (sin guardar resultado); es una corrida de varios minutos que verifica el arnés y el contrato, no la calidad de un modelo. `validar` incluye también el banco `interrupcion` (esquema, fixtures, etiquetas y hashes) sin levantarse el stack.
+
+El job `e2e` de `.github/workflows/ci.yml` levanta el Proveedor falso, el backend y `vite preview` como se describe arriba y corre `npx playwright test` con `VOX_EVAL_SALIDA=${{ runner.temp }}/eval-interrupcion.json`: los 15 E2E existentes más el escenario de eval `interrupcion` v1 (1 test que recorre sus 9 escenarios y escribe el resultado crudo en el archivo temporal del runner, sin ensuciar el árbol).

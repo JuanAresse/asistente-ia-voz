@@ -502,6 +502,7 @@ def validar_banco(datos: Any, *, nombre: str = "banco") -> list[str]:
         casos = []
 
     es_banco_memoria = banco_id == "memoria"
+    es_banco_interrupcion = banco_id == "interrupcion"
     ids_vistos: set[str] = set()
     for indice, caso in enumerate(casos):
         if not isinstance(caso, dict):
@@ -543,7 +544,7 @@ def validar_banco(datos: Any, *, nombre: str = "banco") -> list[str]:
         if "notas" in caso and not isinstance(caso["notas"], str):
             errores.append(f"{prefijo}: 'notas' debe ser texto")
 
-        if not es_banco_memoria:
+        if not es_banco_memoria and not es_banco_interrupcion:
             guion = caso.get("guion_fake")
             if not isinstance(guion, dict) or not guion:
                 errores.append(f"{prefijo}: falta guion_fake para modo fake")
@@ -573,6 +574,10 @@ def validar_banco(datos: Any, *, nombre: str = "banco") -> list[str]:
         from evals.memoria import validar_banco_memoria
 
         errores.extend(validar_banco_memoria(datos, nombre=nombre))
+    elif es_banco_interrupcion:
+        from evals.interrupcion import validar_banco_interrupcion
+
+        errores.extend(validar_banco_interrupcion(datos, nombre=nombre))
 
     manifiesto = datos.get("manifiesto")
     if not isinstance(manifiesto, dict):
