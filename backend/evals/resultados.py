@@ -78,6 +78,90 @@ def resumen_de_casos(casos: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
+def resumen_de_casos_memoria(casos: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Agregados de un banco de Memoria: exactitud, IC de Wilson, inyección y tasa de error."""
+    n = len(casos)
+    aciertos = sum(1 for caso in casos if caso.get("passed") is True)
+    errores_ejecucion = sum(1 for caso in casos if caso.get("estado") == "error")
+    contextos: list[float] = []
+    for caso in casos:
+        pasos = caso.get("pasos")
+        if not isinstance(pasos, Sequence) or isinstance(pasos, str):
+            continue
+        for paso in pasos:
+            if not isinstance(paso, Mapping):
+                continue
+            turn_metrics = paso.get("turn_metrics")
+            if not isinstance(turn_metrics, Mapping):
+                continue
+            contexto = turn_metrics.get("contexto_ms")
+            if isinstance(contexto, int | float) and not isinstance(contexto, bool):
+                contextos.append(float(contexto))
+    return {
+        "n": n,
+        "aciertos": aciertos,
+        "exactitud": round(aciertos / n, 4) if n else 0.0,
+        "ic95_wilson": ic_wilson_redondeado(aciertos, n),
+        "latencia_inyeccion_ms": resumen_latencia(contextos),
+        "tasa_error": round(errores_ejecucion / n, 4) if n else 0.0,
+        "errores": errores_ejecucion,
+    }
+
+
+def construir_resultado_memoria(
+    *,
+    banco: Mapping[str, Any],
+    modo: str,
+    semilla: int,
+    repeticiones: int,
+    max_casos: int | None,
+    casos: Sequence[Mapping[str, Any]],
+    fecha: str,
+    commit: str,
+    proveedor: str = "fake",
+    modelos: Mapping[str, str] | None = None,
+    presupuesto_max_usd: float | None = None,
+) -> dict[str, Any]:
+    """Arma el resultado crudo del banco ``memoria`` con contadores y latencia de inyección."""
+    por_categoria: dict[str, Any] = {}
+    categorias = sorted({str(caso.get("categoria", "")) for caso in casos})
+    for categoria in categorias:
+        de_categoria = [caso for caso in casos if str(caso.get("categoria", "")) == categoria]
+        por_categoria[categoria] = resumen_de_casos_memoria(de_categoria)
+    resumen = resumen_de_casos_memoria(casos)
+    contaminacion = sum(
+        int(caso.get("contaminacion_perfiles", 0))
+        for caso in casos
+        if isinstance(caso.get("contaminacion_perfiles"), int)
+    )
+    duplicados = sum(
+        int(caso.get("duplicados_residuales", 0))
+        for caso in casos
+        if isinstance(caso.get("duplicados_residuales"), int)
+    )
+    return {
+        "schema_version": SCHEMA_RESULTADO_VERSION,
+        "fecha": fecha,
+        "commit": commit,
+        "modo": modo,
+        "proveedor": proveedor,
+        "modelos": dict(modelos or MODELOS_FAKE),
+        "banco": resumen_banco(banco),
+        "configuracion": {
+            "semilla": semilla,
+            "repeticiones": repeticiones,
+            "max_casos": max_casos,
+            "presupuesto_max_usd": presupuesto_max_usd,
+        },
+        "resumen": resumen,
+        "por_categoria": por_categoria,
+        "contaminacion_perfiles": contaminacion,
+        "duplicados_residuales": duplicados,
+        "latencia_inyeccion_ms": resumen["latencia_inyeccion_ms"],
+        "casos": [dict(caso) for caso in casos],
+    }
+
+
 def construir_resultado(
     *,
     banco: Mapping[str, Any],

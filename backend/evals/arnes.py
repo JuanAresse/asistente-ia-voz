@@ -689,6 +689,20 @@ def ejecutar_banco(
     timeout_proveedor: float = PROVIDER_TIMEOUT_SEGUNDOS,
 ) -> dict[str, Any]:
     """Ejecuta un banco validado contra el backend real y devuelve el resultado crudo."""
+    if str(banco.get("banco", "")) == "memoria":
+        from evals.memoria import ejecutar_banco_memoria
+
+        return ejecutar_banco_memoria(
+            banco,
+            modo=modo,
+            semilla=semilla,
+            repeticiones=repeticiones,
+            max_casos=max_casos,
+            database_url=database_url,
+            ahora=ahora,
+            commit=commit,
+            timeout_proveedor=timeout_proveedor,
+        )
     if modo not in MODOS_DISPONIBLES:
         raise ValueError(
             f"Modo no soportado: '{modo}'. Modos disponibles: {list(MODOS_DISPONIBLES)}"

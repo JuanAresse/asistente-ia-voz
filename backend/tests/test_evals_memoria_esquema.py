@@ -31,7 +31,9 @@ CATEGORIAS_ESPERADAS = {
 
 
 def _banco_memoria() -> dict[str, Any]:
-    return copy.deepcopy(cargar_banco(MEMORIA))
+    datos: dict[str, Any] = cargar_banco(MEMORIA)
+    copia: dict[str, Any] = copy.deepcopy(datos)
+    return copia
 
 
 def _errores(banco: dict[str, Any]) -> list[str]:
@@ -89,9 +91,7 @@ def test_validador_memoria_exige_30_casos_y_conteos_exactos_por_categoria() -> N
 
 def test_validador_memoria_rechaza_id_duplicado() -> None:
     banco = _banco_memoria()
-    _caso(banco, "mem-002-guardar-explicito-alergia")["id"] = (
-        "mem-001-guardar-explicito-nombre"
-    )
+    _caso(banco, "mem-002-guardar-explicito-alergia")["id"] = "mem-001-guardar-explicito-nombre"
     assert "duplicado" in _texto(_errores(banco))
 
 
