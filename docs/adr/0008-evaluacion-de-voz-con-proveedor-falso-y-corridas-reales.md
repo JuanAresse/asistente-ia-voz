@@ -26,5 +26,5 @@ Para publicar números de **Vox** que un reclutador técnico pueda auditar y rep
 - El CI valida los bancos offline y ejecuta el tracer bullet determinista sin red externa ni claves.
 - Los números publicados en el README y en `docs/evaluacion-voz.md` deben salir de los JSON crudos versionados y poder regenerarse con el generador de tablas.
 - Un resultado en modo `fake` demuestra contrato, arnés y reproducibilidad; cualquier afirmación sobre la calidad de un modelo exige una corrida real con su modo, fecha, commit y N.
-- Los bancos y resultados son públicos bajo licencia MIT; la reutilización externa debe citar el repositorio y el hash del manifiesto.
+- Los bancos y resultados son públicos bajo licencia MIT; la reutilización externa debe citar el repositorio y el hash del manifiesto. El banco `tool_calling` v1 (50 casos, 12 en inglés, manifiesto SHA-256 `7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5` en `backend/evals/bancos/tool_calling.json`) se publica bajo MIT y P2 confirma que P4 (Eval-lab ES) puede reutilizar hasta 20 escenarios con atribución y hash.
 - El esquema de bancos queda preparado para `tool_calling`, `memoria`, `interrupcion` y `latencia`, y el de resultados es común al arnés de backend y al de navegador.
