@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "silencio",
+  "archivo": "eval/silencio.wav",
+  "tipo": "silencio",
+  "descripcion": "3,0 s de silencio digital puro (muestras en cero), sin voz.",
+  "texto": null,
+  "origen": "generado por scripts/eval/generar_fixtures_voz.py (silencio digital)",
+  "pii": "sin PII: silencio digital",
+  "formato": {
+    "tasa_hz": 22050,
+    "canales": 1,
+    "bits": 16,
+    "duracion_ms": 3000
+  },
+  "wav_sha256": "f638dd437d6716f92426930858bef90586b9e048bdc885db6c0cfbd3ee7fdfdb",
+  "etiquetado": {
+    "metodo": "envolvente_rms",
+    "ventana_ms": 20,
+    "hop_ms": 10,
+    "umbral_rms": 0.01,
+    "umbral_dbfs": -40.0,
+    "hueco_min_ms": 120,
+    "duracion_min_ms": 40,
+    "script": "scripts/eval/etiquetar_wavs.py",
+    "nota": "Intervalos derivados del audio real mediante el script reproducible; no se usan tiempos de comentarios."
+  },
+  "intervalos": [
+    {
+      "tipo": "silencio",
+      "inicio_ms": 0,
+      "fin_ms": 3000
+    }
+  ],
+  "tramos_voz": []
+}

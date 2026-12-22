@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "id": "voz-corta",
+  "archivo": "eval/voz-corta.wav",
+  "tipo": "voz_es_corta",
+  "descripcion": "Voz sintetizada en español ('sí', Rate=3) de menos de 250 ms (habla mínima del VAD), con silencio antes y después; candidata a falso negativo documentado.",
+  "texto": "sí",
+  "origen": "generado por scripts/eval/generar_fixtures_voz.py (Microsoft Helena Desktop, Rate=3, padding a 3,0 s)",
+  "pii": "sin PII: voz sintética con texto fijo",
+  "formato": {
+    "tasa_hz": 22050,
+    "canales": 1,
+    "bits": 16,
+    "duracion_ms": 3000
+  },
+  "wav_sha256": "9e860a5032bf6720eab58ee1c65f2c62979639a992b67c55f394152c40e2eb3e",
+  "etiquetado": {
+    "metodo": "envolvente_rms",
+    "ventana_ms": 20,
+    "hop_ms": 10,
+    "umbral_rms": 0.01,
+    "umbral_dbfs": -40.0,
+    "hueco_min_ms": 120,
+    "duracion_min_ms": 40,
+    "script": "scripts/eval/etiquetar_wavs.py",
+    "nota": "Intervalos derivados del audio real mediante el script reproducible; no se usan tiempos de comentarios."
+  },
+  "intervalos": [
+    {
+      "tipo": "silencio",
+      "inicio_ms": 0,
+      "fin_ms": 698
+    },
+    {
+      "tipo": "voz",
+      "inicio_ms": 698,
+      "fin_ms": 868
+    },
+    {
+      "tipo": "silencio",
+      "inicio_ms": 868,
+      "fin_ms": 3000
+    }
+  ],
+  "tramos_voz": [
+    {
+      "inicio_ms": 698,
+      "fin_ms": 868
+    }
+  ]
+}
