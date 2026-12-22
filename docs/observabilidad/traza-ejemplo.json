@@ -1,0 +1,893 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "vox-backend"
+            }
+          },
+          {
+            "key": "service.version",
+            "value": {
+              "stringValue": "0.1.0"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "vox",
+            "version": "0.1.0"
+          },
+          "spans": [
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "0ef38f7e866517a8",
+              "name": "invoke_agent Vox",
+              "kind": 1,
+              "startTimeUnixNano": "1797900809375851400",
+              "endTimeUnixNano": "1797900813055823700",
+              "attributes": [
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "vox"
+                  }
+                },
+                {
+                  "key": "gen_ai.conversation.id",
+                  "value": {
+                    "stringValue": "e41cbca1-a4f0-43ef-8019-97c2b85167e4"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "openai"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "gpt-4o-mini"
+                  }
+                },
+                {
+                  "key": "vox.idioma",
+                  "value": {
+                    "stringValue": "es"
+                  }
+                },
+                {
+                  "key": "vox.turn.status",
+                  "value": {
+                    "stringValue": "completado"
+                  }
+                },
+                {
+                  "key": "vox.turno_id",
+                  "value": {
+                    "stringValue": "f9339d2d-ddfe-47f2-a614-84f351086c6f"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "7e38b5056a61b08b",
+              "name": "vox.stt.transcribe",
+              "kind": 3,
+              "startTimeUnixNano": "1797900809852464000",
+              "endTimeUnixNano": "1797900809866606100",
+              "attributes": [
+                {
+                  "key": "vox.stt.audio_bytes",
+                  "value": {
+                    "intValue": "38"
+                  }
+                },
+                {
+                  "key": "vox.stt.duracion_ms",
+                  "value": {
+                    "doubleValue": 14.081
+                  }
+                },
+                {
+                  "key": "vox.stt.idioma",
+                  "value": {
+                    "stringValue": "es"
+                  }
+                },
+                {
+                  "key": "vox.stt.mime",
+                  "value": {
+                    "stringValue": "audio/wav"
+                  }
+                },
+                {
+                  "key": "vox.stt.modelo",
+                  "value": {
+                    "stringValue": "gpt-4o-mini-transcribe"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "0ef38f7e866517a8"
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "0125fb20b37ed3f0",
+              "name": "search_memory",
+              "kind": 1,
+              "startTimeUnixNano": "1797900809866945500",
+              "endTimeUnixNano": "1797900810441720400",
+              "attributes": [
+                {
+                  "key": "gen_ai.memory.record.count",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "gen_ai.memory.store.id",
+                  "value": {
+                    "stringValue": "7768f3f9-78a2-4d11-97ac-ab5d13d591cc"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "search_memory"
+                  }
+                },
+                {
+                  "key": "vox.memory.duracion_ms",
+                  "value": {
+                    "doubleValue": 574.783
+                  }
+                },
+                {
+                  "key": "vox.memory.fallback",
+                  "value": {
+                    "boolValue": false
+                  }
+                },
+                {
+                  "key": "vox.memory.inyectados",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "vox.memory.modo",
+                  "value": {
+                    "stringValue": "vectorial"
+                  }
+                },
+                {
+                  "key": "vox.memory.resultado",
+                  "value": {
+                    "stringValue": "ok"
+                  }
+                },
+                {
+                  "key": "vox.memory.top_k",
+                  "value": {
+                    "intValue": "8"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "0ef38f7e866517a8"
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "a38bdaaafcbdab9e",
+              "name": "embeddings text-embedding-3-small",
+              "kind": 3,
+              "startTimeUnixNano": "1797900810344904900",
+              "endTimeUnixNano": "1797900810368344000",
+              "attributes": [
+                {
+                  "key": "gen_ai.embeddings.dimension.count",
+                  "value": {
+                    "intValue": "1536"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "embeddings"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "openai"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "text-embedding-3-small"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "vox.embeddings.duracion_ms",
+                  "value": {
+                    "doubleValue": 23.403
+                  }
+                },
+                {
+                  "key": "vox.embeddings.entradas",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "vox.embeddings.proposito",
+                  "value": {
+                    "stringValue": "recuperacion"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "0125fb20b37ed3f0"
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "ff8714d3fa1f21f3",
+              "name": "chat gpt-4o-mini",
+              "kind": 3,
+              "startTimeUnixNano": "1797900810943517400",
+              "endTimeUnixNano": "1797900810965806100",
+              "attributes": [
+                {
+                  "key": "gen_ai.conversation.id",
+                  "value": {
+                    "stringValue": "e41cbca1-a4f0-43ef-8019-97c2b85167e4"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "openai"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "gpt-4o-mini"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.stream",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reasons",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "tool_calls"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "gen_ai.response.model",
+                  "value": {
+                    "stringValue": "fake-model"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "11"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "7"
+                  }
+                },
+                {
+                  "key": "vox.llm.operacion",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "0ef38f7e866517a8"
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "e0c362458522b760",
+              "name": "execute_tool recuerdo",
+              "kind": 1,
+              "startTimeUnixNano": "1797900810966181400",
+              "endTimeUnixNano": "1797900811543070800",
+              "attributes": [
+                {
+                  "key": "gen_ai.conversation.id",
+                  "value": {
+                    "stringValue": "e41cbca1-a4f0-43ef-8019-97c2b85167e4"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.id",
+                  "value": {
+                    "stringValue": "call_recuerdo"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "recuerdo"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.type",
+                  "value": {
+                    "stringValue": "function"
+                  }
+                },
+                {
+                  "key": "vox.tool.duracion_ms",
+                  "value": {
+                    "doubleValue": 576.9
+                  }
+                },
+                {
+                  "key": "vox.tool.ok",
+                  "value": {
+                    "boolValue": true
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "0ef38f7e866517a8"
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "750c559ed6ea93dc",
+              "name": "embeddings text-embedding-3-small",
+              "kind": 3,
+              "startTimeUnixNano": "1797900811448029000",
+              "endTimeUnixNano": "1797900811470806300",
+              "attributes": [
+                {
+                  "key": "gen_ai.embeddings.dimension.count",
+                  "value": {
+                    "intValue": "1536"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "embeddings"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "openai"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "text-embedding-3-small"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "vox.embeddings.duracion_ms",
+                  "value": {
+                    "doubleValue": 22.74
+                  }
+                },
+                {
+                  "key": "vox.embeddings.entradas",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "vox.embeddings.proposito",
+                  "value": {
+                    "stringValue": "guardado"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "e0c362458522b760"
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "2acf6943068cc651",
+              "name": "execute_tool hora_fecha",
+              "kind": 1,
+              "startTimeUnixNano": "1797900811543638200",
+              "endTimeUnixNano": "1797900811543938500",
+              "attributes": [
+                {
+                  "key": "gen_ai.conversation.id",
+                  "value": {
+                    "stringValue": "e41cbca1-a4f0-43ef-8019-97c2b85167e4"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.id",
+                  "value": {
+                    "stringValue": "call_hora"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "hora_fecha"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.type",
+                  "value": {
+                    "stringValue": "function"
+                  }
+                },
+                {
+                  "key": "vox.tool.duracion_ms",
+                  "value": {
+                    "doubleValue": 0.273
+                  }
+                },
+                {
+                  "key": "vox.tool.ok",
+                  "value": {
+                    "boolValue": true
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "0ef38f7e866517a8"
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "59bee22a1c02437d",
+              "name": "chat gpt-4o-mini",
+              "kind": 3,
+              "startTimeUnixNano": "1797900812036382600",
+              "endTimeUnixNano": "1797900813014145700",
+              "attributes": [
+                {
+                  "key": "gen_ai.conversation.id",
+                  "value": {
+                    "stringValue": "e41cbca1-a4f0-43ef-8019-97c2b85167e4"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "openai"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "gpt-4o-mini"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.stream",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reasons",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "stop"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "gen_ai.response.model",
+                  "value": {
+                    "stringValue": "fake-model"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "11"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "7"
+                  }
+                },
+                {
+                  "key": "vox.llm.operacion",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "0ef38f7e866517a8"
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "dc7fd2041bf5822b",
+              "name": "vox.tts.synthesize",
+              "kind": 3,
+              "startTimeUnixNano": "1797900812522451600",
+              "endTimeUnixNano": "1797900812531821600",
+              "attributes": [
+                {
+                  "key": "vox.tts.audio_bytes",
+                  "value": {
+                    "intValue": "4844"
+                  }
+                },
+                {
+                  "key": "vox.tts.caracteres",
+                  "value": {
+                    "intValue": "13"
+                  }
+                },
+                {
+                  "key": "vox.tts.duracion_ms",
+                  "value": {
+                    "doubleValue": 9.301
+                  }
+                },
+                {
+                  "key": "vox.tts.idioma",
+                  "value": {
+                    "stringValue": "es"
+                  }
+                },
+                {
+                  "key": "vox.tts.modelo",
+                  "value": {
+                    "stringValue": "gpt-4o-mini-tts"
+                  }
+                },
+                {
+                  "key": "vox.tts.voz",
+                  "value": {
+                    "stringValue": "nova"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "0ef38f7e866517a8"
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "6ca35931117727d5",
+              "name": "vox.tts.synthesize",
+              "kind": 3,
+              "startTimeUnixNano": "1797900813001274500",
+              "endTimeUnixNano": "1797900813010853900",
+              "attributes": [
+                {
+                  "key": "vox.tts.audio_bytes",
+                  "value": {
+                    "intValue": "4844"
+                  }
+                },
+                {
+                  "key": "vox.tts.caracteres",
+                  "value": {
+                    "intValue": "31"
+                  }
+                },
+                {
+                  "key": "vox.tts.duracion_ms",
+                  "value": {
+                    "doubleValue": 9.529
+                  }
+                },
+                {
+                  "key": "vox.tts.idioma",
+                  "value": {
+                    "stringValue": "es"
+                  }
+                },
+                {
+                  "key": "vox.tts.modelo",
+                  "value": {
+                    "stringValue": "gpt-4o-mini-tts"
+                  }
+                },
+                {
+                  "key": "vox.tts.voz",
+                  "value": {
+                    "stringValue": "nova"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "0ef38f7e866517a8"
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "779d01d1969febb6",
+              "name": "vox.memory.extract",
+              "kind": 1,
+              "startTimeUnixNano": "1797900813056042800",
+              "endTimeUnixNano": "1797900814155597100",
+              "attributes": [
+                {
+                  "key": "gen_ai.conversation.id",
+                  "value": {
+                    "stringValue": "e41cbca1-a4f0-43ef-8019-97c2b85167e4"
+                  }
+                },
+                {
+                  "key": "vox.memory.actualizaciones",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "vox.memory.altas",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "vox.memory.bajas",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "vox.memory.duracion_ms",
+                  "value": {
+                    "doubleValue": 1099.601
+                  }
+                },
+                {
+                  "key": "vox.turno_id",
+                  "value": {
+                    "stringValue": "f9339d2d-ddfe-47f2-a614-84f351086c6f"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "0ef38f7e866517a8"
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "2f827e945ae5b2cc",
+              "name": "chat gpt-4o-mini",
+              "kind": 3,
+              "startTimeUnixNano": "1797900813560474700",
+              "endTimeUnixNano": "1797900813576901500",
+              "attributes": [
+                {
+                  "key": "gen_ai.conversation.id",
+                  "value": {
+                    "stringValue": "e41cbca1-a4f0-43ef-8019-97c2b85167e4"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.output.type",
+                  "value": {
+                    "stringValue": "json"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "openai"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "gpt-4o-mini"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reasons",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "stop"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "gen_ai.response.model",
+                  "value": {
+                    "stringValue": "fake-model"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "11"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "7"
+                  }
+                },
+                {
+                  "key": "vox.llm.operacion",
+                  "value": {
+                    "stringValue": "extraccion"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "779d01d1969febb6"
+            },
+            {
+              "traceId": "4bb46deb14b3f5da1e7dd64d1d21dd63",
+              "spanId": "baefbe0d9af55a65",
+              "name": "embeddings text-embedding-3-small",
+              "kind": 3,
+              "startTimeUnixNano": "1797900814044068100",
+              "endTimeUnixNano": "1797900814067240400",
+              "attributes": [
+                {
+                  "key": "gen_ai.embeddings.dimension.count",
+                  "value": {
+                    "intValue": "1536"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "embeddings"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "openai"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "text-embedding-3-small"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "vox.embeddings.duracion_ms",
+                  "value": {
+                    "doubleValue": 23.141
+                  }
+                },
+                {
+                  "key": "vox.embeddings.entradas",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "vox.embeddings.proposito",
+                  "value": {
+                    "stringValue": "extraccion"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              },
+              "parentSpanId": "779d01d1969febb6"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
