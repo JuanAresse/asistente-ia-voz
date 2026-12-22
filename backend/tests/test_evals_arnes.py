@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,29 @@ def _escribir_banco(
     return ruta
 
 
+def _banco_tracer(tmp_path: Path, nombre: str = "tool_calling_tracer.json") -> Path:
+    """Banco temporal con los 3 casos tracer originales para pruebas rápidas del CLI."""
+    completo = cargar_banco(BANCOS_DIR / "tool_calling.json")
+    ids_tracer = {
+        "tc-001-una-herramienta-hora-fecha",
+        "tc-002-dos-herramientas-nota-y-abrir-web",
+        "tc-003-sin-herramienta-charla",
+    }
+    casos = [caso for caso in completo["casos"] if caso["id"] in ids_tracer]
+    assert len(casos) == 3
+    ruta = tmp_path / nombre
+    banco = {
+        "schema_version": 1,
+        "banco": "tool_calling",
+        "version": 1,
+        "descripcion": "Banco tracer de 3 casos para pruebas del arnés",
+        "casos": casos,
+    }
+    ruta.write_text(json.dumps(banco, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    recalcular_manifiesto(ruta)
+    return ruta
+
+
 def _caso_sin_herramienta(**cambios: Any) -> dict[str, Any]:
     caso: dict[str, Any] = {
         "id": "sintetico-1",
@@ -55,12 +79,13 @@ def _caso_sin_herramienta(**cambios: Any) -> dict[str, Any]:
 
 
 def test_cli_run_tracer_pasa_3_de_3_y_escribe_resultado_crudo(tmp_path: Path) -> None:
+    ruta_banco = _banco_tracer(tmp_path)
     salida = tmp_path / "tracer.json"
     codigo = main(
         [
             "run",
             "--banco",
-            "tool_calling",
+            str(ruta_banco),
             "--modo",
             "fake",
             "--salida",
@@ -79,7 +104,7 @@ def test_cli_run_tracer_pasa_3_de_3_y_escribe_resultado_crudo(tmp_path: Path) ->
     assert isinstance(datos["commit"], str) and datos["commit"]
     assert set(datos["modelos"]) == {"chat", "stt", "tts", "embeddings"}
 
-    banco = cargar_banco(BANCOS_DIR / "tool_calling.json")
+    banco = cargar_banco(ruta_banco)
     assert datos["banco"] == {
         "id": "tool_calling",
         "version": 1,
@@ -158,10 +183,11 @@ def test_cli_run_tracer_pasa_3_de_3_y_escribe_resultado_crudo(tmp_path: Path) ->
 
 
 def test_dos_corridas_en_fake_dan_los_mismos_aciertos_y_conteos(tmp_path: Path) -> None:
+    ruta_banco = _banco_tracer(tmp_path)
     salida_a = tmp_path / "a.json"
     salida_b = tmp_path / "b.json"
-    assert main(["run", "--banco", "tool_calling", "--salida", str(salida_a)]) == 0
-    assert main(["run", "--banco", "tool_calling", "--salida", str(salida_b)]) == 0
+    assert main(["run", "--banco", str(ruta_banco), "--salida", str(salida_a)]) == 0
+    assert main(["run", "--banco", str(ruta_banco), "--salida", str(salida_b)]) == 0
 
     a: dict[str, Any] = json.loads(salida_a.read_text(encoding="utf-8"))
     b: dict[str, Any] = json.loads(salida_b.read_text(encoding="utf-8"))
@@ -236,7 +262,8 @@ def test_run_no_guardar_y_max_casos(tmp_path: Path, capsys: pytest.CaptureFixtur
 
 
 def test_expectativa_incorrecta_falla_el_caso_sin_contarlo_como_error(tmp_path: Path) -> None:
-    banco = copy.deepcopy(cargar_banco(BANCOS_DIR / "tool_calling.json"))
+    ruta_banco = _banco_tracer(tmp_path, nombre="tool_calling_roto.json")
+    banco = copy.deepcopy(cargar_banco(ruta_banco))
     banco.pop("manifiesto", None)
     banco["casos"][0]["esperado"]["efectos"] = [
         {
@@ -245,7 +272,6 @@ def test_expectativa_incorrecta_falla_el_caso_sin_contarlo_como_error(tmp_path: 
             "iguales": {"url": "https://example.com"},
         }
     ]
-    ruta_banco = tmp_path / "tool_calling_roto.json"
     ruta_banco.write_text(json.dumps(banco, ensure_ascii=False, indent=2), encoding="utf-8")
     recalcular_manifiesto(ruta_banco)
 
@@ -300,6 +326,147 @@ def test_fallo_del_proveedor_se_registra_como_error_del_caso(tmp_path: Path) -> 
     assert caso_resultado["turn_metrics"]["error_code"] == "clave_invalida"
     texto = salida.read_text(encoding="utf-8")
     assert "sk-evals-ficticia" not in texto
+
+
+def test_arnes_usa_stub_local_de_open_meteo_y_verifica_herramientas_ofrecidas(
+    tmp_path: Path,
+) -> None:
+    caso_ok: dict[str, Any] = {
+        "id": "clima-stub-ok",
+        "categoria": "una_herramienta",
+        "idioma": "es",
+        "enunciado": "¿Qué tiempo hace en Madrid?",
+        "esperado": {
+            "herramientas": [
+                {
+                    "nombre": "clima",
+                    "argumentos": {"ciudad": "Madrid"},
+                    "resultado": {"ok": True},
+                }
+            ],
+            "sin_herramientas": False,
+            "estado_turno": "completado",
+            "pasos_min": 2,
+            "pasos_max": 2,
+            "texto_no_vacio": True,
+            "efectos": [
+                {
+                    "tipo": "herramientas_ofrecidas_incluye",
+                    "herramientas": ["clima", "buscar_web"],
+                }
+            ],
+        },
+        "guion_fake": {
+            "chat_replies": [
+                {
+                    "texto": "",
+                    "tool_calls": [
+                        {
+                            "id": "call_clima_stub",
+                            "name": "clima",
+                            "arguments": {"ciudad": "Madrid"},
+                        }
+                    ],
+                },
+                {"texto": "En Madrid hace 14,5 grados."},
+            ]
+        },
+    }
+    caso_error: dict[str, Any] = {
+        "id": "clima-stub-no-encontrada",
+        "categoria": "error_estructurado",
+        "idioma": "es",
+        "enunciado": "¿Qué tiempo hace en Ciudad Inexistente?",
+        "esperado": {
+            "herramientas": [
+                {
+                    "nombre": "clima",
+                    "argumentos": {"ciudad": "Ciudad Inexistente"},
+                    "resultado": {"ok": False, "error": "ciudad_no_encontrada"},
+                }
+            ],
+            "sin_herramientas": False,
+            "estado_turno": "completado",
+            "pasos_min": 2,
+            "pasos_max": 2,
+            "texto_no_vacio": True,
+        },
+        "guion_fake": {
+            "chat_replies": [
+                {
+                    "texto": "",
+                    "tool_calls": [
+                        {
+                            "id": "call_clima_error",
+                            "name": "clima",
+                            "arguments": {"ciudad": "Ciudad Inexistente"},
+                        }
+                    ],
+                },
+                {"texto": "No he encontrado esa ciudad."},
+            ]
+        },
+    }
+    ruta_banco = _escribir_banco(tmp_path, [caso_ok, caso_error], nombre="clima.json")
+    salida = tmp_path / "clima.json.resultado"
+    codigo = main(["run", "--banco", str(ruta_banco), "--salida", str(salida)])
+    assert codigo == 0
+    datos: dict[str, Any] = json.loads(salida.read_text(encoding="utf-8"))
+    assert datos["resumen"]["n"] == 2
+    assert datos["resumen"]["aciertos"] == 2
+
+
+def test_arnes_verifica_herramientas_ofrecidas_en_buscar_web_desactivada(
+    tmp_path: Path,
+) -> None:
+    caso: dict[str, Any] = {
+        "id": "buscar-web-desactivada-1",
+        "categoria": "buscar_web_desactivada",
+        "idioma": "es",
+        "enunciado": "Busca noticias de hoy",
+        "esperado": {
+            "herramientas": [
+                {
+                    "nombre": "buscar_web",
+                    "argumentos": {"consulta": "noticias de hoy"},
+                    "resultado": {"ok": False, "error": "herramienta_desconocida"},
+                }
+            ],
+            "sin_herramientas": False,
+            "estado_turno": "completado",
+            "pasos_min": 2,
+            "pasos_max": 2,
+            "texto_no_vacio": True,
+            "efectos": [
+                {
+                    "tipo": "herramientas_ofrecidas_no_incluye",
+                    "herramientas": ["buscar_web"],
+                }
+            ],
+        },
+        "guion_fake": {
+            "proveedor": {"usar_busqueda_web_nativa": False},
+            "chat_replies": [
+                {
+                    "texto": "",
+                    "tool_calls": [
+                        {
+                            "id": "call_buscar_desactivada",
+                            "name": "buscar_web",
+                            "arguments": {"consulta": "noticias de hoy"},
+                        }
+                    ],
+                },
+                {"texto": "No puedo buscar en la web ahora mismo."},
+            ],
+        },
+    }
+    ruta_banco = _escribir_banco(tmp_path, [caso], nombre="buscar_desactivada.json")
+    salida = tmp_path / "buscar_desactivada.resultado"
+    codigo = main(["run", "--banco", str(ruta_banco), "--salida", str(salida)])
+    assert codigo == 0
+    datos: dict[str, Any] = json.loads(salida.read_text(encoding="utf-8"))
+    assert datos["resumen"]["aciertos"] == 1
 
 
 def test_guardar_resultado_por_defecto_usa_nombre_estable(tmp_path: Path) -> None:
@@ -386,3 +553,52 @@ def test_python_m_evals_validar_funciona_desde_backend() -> None:
     )
     assert resultado.returncode == 0, resultado.stderr
     assert "OK tool_calling.json" in resultado.stdout
+
+
+@pytest.mark.timeout(600)
+def test_banco_tool_calling_completo_pasa_50_de_50_en_modo_fake(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    salida = tmp_path / "tool_calling_50.json"
+    codigo = main(["run", "--banco", "tool_calling", "--modo", "fake", "--salida", str(salida)])
+    consola = capsys.readouterr().out
+    assert codigo == 0, consola
+    datos: dict[str, Any] = json.loads(salida.read_text(encoding="utf-8"))
+
+    banco = cargar_banco(BANCOS_DIR / "tool_calling.json")
+    assert datos["banco"] == {
+        "id": "tool_calling",
+        "version": 1,
+        "sha256": sha256_banco(banco),
+        "n": 50,
+    }
+    resumen = datos["resumen"]
+    assert resumen["n"] == 50
+    assert resumen["aciertos"] == 50
+    assert resumen["exactitud"] == 1.0
+    assert resumen["ic95_wilson"] == [0.9287, 1.0]
+    assert resumen["tasa_error"] == 0.0
+    assert resumen["errores"] == 0
+    assert resumen["costo_usd"] is None
+    assert resumen["tokens"]["disponible"] is True
+
+    conteo = Counter(caso["categoria"] for caso in banco["casos"])
+    assert set(datos["por_categoria"]) == set(conteo)
+    for categoria, n in conteo.items():
+        stats = datos["por_categoria"][categoria]
+        assert stats["n"] == n
+        assert stats["aciertos"] == n
+        assert stats["exactitud"] == 1.0
+        assert stats["errores"] == 0
+
+    assert len(datos["casos"]) == 50
+    for caso in datos["casos"]:
+        assert caso["passed"] is True, (caso["id"], caso["errores"], caso["error"])
+        assert caso["estado"] == "ok"
+        assert caso["error"] is None
+        assert caso["errores"] == []
+    assert "fake (determinista" in consola
+    assert "no la calidad de un modelo" in consola
+    texto = salida.read_text(encoding="utf-8")
+    assert "sk-evals-ficticia" not in texto
+    assert "authorization" not in texto.lower()

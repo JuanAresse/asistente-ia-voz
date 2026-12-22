@@ -71,7 +71,7 @@ def _errores(banco: dict[str, Any]) -> list[str]:
     return validar_banco(banco, nombre="prueba.json")
 
 
-def test_banco_tracer_real_valida_y_su_manifiesto_coincide() -> None:
+def test_banco_tool_calling_real_valida_y_su_manifiesto_coincide() -> None:
     ruta = BANCOS_DIR / "tool_calling.json"
     assert ruta.exists()
     datos = cargar_banco(ruta)
@@ -80,8 +80,8 @@ def test_banco_tracer_real_valida_y_su_manifiesto_coincide() -> None:
     manifiesto = datos["manifiesto"]
     assert manifiesto == manifiesto_de(datos)
     assert manifiesto["sha256"] == sha256_banco(datos)
-    assert manifiesto["n_casos"] == 3
-    assert len(datos["casos"]) == 3
+    assert manifiesto["n_casos"] == 50
+    assert len(datos["casos"]) == 50
     assert manifiesto["categorias"] == sorted({caso["categoria"] for caso in datos["casos"]})
     ids = [caso["id"] for caso in datos["casos"]]
     assert len(ids) == len(set(ids))
@@ -194,6 +194,48 @@ def test_validador_rechaza_categorias_en_manifiesto_incorrectas() -> None:
     banco["manifiesto"]["categorias"] = ["otra"]
     errores = _errores(banco)
     assert any("categorias" in error for error in errores)
+
+
+def test_validador_acepta_efectos_de_herramientas_ofrecidas_log_y_contiene() -> None:
+    banco = _banco_valido()
+    banco["casos"][0]["esperado"]["efectos"] = [
+        {"tipo": "evento", "evento": "web.sources", "contiene": "https://example.com"},
+        {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/notes",
+            "contiene": "x",
+            "no_contiene": "y",
+        },
+        {"tipo": "herramientas_ofrecidas_no_incluye", "herramientas": ["buscar_web"]},
+        {"tipo": "herramientas_ofrecidas_incluye", "herramientas": ["hora_fecha"]},
+        {"tipo": "log", "evento": "tool_limit_reached", "iguales": {"max_iterations": 5}},
+    ]
+    banco["manifiesto"] = manifiesto_de(banco)
+    assert _errores(banco) == []
+
+
+def test_validador_rechaza_efectos_nuevos_invalidos() -> None:
+    banco = _banco_valido()
+    banco["casos"][0]["esperado"]["efectos"] = [
+        {"tipo": "herramientas_ofrecidas_no_incluye", "herramientas": []},
+        {"tipo": "herramientas_ofrecidas_incluye", "herramientas": ["no_existe"]},
+        {"tipo": "log", "evento": ""},
+        {"tipo": "evento", "evento": "web.sources", "contiene": "   "},
+        {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/notes",
+            "no_contiene": "",
+        },
+    ]
+    banco["manifiesto"] = manifiesto_de(banco)
+    errores = _errores(banco)
+    assert any("necesita 'herramientas'" in error for error in errores)
+    assert any("no_existe" in error for error in errores)
+    assert any("efecto log sin 'evento'" in error for error in errores)
+    assert any("contiene" in error for error in errores)
+    assert any("no_contiene" in error for error in errores)
 
 
 def test_validador_rechaza_hash_manipulado() -> None:

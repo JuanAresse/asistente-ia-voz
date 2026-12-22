@@ -380,6 +380,13 @@ def _validar_esperado_tool_calling(
     return herramientas_validas
 
 
+def _validar_iguales(iguales: object, *, ubicacion: str, errores: list[str]) -> None:
+    if not isinstance(iguales, dict) or not all(
+        isinstance(clave, str) and clave.strip() for clave in iguales
+    ):
+        errores.append(f"{ubicacion}: 'iguales' debe ser un objeto con claves de texto")
+
+
 def _validar_efecto(efecto: object, *, ubicacion: str, errores: list[str]) -> None:
     if not isinstance(efecto, dict):
         errores.append(f"{ubicacion}: cada efecto debe ser un objeto JSON")
@@ -389,11 +396,11 @@ def _validar_efecto(efecto: object, *, ubicacion: str, errores: list[str]) -> No
         evento = efecto.get("evento")
         if not isinstance(evento, str) or not evento.strip():
             errores.append(f"{ubicacion}: efecto evento sin 'evento' válido")
-        iguales = efecto.get("iguales", {})
-        if not isinstance(iguales, dict) or not all(
-            isinstance(clave, str) and clave.strip() for clave in iguales
-        ):
-            errores.append(f"{ubicacion}: 'iguales' debe ser un objeto con claves de texto")
+        _validar_iguales(efecto.get("iguales", {}), ubicacion=ubicacion, errores=errores)
+        if "contiene" in efecto:
+            _validar_texto_contiene(
+                efecto["contiene"], campo=f"{ubicacion}: 'contiene'", errores=errores
+            )
     elif tipo == "api":
         ruta = efecto.get("ruta")
         if not isinstance(ruta, str) or not ruta.startswith("/"):
@@ -405,9 +412,35 @@ def _validar_efecto(efecto: object, *, ubicacion: str, errores: list[str]) -> No
             _validar_texto_contiene(
                 efecto["contiene"], campo=f"{ubicacion}: 'contiene'", errores=errores
             )
+        if "no_contiene" in efecto:
+            _validar_texto_contiene(
+                efecto["no_contiene"], campo=f"{ubicacion}: 'no_contiene'", errores=errores
+            )
         status = efecto.get("status", 200)
         if not isinstance(status, int) or isinstance(status, bool):
             errores.append(f"{ubicacion}: 'status' debe ser un entero")
+    elif tipo in {"herramientas_ofrecidas_no_incluye", "herramientas_ofrecidas_incluye"}:
+        valor = efecto.get("herramientas")
+        if isinstance(valor, str):
+            nombres = [valor.strip()] if valor.strip() else []
+        elif (
+            isinstance(valor, list)
+            and valor
+            and all(isinstance(elemento, str) and elemento.strip() for elemento in valor)
+        ):
+            nombres = [elemento.strip() for elemento in valor]
+        else:
+            nombres = []
+        if not nombres:
+            errores.append(f"{ubicacion}: '{tipo}' necesita 'herramientas' con uno o más nombres")
+        for nombre in nombres:
+            if nombre not in HERRAMIENTAS_REGISTRO:
+                errores.append(f"{ubicacion}: herramienta '{nombre}' no existe en el registro")
+    elif tipo == "log":
+        evento = efecto.get("evento")
+        if not isinstance(evento, str) or not evento.strip():
+            errores.append(f"{ubicacion}: efecto log sin 'evento' válido")
+        _validar_iguales(efecto.get("iguales", {}), ubicacion=ubicacion, errores=errores)
     else:
         errores.append(f"{ubicacion}: tipo de efecto desconocido '{tipo}'")
 
