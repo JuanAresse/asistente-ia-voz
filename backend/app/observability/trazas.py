@@ -7,13 +7,21 @@ https://github.com/open-telemetry/semantic-conventions-genai/releases/tag/v0.1.0
   `invoke_agent Vox`.
 - `gen_ai.client.inference`: un span `chat {model}` por llamada al modelo.
 - `gen_ai.execute_tool`: un span `execute_tool {herramienta}` por Herramienta.
+- `gen_ai.client.embeddings`: un span `embeddings {model}` por llamada de embeddings
+  (`gen_ai.operation.name=embeddings`, modelo, dimensión y tokens de entrada).
+- `gen_ai.memory.client`: un span `search_memory` para la recuperación de Recuerdos
+  (`gen_ai.operation.name=search_memory`, store y record count; kind INTERNAL permitido
+  para sistemas de memoria en el mismo proceso).
 
 Huecos de v0.1.0: no define operación ni span para transcripción (STT) ni para
 síntesis de voz (TTS). `gen_ai.operation.name=user_speech` describe la captura de
 voz del Usuario y `realtime_inference` la inferencia bidireccional en tiempo real,
 no una llamada batch de STT o TTS. Por eso STT y TTS usan spans propios estables
 (`vox.stt.transcribe`, `vox.tts.synthesize`) con atributos `vox.*`, sin inventar
-valores de `gen_ai.operation.name`.
+valores de `gen_ai.operation.name`. Tampoco cubre la extracción/consolidación de
+Recuerdos en segundo plano (`vox.memory.extract`), el fallback/inyección/top-k de
+la recuperación (atributos `vox.memory.*`), ni la interrupción del Turno. El tag
+v0.1.0 no publica schema URL (su README dice TODO) y depende de semconv 1.45.0.
 
 Privacidad por defecto: nunca se registran textos de conversación, Recuerdos,
 audio, vectores, Clave ni mensajes de excepciones; `record_exception` se desactiva
@@ -48,6 +56,11 @@ SPAN_TTS = "vox.tts.synthesize"
 OPERACION_TURNO = "invoke_agent"
 OPERACION_CHAT = "chat"
 OPERACION_HERRAMIENTA = "execute_tool"
+OPERACION_EMBEDDINGS = "embeddings"
+OPERACION_BUSCAR_MEMORIA = "search_memory"
+
+SPAN_MEMORIA_RECUPERAR = "search_memory"
+SPAN_MEMORIA_EXTRAER = "vox.memory.extract"
 
 
 @dataclass(frozen=True)
@@ -297,9 +310,13 @@ def crear_trazas(settings: Settings, *, tracer_provider: TracerProvider | None =
 
 
 __all__ = [
+    "OPERACION_BUSCAR_MEMORIA",
     "OPERACION_CHAT",
+    "OPERACION_EMBEDDINGS",
     "OPERACION_HERRAMIENTA",
     "OPERACION_TURNO",
+    "SPAN_MEMORIA_EXTRAER",
+    "SPAN_MEMORIA_RECUPERAR",
     "SPAN_STT",
     "SPAN_TTS",
     "SPAN_TURNO",
