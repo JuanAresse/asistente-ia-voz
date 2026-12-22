@@ -34,6 +34,22 @@ _ENCABEZADO_RESUMEN_INTERRUPCION = (
 _SEPARADOR_RESUMEN_INTERRUPCION = "|---|---|---|---|---|---|---|---|---|---|---|"
 _ENCABEZADO_CATEGORIAS_INTERRUPCION = "| Categoría | N | OK |"
 _SEPARADOR_CATEGORIAS_INTERRUPCION = "|---|---|---|"
+_ETIQUETAS_CONDICION = {
+    "fake": "overhead propio sin red ni modelo",
+    "opencode-go": "LLM/embeddings reales; audio simulado",
+    "opencode-console": "real (audio real)",
+}
+_ENCABEZADO_RESUMEN_LATENCIA = (
+    "| Modo | Condición | Banco | N | Estados | Interrupciones | Tasa de error (IC 95 %) "
+    "| Primer audio p50/p95 (ms) | Total p50/p95 (ms) | Tokens (ent/sal) | Costo (USD) |"
+)
+_SEPARADOR_RESUMEN_LATENCIA = "|---|---|---|---|---|---|---|---|---|---|---|"
+_ENCABEZADO_ESCENARIOS_LATENCIA = (
+    "| Escenario | N | Estados | Primer audio p50/p95 (ms) | STT p50/p95 (ms) "
+    "| Contexto p50/p95 (ms) | Primer delta p50/p95 (ms) | TTS p50/p95 (ms) "
+    "| Total p50/p95 (ms) | Tasa de error (IC 95 %) | Costo (USD) |"
+)
+_SEPARADOR_ESCENARIOS_LATENCIA = "|---|---|---|---|---|---|---|---|---|---|---|"
 
 
 def _etiqueta_modo(modo: object) -> str:
@@ -225,6 +241,11 @@ def _es_resultado_interrupcion(resultado: Mapping[str, Any]) -> bool:
     return isinstance(banco, Mapping) and banco.get("id") == "interrupcion"
 
 
+def _es_resultado_latencia(resultado: Mapping[str, Any]) -> bool:
+    banco = resultado.get("banco")
+    return isinstance(banco, Mapping) and banco.get("id") == "latencia"
+
+
 def _par_latencias(bloque: object) -> str:
     p50 = _latencia(bloque, "p50")
     p95 = _latencia(bloque, "p95")
@@ -310,6 +331,95 @@ def tabla_categorias_interrupcion(resultado: Mapping[str, Any]) -> str:
     return "\n".join(lineas)
 
 
+def _condicion_modo(modo: object) -> str:
+    texto = str(modo)
+    return _ETIQUETAS_CONDICION.get(texto, texto)
+
+
+def _estados_texto(estados: object) -> str:
+    if not isinstance(estados, Mapping):
+        return "—"
+    partes = [
+        f"{estado} {cantidad}"
+        for estado, cantidad in estados.items()
+        if isinstance(cantidad, int) and not isinstance(cantidad, bool) and cantidad > 0
+    ]
+    return ", ".join(partes) if partes else "—"
+
+
+def _tasa_error_con_ic(stats: Mapping[str, Any]) -> str:
+    tasa = _porcentaje(stats.get("tasa_error"))
+    ic = stats.get("tasa_error_ic95_wilson")
+    if isinstance(ic, list) and len(ic) == 2:
+        limite_inferior = _numero_porcentaje(ic[0])
+        limite_superior = _numero_porcentaje(ic[1])
+        if limite_inferior is not None and limite_superior is not None:
+            return f"{tasa} [{limite_inferior}, {limite_superior}]"
+    return tasa
+
+
+def _fila_resumen_latencia(resultado: Mapping[str, Any]) -> str:
+    resumen = resultado.get("resumen")
+    stats: Mapping[str, Any] = resumen if isinstance(resumen, Mapping) else {}
+    banco = resultado.get("banco")
+    datos_banco: Mapping[str, Any] = banco if isinstance(banco, Mapping) else {}
+    etapas = stats.get("etapas_ms")
+    datos_etapas: Mapping[str, Any] = etapas if isinstance(etapas, Mapping) else {}
+    interrupciones = stats.get("interrupciones", 0)
+    celdas = [
+        _etiqueta_modo(resultado.get("modo", "")),
+        _condicion_modo(resultado.get("modo", "")),
+        f"{datos_banco.get('id', '')} v{datos_banco.get('version', '')}",
+        str(stats.get("n", 0)),
+        _estados_texto(stats.get("estados")),
+        str(interrupciones if isinstance(interrupciones, int) else 0),
+        _tasa_error_con_ic(stats),
+        _par_latencias(stats.get("primer_audio_ms")),
+        _par_latencias(datos_etapas.get("total_ms")),
+        _tokens(stats),
+        _costo(stats),
+    ]
+    return "| " + " | ".join(celdas) + " |"
+
+
+def tabla_resumen_latencia(resultado: Mapping[str, Any]) -> str:
+    """Tabla Markdown con la fila global (condición, estados, etapas y costo)."""
+    return "\n".join(
+        [
+            _ENCABEZADO_RESUMEN_LATENCIA,
+            _SEPARADOR_RESUMEN_LATENCIA,
+            _fila_resumen_latencia(resultado),
+        ]
+    )
+
+
+def tabla_escenarios_latencia(resultado: Mapping[str, Any]) -> str:
+    """Tabla Markdown por escenario con N, estados, p50/p95 por etapa y tasa de error."""
+    por_escenario = resultado.get("por_escenario")
+    escenarios: Mapping[str, Any] = por_escenario if isinstance(por_escenario, Mapping) else {}
+    lineas = [_ENCABEZADO_ESCENARIOS_LATENCIA, _SEPARADOR_ESCENARIOS_LATENCIA]
+    for escenario in sorted(escenarios):
+        stats_brutas = escenarios[escenario]
+        stats: Mapping[str, Any] = stats_brutas if isinstance(stats_brutas, Mapping) else {}
+        etapas = stats.get("etapas_ms")
+        datos_etapas: Mapping[str, Any] = etapas if isinstance(etapas, Mapping) else {}
+        celdas = [
+            str(escenario),
+            str(stats.get("n", 0)),
+            _estados_texto(stats.get("estados")),
+            _par_latencias(stats.get("primer_audio_ms")),
+            _par_latencias(datos_etapas.get("stt_ms")),
+            _par_latencias(datos_etapas.get("contexto_ms")),
+            _par_latencias(datos_etapas.get("primer_delta_ms")),
+            _par_latencias(datos_etapas.get("tts_ms")),
+            _par_latencias(datos_etapas.get("total_ms")),
+            _tasa_error_con_ic(stats),
+            _costo(stats),
+        ]
+        lineas.append("| " + " | ".join(celdas) + " |")
+    return "\n".join(lineas)
+
+
 def tablas_markdown(resultado: Mapping[str, Any]) -> str:
     """Tabla global + tabla por categoría de un resultado crudo."""
     if _es_resultado_memoria(resultado):
@@ -320,4 +430,6 @@ def tablas_markdown(resultado: Mapping[str, Any]) -> str:
             + "\n\n"
             + tabla_categorias_interrupcion(resultado)
         )
+    if _es_resultado_latencia(resultado):
+        return tabla_resumen_latencia(resultado) + "\n\n" + tabla_escenarios_latencia(resultado)
     return tabla_resumen(resultado) + "\n\n" + tabla_categorias(resultado)
