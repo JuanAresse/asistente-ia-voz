@@ -18,6 +18,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -1976,10 +1977,14 @@ def ejecutar_banco_memoria(
     presupuesto_max_usd: float | None = None,
     modelo_chat: str | None = None,
     modelo_embeddings: str | None = None,
+    checkpoint: Path | None = None,
 ) -> dict[str, Any]:
     """Ejecuta el banco ``memoria`` contra el backend real y devuelve el resultado crudo."""
     if modo == "opencode-go":
-        from evals.go_real import ejecutar_banco_memoria_go
+        from evals.go_real import (
+            PROVIDER_TIMEOUT_REAL_SEGUNDOS,
+            ejecutar_banco_memoria_go,
+        )
 
         return ejecutar_banco_memoria_go(
             banco,
@@ -1989,10 +1994,11 @@ def ejecutar_banco_memoria(
             database_url=database_url,
             ahora=ahora,
             commit=commit,
-            timeout_proveedor=timeout_proveedor,
+            timeout_proveedor=min(max(timeout_proveedor, PROVIDER_TIMEOUT_REAL_SEGUNDOS), 120.0),
             presupuesto_max_usd=presupuesto_max_usd,
             modelo_chat=modelo_chat,
             modelo_embeddings=modelo_embeddings,
+            checkpoint=checkpoint,
         )
     if modo not in MODOS_DISPONIBLES:
         raise ValueError(

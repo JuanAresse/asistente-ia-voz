@@ -62,7 +62,7 @@ TIMEOUT_TOTAL_CASO_REAL_SEGUNDOS = 240.0
 TIMEOUT_TURN_METRICS_REAL_SEGUNDOS = 5.0
 TIMEOUT_EXTRACCION_REAL_SEGUNDOS = 90.0
 TIMEOUT_QUIESCENCIA_REAL_SEGUNDOS = 60.0
-QUIESCENCIA_ESTABLE_REAL_SEGUNDOS = 0.5
+QUIESCENCIA_ESTABLE_REAL_SEGUNDOS = 0.75
 TIMEOUT_HTTP_UPSTREAM = httpx.Timeout(connect=15.0, read=180.0, write=30.0, pool=15.0)
 
 
@@ -563,10 +563,16 @@ class ProveedorPuenteGo:
         self._control = _Control()
         self._llamadas: list[dict[str, Any]] = []
         self._peticiones: list[dict[str, Any]] = []
+        self._en_vuelo = 0
         self._gastado_usd = 0.0
         self._gastado_reportado_usd = 0.0
         self._presupuesto_agotado = False
         self._motivo_aborto: str | None = None
+        # Cliente HTTP persistente: reutiliza TCP/TLS entre llamadas (evita handshakes lentos).
+        self._http_upstream = httpx.Client(
+            timeout=TIMEOUT_HTTP_UPSTREAM,
+            limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+        )
         self._servidor = ThreadingHTTPServer((host, port), self._crear_handler())
         self._hilo = threading.Thread(target=self._servidor.serve_forever, daemon=True)
         self._hilo.start()
@@ -635,6 +641,7 @@ class ProveedorPuenteGo:
         self._servidor.shutdown()
         self._servidor.server_close()
         self._hilo.join(timeout=2)
+        self._http_upstream.close()
 
     # -- control del guion real (solo transcripcion/audio/fallos) -------------
 
@@ -669,6 +676,19 @@ class ProveedorPuenteGo:
     def total_llamadas(self) -> int:
         with self._lock:
             return len(self._llamadas)
+
+    @property
+    def en_vuelo(self) -> int:
+        with self._lock:
+            return self._en_vuelo
+
+    def _iniciar_vuelo(self) -> None:
+        with self._lock:
+            self._en_vuelo += 1
+
+    def _terminar_vuelo(self) -> None:
+        with self._lock:
+            self._en_vuelo = max(0, self._en_vuelo - 1)
 
     def llamadas_todas(self) -> list[dict[str, Any]]:
         with self._lock:
@@ -852,7 +872,11 @@ class ProveedorPuenteGo:
             self._atender_speech(handler, sesion_entrante)
             return
         if ruta in {"/v1/chat/completions", "/v1/embeddings", "/v1/responses"}:
-            self._atender_json(handler, ruta, raw, sesion_entrante)
+            self._iniciar_vuelo()
+            try:
+                self._atender_json(handler, ruta, raw, sesion_entrante)
+            finally:
+                self._terminar_vuelo()
             return
         self._enviar_json(
             handler,
@@ -1121,8 +1145,7 @@ class ProveedorPuenteGo:
     ) -> None:
         inicio = time.perf_counter()
         try:
-            with httpx.Client(timeout=TIMEOUT_HTTP_UPSTREAM) as client:
-                respuesta = client.post(url, headers=dict(headers), content=raw)
+            respuesta = self._http_upstream.post(url, headers=dict(headers), content=raw)
         except httpx.HTTPError:
             latencia = (time.perf_counter() - inicio) * 1000
             self._registrar(
@@ -1191,10 +1214,9 @@ class ProveedorPuenteGo:
         status = 0
         error_tipo: str | None = None
         try:
-            with (
-                httpx.Client(timeout=TIMEOUT_HTTP_UPSTREAM) as client,
-                client.stream("POST", url, headers=dict(headers), content=raw) as respuesta,
-            ):
+            with self._http_upstream.stream(
+                "POST", url, headers=dict(headers), content=raw
+            ) as respuesta:
                 status = respuesta.status_code
                 if status != 200:
                     cuerpo_error = respuesta.read()
@@ -1904,7 +1926,7 @@ def _esperar_quiescencia_llamadas_go(
     while time.monotonic() < limite:
         time.sleep(0.05)
         nuevo = puente.total_llamadas()
-        if nuevo != conteo:
+        if nuevo != conteo or puente.en_vuelo > 0:
             conteo = nuevo
             ultimo_cambio = time.monotonic()
         elif time.monotonic() - ultimo_cambio >= estable:
@@ -1929,7 +1951,7 @@ def _esperar_quiescencia_memoria_go(
         time.sleep(0.05)
         conteo_nuevo = puente.total_llamadas()
         snapshot_nuevo = _snapshot_recuerdos(client, perfiles)
-        if conteo_nuevo != conteo or snapshot_nuevo != snapshot:
+        if conteo_nuevo != conteo or snapshot_nuevo != snapshot or puente.en_vuelo > 0:
             conteo, snapshot = conteo_nuevo, snapshot_nuevo
             ultimo_cambio = time.monotonic()
         elif time.monotonic() - ultimo_cambio >= estable:
@@ -2161,6 +2183,17 @@ def _ejecutar_caso_tool_go(
     }
 
 
+def _escribir_checkpoint(ruta: Path | None, resultado: Mapping[str, Any]) -> None:
+    if ruta is None:
+        return
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = ruta.with_name(ruta.name + ".tmp")
+    temporal.write_text(
+        json.dumps(resultado, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    temporal.replace(ruta)
+
+
 def _resolver_parametros_reales(
     *,
     presupuesto_max_usd: float | None,
@@ -2194,6 +2227,7 @@ def ejecutar_banco_go(
     presupuesto_max_usd: float | None = None,
     modelo_chat: str | None = None,
     modelo_embeddings: str | None = None,
+    checkpoint: Path | None = None,
 ) -> dict[str, Any]:
     from fastapi.testclient import TestClient
 
@@ -2222,6 +2256,35 @@ def ejecutar_banco_go(
     puente = ProveedorPuenteGo(clave=clave, presupuesto_max_usd=presupuesto)
     open_meteo = FakeOpenMeteo()
     resultados_casos: list[dict[str, Any]] = []
+    commit_resuelto = commit or arnes.commit_actual()
+    momento = (ahora or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
+
+    def _armar_resultado(*, parcial: bool) -> dict[str, Any]:
+        uso_proveedor = resumen_uso_proveedor(
+            puente.llamadas_todas(), presupuesto_max_usd=presupuesto
+        )
+        datos = construir_resultado(
+            banco=banco,
+            modo=MODO_GO,
+            semilla=semilla,
+            repeticiones=repeticiones,
+            max_casos=max_casos,
+            casos=resultados_casos,
+            fecha=momento,
+            commit=commit_resuelto,
+            proveedor=PROVEEDOR_GO,
+            modelos=modelos,
+            presupuesto_max_usd=presupuesto,
+            uso_proveedor=uso_proveedor,
+            configuracion_extra=_config_real(
+                tope_salida_tokens=TOPE_SALIDA_TOKENS_POR_DEFECTO,
+                upstream_base_url=puente.upstream_base_url,
+            ),
+        )
+        if parcial:
+            datos["parcial"] = True
+        return datos
+
     try:
         settings = _settings_go(
             database_url=url_base_datos,
@@ -2247,31 +2310,12 @@ def ejecutar_banco_go(
                         )
                     )
                     puente.verificar_presupuesto()
+                    _escribir_checkpoint(checkpoint, _armar_resultado(parcial=True))
     finally:
         puente.close()
         open_meteo.close()
 
-    momento = (ahora or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
-    llamadas = puente.llamadas_todas()
-    uso_proveedor = resumen_uso_proveedor(llamadas, presupuesto_max_usd=presupuesto)
-    return construir_resultado(
-        banco=banco,
-        modo=MODO_GO,
-        semilla=semilla,
-        repeticiones=repeticiones,
-        max_casos=max_casos,
-        casos=resultados_casos,
-        fecha=momento,
-        commit=commit or arnes.commit_actual(),
-        proveedor=PROVEEDOR_GO,
-        modelos=modelos,
-        presupuesto_max_usd=presupuesto,
-        uso_proveedor=uso_proveedor,
-        configuracion_extra=_config_real(
-            tope_salida_tokens=TOPE_SALIDA_TOKENS_POR_DEFECTO,
-            upstream_base_url=puente.upstream_base_url,
-        ),
-    )
+    return _armar_resultado(parcial=False)
 
 
 def _ejecutar_paso_memoria_go(
@@ -2622,6 +2666,7 @@ def ejecutar_banco_memoria_go(
     presupuesto_max_usd: float | None = None,
     modelo_chat: str | None = None,
     modelo_embeddings: str | None = None,
+    checkpoint: Path | None = None,
 ) -> dict[str, Any]:
     from fastapi.testclient import TestClient
 
@@ -2650,6 +2695,36 @@ def ejecutar_banco_memoria_go(
     puente = ProveedorPuenteGo(clave=clave, presupuesto_max_usd=presupuesto)
     open_meteo = FakeOpenMeteo()
     resultados_casos: list[dict[str, Any]] = []
+    commit_resuelto = commit or arnes.commit_actual()
+    momento = (ahora or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
+
+    def _armar_resultado(*, parcial: bool) -> dict[str, Any]:
+        uso_proveedor = resumen_uso_proveedor(
+            puente.llamadas_todas(), presupuesto_max_usd=presupuesto
+        )
+        datos = construir_resultado_memoria(
+            banco=banco,
+            modo=MODO_GO,
+            semilla=semilla,
+            repeticiones=repeticiones,
+            max_casos=max_casos,
+            casos=resultados_casos,
+            fecha=momento,
+            commit=commit_resuelto,
+            proveedor=PROVEEDOR_GO,
+            modelos=modelos,
+            presupuesto_max_usd=presupuesto,
+            uso_proveedor=uso_proveedor,
+            configuracion_extra=_config_real(
+                tope_salida_tokens=TOPE_SALIDA_TOKENS_POR_DEFECTO,
+                upstream_base_url=puente.upstream_base_url,
+            ),
+        )
+        _agregar_literal(datos)
+        if parcial:
+            datos["parcial"] = True
+        return datos
+
     try:
         settings = _settings_go(
             database_url=url_base_datos,
@@ -2675,33 +2750,12 @@ def ejecutar_banco_memoria_go(
                         )
                     )
                     puente.verificar_presupuesto()
+                    _escribir_checkpoint(checkpoint, _armar_resultado(parcial=True))
     finally:
         puente.close()
         open_meteo.close()
 
-    momento = (ahora or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
-    llamadas = puente.llamadas_todas()
-    uso_proveedor = resumen_uso_proveedor(llamadas, presupuesto_max_usd=presupuesto)
-    resultado = construir_resultado_memoria(
-        banco=banco,
-        modo=MODO_GO,
-        semilla=semilla,
-        repeticiones=repeticiones,
-        max_casos=max_casos,
-        casos=resultados_casos,
-        fecha=momento,
-        commit=commit or arnes.commit_actual(),
-        proveedor=PROVEEDOR_GO,
-        modelos=modelos,
-        presupuesto_max_usd=presupuesto,
-        uso_proveedor=uso_proveedor,
-        configuracion_extra=_config_real(
-            tope_salida_tokens=TOPE_SALIDA_TOKENS_POR_DEFECTO,
-            upstream_base_url=puente.upstream_base_url,
-        ),
-    )
-    _agregar_literal(resultado)
-    return resultado
+    return _armar_resultado(parcial=False)
 
 
 __all__ = [

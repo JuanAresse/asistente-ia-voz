@@ -204,6 +204,11 @@ def _comando_run(args: argparse.Namespace) -> int:
         presupuesto = args.presupuesto_max_usd
         if presupuesto is None and args.modo == "opencode-go":
             presupuesto = 2.0
+        checkpoint: Path | None = None
+        if not args.no_guardar and args.salida:
+            candidato = Path(args.salida)
+            if not candidato.is_dir():
+                checkpoint = candidato
         resultado = ejecutar_banco(
             banco,
             modo=args.modo,
@@ -213,6 +218,7 @@ def _comando_run(args: argparse.Namespace) -> int:
             presupuesto_max_usd=presupuesto,
             modelo_chat=args.modelo_chat,
             modelo_embeddings=args.modelo_embeddings,
+            checkpoint=checkpoint,
         )
     except ClaveGoAusente as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
