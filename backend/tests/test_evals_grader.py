@@ -101,7 +101,7 @@ def test_grader_acepta_efectos_de_evento_api_herramientas_ofrecidas_y_log() -> N
             {"tipo": "log", "evento": "tool_limit_reached", "iguales": {"max_iterations": 5}},
         ],
     )
-    eventos = [
+    eventos: list[dict[str, Any]] = [
         {"type": "tool.activity", "phase": "start", "tool": "notas"},
         {"type": "browser.action", "url": "https://example.com"},
         {
@@ -170,7 +170,7 @@ def test_grader_falla_si_evento_o_api_no_cumplen_contiene_o_no_contiene() -> Non
             },
         ]
     )
-    eventos = [
+    eventos: list[dict[str, Any]] = [
         {"type": "web.sources", "fuentes": [{"url": "https://example.com/otra"}]},
         {"type": "assistant.done", "status": "completado", "text": "Listo, hecho."},
     ]
