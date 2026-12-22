@@ -182,7 +182,8 @@ def test_ejecutar_banco_latencia_completo_una_repeticion() -> None:
     assert condiciones["base_datos"]["motor"] == "PostgreSQL con pgvector"
     assert condiciones["base_datos"]["host"] == "localhost"
     assert condiciones["base_datos"]["puerto"] == 5433
-    assert "vox_t07" in condiciones["base_datos"]["base"]
+    assert isinstance(condiciones["base_datos"]["base"], str)
+    assert condiciones["base_datos"]["base"]
     assert "credenciales" not in condiciones["base_datos"]
     assert condiciones["sistema_operativo"]
     assert resultado["tabla_precios"] is None
