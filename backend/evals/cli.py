@@ -328,6 +328,48 @@ def _comando_reporte(args: argparse.Namespace) -> int:
     return 0
 
 
+def _comando_tabla_resultados(args: argparse.Namespace) -> int:
+    from evals.tabla_resultados import (
+        README_EN,
+        README_ES,
+        TRAZA_EJEMPLO,
+        actualizar_readmes,
+        generar_bloque,
+        verificar_readme,
+    )
+
+    resultados_dir = Path(args.resultados) if args.resultados else RESULTADOS_DIR
+    readme_es = Path(args.readme) if args.readme else README_ES
+    readme_en = Path(args.readme_en) if args.readme_en else README_EN
+    traza = Path(args.traza) if args.traza else TRAZA_EJEMPLO
+    if not resultados_dir.is_dir():
+        print(f"ERROR: no existe el directorio de resultados {resultados_dir}", file=sys.stderr)
+        return 1
+    bloques = [
+        (readme_es, generar_bloque(resultados_dir, traza, idioma="es")),
+        (readme_en, generar_bloque(resultados_dir, traza, idioma="en")),
+    ]
+    if args.verificar:
+        errores = [
+            error
+            for ruta, bloque in bloques
+            if (error := verificar_readme(ruta, bloque)) is not None
+        ]
+        for error in errores:
+            print(f"ERROR: {error}", file=sys.stderr)
+        if errores:
+            return 1
+        print(f"OK {readme_es} y {readme_en} coinciden con los resultados crudos")
+        return 0
+    try:
+        actualizar_readmes(bloques)
+    except (OSError, ValueError) as exc:
+        print(f"ERROR: no se pudo actualizar el README: {exc}", file=sys.stderr)
+        return 1
+    print(f"Tabla de resultados guardada en: {readme_es} y {readme_en}")
+    return 0
+
+
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m evals",
@@ -432,6 +474,38 @@ def construir_parser() -> argparse.ArgumentParser:
         help="No escribe: falla si el reporte existente difiere del generado",
     )
     reporte.set_defaults(func=_comando_reporte)
+
+    tabla_resultados = sub.add_parser(
+        "tabla-resultados",
+        help="Genera o verifica la tabla de resultados de README.md y README.en.md desde JSON",
+    )
+    tabla_resultados.add_argument(
+        "--resultados",
+        default=None,
+        help=f"Directorio de resultados crudos (por defecto {RESULTADOS_DIR})",
+    )
+    tabla_resultados.add_argument(
+        "--traza",
+        default=None,
+        help="Ruta del JSON OTLP de la traza de ejemplo (por defecto docs/observabilidad)",
+    )
+    tabla_resultados.add_argument(
+        "--readme",
+        default=None,
+        help="README en español (por defecto README.md en la raíz del repo)",
+    )
+    tabla_resultados.add_argument(
+        "--readme-en",
+        dest="readme_en",
+        default=None,
+        help="README en inglés (por defecto README.en.md en la raíz del repo)",
+    )
+    tabla_resultados.add_argument(
+        "--verificar",
+        action="store_true",
+        help="No escribe: falla si alguno de los README difiere de la tabla generada",
+    )
+    tabla_resultados.set_defaults(func=_comando_tabla_resultados)
     return parser
 
 
