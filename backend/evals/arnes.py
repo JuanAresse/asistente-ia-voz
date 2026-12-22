@@ -38,7 +38,7 @@ from tests.fake_open_meteo import FakeOpenMeteo
 from tests.fake_provider import ChatReply, FakeProvider, ResponsesReply, UsoFake
 
 CLAVE_FICTICIA = "sk-evals-ficticia"
-MODOS_DISPONIBLES: tuple[str, ...] = ("fake",)
+MODOS_DISPONIBLES: tuple[str, ...] = ("fake", "opencode-go")
 DATABASE_URL_POR_DEFECTO = "postgresql+asyncpg://vox:vox@localhost:5433/vox"
 PROVIDER_TIMEOUT_SEGUNDOS = 3.0
 TIMEOUT_EVENTO_SEGUNDOS = 8.0
@@ -718,6 +718,9 @@ def ejecutar_banco(
     ahora: datetime | None = None,
     commit: str | None = None,
     timeout_proveedor: float = PROVIDER_TIMEOUT_SEGUNDOS,
+    presupuesto_max_usd: float | None = None,
+    modelo_chat: str | None = None,
+    modelo_embeddings: str | None = None,
 ) -> dict[str, Any]:
     """Ejecuta un banco validado contra el backend real y devuelve el resultado crudo."""
     if str(banco.get("banco", "")) == "memoria":
@@ -733,6 +736,25 @@ def ejecutar_banco(
             ahora=ahora,
             commit=commit,
             timeout_proveedor=timeout_proveedor,
+            presupuesto_max_usd=presupuesto_max_usd,
+            modelo_chat=modelo_chat,
+            modelo_embeddings=modelo_embeddings,
+        )
+    if modo == "opencode-go":
+        from evals.go_real import ejecutar_banco_go
+
+        return ejecutar_banco_go(
+            banco,
+            semilla=semilla,
+            repeticiones=repeticiones,
+            max_casos=max_casos,
+            database_url=database_url,
+            ahora=ahora,
+            commit=commit,
+            timeout_proveedor=timeout_proveedor,
+            presupuesto_max_usd=presupuesto_max_usd,
+            modelo_chat=modelo_chat,
+            modelo_embeddings=modelo_embeddings,
         )
     if modo not in MODOS_DISPONIBLES:
         raise ValueError(

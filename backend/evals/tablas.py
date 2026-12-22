@@ -6,7 +6,10 @@ from collections.abc import Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-_ETIQUETAS_MODO = {"fake": "fake (determinista)"}
+_ETIQUETAS_MODO = {
+    "fake": "fake (determinista)",
+    "opencode-go": "opencode-go (real: chat+embeddings; audio falso)",
+}
 _ENCABEZADO_RESUMEN = (
     "| Modo | Banco | N | Aciertos | Exactitud (IC 95 %) | p50 (ms) | p95 (ms) "
     "| Pasos | Tokens (ent/sal) | Costo (USD) | Tasa de error |"
@@ -18,14 +21,15 @@ _ENCABEZADO_CATEGORIAS = (
 _SEPARADOR_CATEGORIAS = "|---|---|---|---|---|---|---|---|"
 _ENCABEZADO_RESUMEN_MEMORIA = (
     "| Modo | Banco | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) "
-    "| Inyección p95 (ms) | Contaminación | Duplicados residuales | Tasa de error |"
+    "| Inyección p95 (ms) | Contaminación | Duplicados residuales | Tokens (ent/sal) "
+    "| Costo (USD) | Tasa de error |"
 )
-_SEPARADOR_RESUMEN_MEMORIA = "|---|---|---|---|---|---|---|---|---|---|"
+_SEPARADOR_RESUMEN_MEMORIA = "|---|---|---|---|---|---|---|---|---|---|---|---|"
 _ENCABEZADO_CATEGORIAS_MEMORIA = (
     "| Categoría | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) "
-    "| Inyección p95 (ms) | Tasa de error |"
+    "| Inyección p95 (ms) | Tokens (ent/sal) | Costo (USD) | Tasa de error |"
 )
-_SEPARADOR_CATEGORIAS_MEMORIA = "|---|---|---|---|---|---|---|"
+_SEPARADOR_CATEGORIAS_MEMORIA = "|---|---|---|---|---|---|---|---|---|"
 
 
 def _etiqueta_modo(modo: object) -> str:
@@ -87,6 +91,8 @@ def _tokens(stats: Mapping[str, Any]) -> str:
 def _costo(stats: Mapping[str, Any]) -> str:
     valor = stats.get("costo_usd")
     if isinstance(valor, int | float) and not isinstance(valor, bool):
+        if valor != 0 and abs(float(valor)) < 0.0001:
+            return f"{float(valor):.6f}"
         return f"{float(valor):.4f}"
     return "no disponible"
 
@@ -167,6 +173,8 @@ def _fila_resumen_memoria(resultado: Mapping[str, Any]) -> str:
         _latencia(inyeccion, "p95"),
         str(resultado.get("contaminacion_perfiles", 0)),
         str(resultado.get("duplicados_residuales", 0)),
+        _tokens(stats),
+        _costo(stats),
         _porcentaje(stats.get("tasa_error")),
     ]
     return "| " + " | ".join(celdas) + " |"
@@ -201,6 +209,8 @@ def tabla_categorias_memoria(resultado: Mapping[str, Any]) -> str:
             _exactitud_con_ic(stats),
             _latencia(inyeccion, "p50"),
             _latencia(inyeccion, "p95"),
+            _tokens(stats),
+            _costo(stats),
             _porcentaje(stats.get("tasa_error")),
         ]
         lineas.append("| " + " | ".join(celdas) + " |")

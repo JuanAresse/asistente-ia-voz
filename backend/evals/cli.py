@@ -18,6 +18,7 @@ from evals.esquema import (
     resumen_banco,
     validar_archivo,
 )
+from evals.go_real import ClaveGoAusente, PresupuestoExcedidoError
 from evals.resultados import RESULTADOS_DIR, guardar_resultado
 from evals.tablas import tablas_markdown
 
@@ -29,6 +30,16 @@ def _entero_positivo(texto: str) -> int:
         raise argparse.ArgumentTypeError("debe ser un entero") from exc
     if valor < 1:
         raise argparse.ArgumentTypeError("debe ser >= 1")
+    return valor
+
+
+def _flotante_positivo(texto: str) -> float:
+    try:
+        valor = float(texto)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("debe ser un numero") from exc
+    if valor <= 0:
+        raise argparse.ArgumentTypeError("debe ser > 0")
     return valor
 
 
@@ -99,6 +110,11 @@ def _imprimir_resumen(resultado: Mapping[str, Any], banco: Mapping[str, Any]) ->
         print(
             "Modo: fake (determinista; verifica el arnés y el contrato, no la calidad de un modelo)"
         )
+    elif modo == "opencode-go":
+        print(
+            "Modo: opencode-go (real: chat y embeddings reales; audio falso determinista; "
+            "verifica seleccion de Herramientas/Memoria con el modelo real)"
+        )
     else:
         print(f"Modo: {modo}")
     exactitud = float(resumen.get("exactitud") or 0.0) * 100
@@ -117,6 +133,21 @@ def _imprimir_resumen(resultado: Mapping[str, Any], banco: Mapping[str, Any]) ->
             f"Contaminación entre Perfiles: {resultado.get('contaminacion_perfiles')} (esperado 0)"
         )
         print(f"Duplicados residuales: {resultado.get('duplicados_residuales')} (esperado 0)")
+        tokens_mem = resumen.get("tokens")
+        if isinstance(tokens_mem, Mapping):
+            print(
+                f"Tokens: entrada={tokens_mem.get('entrada')} salida={tokens_mem.get('salida')} "
+                f"total={tokens_mem.get('total')} disponible={tokens_mem.get('disponible')}"
+            )
+        costo_mem = resumen.get("costo_usd")
+        if "costo_usd" in resumen:
+            print("Costo: no disponible" if costo_mem is None else f"Costo USD: {costo_mem}")
+        literal = resumen.get("aciertos_literal")
+        if literal is not None:
+            print(
+                f"Grader literal: {literal}/{resumen.get('n')} "
+                f"(criterio equivalencia: {resumen.get('aciertos')}/{resumen.get('n')})"
+            )
     else:
         print(
             f"Latencia total ms p50={latencia.get('p50')} p95={latencia.get('p95')} "
@@ -170,13 +201,25 @@ def _comando_run(args: argparse.Namespace) -> int:
             )
             from evals.arnes import ejecutar_banco
 
+        presupuesto = args.presupuesto_max_usd
+        if presupuesto is None and args.modo == "opencode-go":
+            presupuesto = 2.0
         resultado = ejecutar_banco(
             banco,
             modo=args.modo,
             semilla=args.semilla,
             repeticiones=args.repeticiones,
             max_casos=args.max_casos,
+            presupuesto_max_usd=presupuesto,
+            modelo_chat=args.modelo_chat,
+            modelo_embeddings=args.modelo_embeddings,
         )
+    except ClaveGoAusente as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    except PresupuestoExcedidoError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     except Exception as exc:
         print(
             f"ERROR no se pudo ejecutar el banco {args.banco}: {type(exc).__name__}: {exc}",
@@ -253,9 +296,12 @@ def construir_parser() -> argparse.ArgumentParser:
     )
     run.add_argument(
         "--modo",
-        choices=["fake"],
+        choices=["fake", "opencode-go"],
         default="fake",
-        help="Modo de corrida (por ahora solo fake: Proveedor falso, sin red externa)",
+        help=(
+            "Modo de corrida: fake (Proveedor falso, sin red) u opencode-go "
+            "(chat y embeddings reales de OpenCode Go, audio falso determinista)"
+        ),
     )
     run.add_argument(
         "--salida",
@@ -284,6 +330,22 @@ def construir_parser() -> argparse.ArgumentParser:
         type=_entero_positivo,
         default=None,
         help="Limita a los primeros N casos del banco (dry-run)",
+    )
+    run.add_argument(
+        "--presupuesto-max-usd",
+        type=_flotante_positivo,
+        default=None,
+        help="Tope de gasto real en USD para modo opencode-go (por defecto 2.0)",
+    )
+    run.add_argument(
+        "--modelo-chat",
+        default=None,
+        help="Modelo de chat real en modo opencode-go (por defecto deepseek-v4.1-flash)",
+    )
+    run.add_argument(
+        "--modelo-embeddings",
+        default=None,
+        help="Modelo de embeddings real en modo opencode-go (por defecto text-embedding-3-small)",
     )
     run.set_defaults(func=_comando_run)
 

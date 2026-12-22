@@ -32,21 +32,36 @@ def _tokens_de_casos(casos: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     salida: int | None = None
     total: int | None = None
     disponible = False
+    hay_tokens_de_caso = any(isinstance(caso.get("tokens"), Mapping) for caso in casos)
     for caso in casos:
-        turn_metrics = caso.get("turn_metrics")
-        if not isinstance(turn_metrics, Mapping):
-            continue
-        uso = turn_metrics.get("uso")
+        if hay_tokens_de_caso:
+            uso = caso.get("tokens")
+        else:
+            turn_metrics = caso.get("turn_metrics")
+            if not isinstance(turn_metrics, Mapping):
+                continue
+            uso = turn_metrics.get("uso")
         if not isinstance(uso, Mapping):
             continue
         if uso.get("disponible") is True:
             disponible = True
-        entrada = _sumar_opcional(entrada, uso.get("entrada_tokens"))
-        salida = _sumar_opcional(salida, uso.get("salida_tokens"))
-        total = _sumar_opcional(total, uso.get("total_tokens"))
+        entrada = _sumar_opcional(entrada, uso.get("entrada_tokens", uso.get("entrada")))
+        salida = _sumar_opcional(salida, uso.get("salida_tokens", uso.get("salida")))
+        total = _sumar_opcional(total, uso.get("total_tokens", uso.get("total")))
     if not disponible:
         return {"entrada": None, "salida": None, "total": None, "disponible": False}
     return {"entrada": entrada, "salida": salida, "total": total, "disponible": True}
+
+
+def _costo_de_casos(casos: Sequence[Mapping[str, Any]]) -> float | None:
+    if not casos:
+        return None
+    if not any("costo_usd" in caso for caso in casos):
+        return None
+    costos = [caso.get("costo_usd") for caso in casos]
+    if not all(isinstance(costo, int | float) and not isinstance(costo, bool) for costo in costos):
+        return None
+    return round(sum(float(costo) for costo in costos if isinstance(costo, int | float)), 8)
 
 
 def resumen_de_casos(casos: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -72,7 +87,7 @@ def resumen_de_casos(casos: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "latencia_ms": resumen_latencia(latencias),
         "pasos_medios": round(sum(pasos) / len(pasos), 2) if pasos else None,
         "tokens": _tokens_de_casos(casos),
-        "costo_usd": None,
+        "costo_usd": _costo_de_casos(casos),
         "tasa_error": round(errores_ejecucion / n, 4) if n else 0.0,
         "errores": errores_ejecucion,
     }
@@ -103,6 +118,8 @@ def resumen_de_casos_memoria(casos: Sequence[Mapping[str, Any]]) -> dict[str, An
         "exactitud": round(aciertos / n, 4) if n else 0.0,
         "ic95_wilson": ic_wilson_redondeado(aciertos, n),
         "latencia_inyeccion_ms": resumen_latencia(contextos),
+        "tokens": _tokens_de_casos(casos),
+        "costo_usd": _costo_de_casos(casos),
         "tasa_error": round(errores_ejecucion / n, 4) if n else 0.0,
         "errores": errores_ejecucion,
     }
@@ -121,6 +138,8 @@ def construir_resultado_memoria(
     proveedor: str = "fake",
     modelos: Mapping[str, str] | None = None,
     presupuesto_max_usd: float | None = None,
+    uso_proveedor: Mapping[str, Any] | None = None,
+    configuracion_extra: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Arma el resultado crudo del banco ``memoria`` con contadores y latencia de inyección."""
     por_categoria: dict[str, Any] = {}
@@ -139,7 +158,15 @@ def construir_resultado_memoria(
         for caso in casos
         if isinstance(caso.get("duplicados_residuales"), int)
     )
-    return {
+    configuracion: dict[str, Any] = {
+        "semilla": semilla,
+        "repeticiones": repeticiones,
+        "max_casos": max_casos,
+        "presupuesto_max_usd": presupuesto_max_usd,
+    }
+    if configuracion_extra:
+        configuracion.update(configuracion_extra)
+    resultado: dict[str, Any] = {
         "schema_version": SCHEMA_RESULTADO_VERSION,
         "fecha": fecha,
         "commit": commit,
@@ -147,12 +174,7 @@ def construir_resultado_memoria(
         "proveedor": proveedor,
         "modelos": dict(modelos or MODELOS_FAKE),
         "banco": resumen_banco(banco),
-        "configuracion": {
-            "semilla": semilla,
-            "repeticiones": repeticiones,
-            "max_casos": max_casos,
-            "presupuesto_max_usd": presupuesto_max_usd,
-        },
+        "configuracion": configuracion,
         "resumen": resumen,
         "por_categoria": por_categoria,
         "contaminacion_perfiles": contaminacion,
@@ -160,6 +182,9 @@ def construir_resultado_memoria(
         "latencia_inyeccion_ms": resumen["latencia_inyeccion_ms"],
         "casos": [dict(caso) for caso in casos],
     }
+    if uso_proveedor is not None:
+        resultado["uso_proveedor"] = dict(uso_proveedor)
+    return resultado
 
 
 def construir_resultado(
@@ -175,6 +200,8 @@ def construir_resultado(
     proveedor: str = "fake",
     modelos: Mapping[str, str] | None = None,
     presupuesto_max_usd: float | None = None,
+    uso_proveedor: Mapping[str, Any] | None = None,
+    configuracion_extra: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Arma el resultado crudo versionado con resumen global, por categoría y por caso."""
     por_categoria: dict[str, Any] = {}
@@ -182,7 +209,15 @@ def construir_resultado(
     for categoria in categorias:
         de_categoria = [caso for caso in casos if str(caso.get("categoria", "")) == categoria]
         por_categoria[categoria] = resumen_de_casos(de_categoria)
-    return {
+    configuracion: dict[str, Any] = {
+        "semilla": semilla,
+        "repeticiones": repeticiones,
+        "max_casos": max_casos,
+        "presupuesto_max_usd": presupuesto_max_usd,
+    }
+    if configuracion_extra:
+        configuracion.update(configuracion_extra)
+    resultado: dict[str, Any] = {
         "schema_version": SCHEMA_RESULTADO_VERSION,
         "fecha": fecha,
         "commit": commit,
@@ -190,16 +225,14 @@ def construir_resultado(
         "proveedor": proveedor,
         "modelos": dict(modelos or MODELOS_FAKE),
         "banco": resumen_banco(banco),
-        "configuracion": {
-            "semilla": semilla,
-            "repeticiones": repeticiones,
-            "max_casos": max_casos,
-            "presupuesto_max_usd": presupuesto_max_usd,
-        },
+        "configuracion": configuracion,
         "resumen": resumen_de_casos(casos),
         "por_categoria": por_categoria,
         "casos": [dict(caso) for caso in casos],
     }
+    if uso_proveedor is not None:
+        resultado["uso_proveedor"] = dict(uso_proveedor)
+    return resultado
 
 
 def nombre_resultado(banco_id: str, modo: str, *, momento: datetime | None = None) -> str:

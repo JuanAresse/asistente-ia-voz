@@ -50,10 +50,11 @@ def test_tabla_resumen_memoria_exacta() -> None:
     assert tabla == "\n".join(
         [
             "| Modo | Banco | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) "
-            "| Inyección p95 (ms) | Contaminación | Duplicados residuales | Tasa de error |",
-            "|---|---|---|---|---|---|---|---|---|---|",
+            "| Inyección p95 (ms) | Contaminación | Duplicados residuales "
+            "| Tokens (ent/sal) | Costo (USD) | Tasa de error |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|",
             "| fake (determinista) | memoria v1 | 30 | 30/30 | 100.0 % [88.7, 100.0] "
-            "| 652.2 | 805.4 | 0 | 0 | 0.0 % |",
+            "| 652.2 | 805.4 | 0 | 0 | no disponible | no disponible | 0.0 % |",
         ]
     )
 
@@ -63,10 +64,12 @@ def test_tabla_categorias_memoria_exacta() -> None:
     assert tabla == "\n".join(
         [
             "| Categoría | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) "
-            "| Inyección p95 (ms) | Tasa de error |",
-            "|---|---|---|---|---|---|---|",
-            "| aislar_perfiles | 4 | 3/4 | 75.0 % [30.1, 95.4] | 652.2 | 805.4 | 0.0 % |",
-            "| guardar_explicito | 4 | 4/4 | 100.0 % [51.0, 100.0] | 652.2 | 805.4 | 0.0 % |",
+            "| Inyección p95 (ms) | Tokens (ent/sal) | Costo (USD) | Tasa de error |",
+            "|---|---|---|---|---|---|---|---|---|",
+            "| aislar_perfiles | 4 | 3/4 | 75.0 % [30.1, 95.4] | 652.2 | 805.4 "
+            "| no disponible | no disponible | 0.0 % |",
+            "| guardar_explicito | 4 | 4/4 | 100.0 % [51.0, 100.0] | 652.2 | 805.4 "
+            "| no disponible | no disponible | 0.0 % |",
         ]
     )
 
@@ -111,7 +114,10 @@ def test_tabla_memoria_tolera_datos_ausentes() -> None:
         "errores": 0,
     }
     fila = tabla_resumen_memoria(resultado).splitlines()[2]
-    assert "| 0/0 | 0.0 % [0.0, 100.0] | — | — | 0 | 0 | 0.0 % |" in fila
+    assert (
+        "| 0/0 | 0.0 % [0.0, 100.0] | — | — | 0 | 0 | no disponible | no disponible | 0.0 % |"
+        in fila
+    )
 
 
 def test_cli_tablas_imprime_tablas_de_memoria(

@@ -1973,8 +1973,27 @@ def ejecutar_banco_memoria(
     ahora: datetime | None = None,
     commit: str | None = None,
     timeout_proveedor: float = PROVIDER_TIMEOUT_SEGUNDOS,
+    presupuesto_max_usd: float | None = None,
+    modelo_chat: str | None = None,
+    modelo_embeddings: str | None = None,
 ) -> dict[str, Any]:
     """Ejecuta el banco ``memoria`` contra el backend real y devuelve el resultado crudo."""
+    if modo == "opencode-go":
+        from evals.go_real import ejecutar_banco_memoria_go
+
+        return ejecutar_banco_memoria_go(
+            banco,
+            semilla=semilla,
+            repeticiones=repeticiones,
+            max_casos=max_casos,
+            database_url=database_url,
+            ahora=ahora,
+            commit=commit,
+            timeout_proveedor=timeout_proveedor,
+            presupuesto_max_usd=presupuesto_max_usd,
+            modelo_chat=modelo_chat,
+            modelo_embeddings=modelo_embeddings,
+        )
     if modo not in MODOS_DISPONIBLES:
         raise ValueError(
             f"Modo no soportado: '{modo}'. Modos disponibles: {list(MODOS_DISPONIBLES)}"
