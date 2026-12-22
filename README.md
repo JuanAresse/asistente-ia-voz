@@ -97,7 +97,7 @@ docker compose up --build
 
 Todas las variables del backend están validadas al arrancar (`app/config.py`) y documentadas en [`.env.example`](.env.example), que es la plantilla recomendada. `docker-compose.yml` pasa las variables al backend con valores por defecto; si defines `DATABASE_URL`, tiene prioridad sobre la cadena derivada de `POSTGRES_*`.
 
-Las trazas OpenTelemetry son opcionales y están apagadas por defecto: instala el extra `pip install -e ".[otel]"` en el backend y define `OTEL_EXPORTER_OTLP_ENDPOINT` (o `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). Sin endpoint o sin el extra, la instrumentación de Vox es no-op y no importa el SDK.
+Las trazas OpenTelemetry son opcionales y están apagadas por defecto: instala el extra `pip install -e ".[otel]"` en el backend y define `OTEL_EXPORTER_OTLP_ENDPOINT` (o `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). Sin endpoint o sin el extra, la instrumentación de Vox es no-op y no importa el SDK. Guía, árbol de spans, perfil local con Jaeger y traza de ejemplo en [`docs/observabilidad.md`](docs/observabilidad.md).
 
 | Variable | Por defecto | Uso |
 |---|---|---|
@@ -193,6 +193,15 @@ Vox ejecuta un bucle de tool calling acotado (hasta 5 iteraciones) en el backend
 - **Logs JSON y secretos**: cada evento de la aplicación es una línea JSON con `request_id`/`connection_id`, `turno_id`, `duration_ms`, herramientas (nombre, `ok` y código de error), estado y códigos de error; los campos sensibles se redactan y no se registran **Clave**, audio ni texto completo de **Conversaciones** (solo metadatos). Una prueba de costura 1 recorre validación, **Turnos** y errores inyectados y comprueba que la **Clave** no aparece en ninguna tabla de base de datos, en los logs capturados ni en respuestas/eventos de error.
 - **Salud y preparación**: `GET /api/health` responde vivo con versión sin tocar la base de datos; `GET /api/ready` ejecuta una comprobación real (`SELECT 1`) y responde `200 {"status": "ready"}` o `503` con el sobre de error `base_de_datos_no_disponible` y cabeceras de seguridad.
 - **Pruebas**: costura 1 para cada error del **Proveedor**, fallo de chat/TTS, corte de WebSocket a mitad de **Turno**, límites de tasa y expiración de ventana, reconexión con **Avisos** pendientes, validación estricta, CORS/Origin/cabeceras, logs sin secretos y health/ready; Vitest para mensajes traducidos, acceso a Ajustes, espera indicada, estado de reconexión, backoff exponencial, reanudación de sesión, deduplicación de avisos y limpieza de temporizadores; y E2E Playwright de caída y recuperación del WebSocket (reconexión visible, **Conversación** reanudada y aviso pendiente entregado) y de error de clave con apertura de Ajustes.
+
+## Observabilidad (trazas OTel GenAI)
+
+Vox exporta trazas OpenTelemetry GenAI **opt-in** por Turno, sin contenido sensible por defecto y sin sumar dependencias duras: sin el extra `[otel]` o sin endpoint OTLP la instrumentación es no-op. Con `OTEL_EXPORTER_OTLP_ENDPOINT` (HTTP/protobuf) y `OTEL_SERVICE_NAME` configurados, el backend exporta por OTLP y hace flush al apagar; el perfil Compose opcional [`deploy/observabilidad/docker-compose.otel.yml`](deploy/observabilidad/docker-compose.otel.yml) levanta colector OpenTelemetry + Jaeger en local (UI en `http://localhost:16686`).
+
+- **Árbol de spans**: raíz `invoke_agent Vox` (`gen_ai.conversation.id`, `vox.turno_id`, `vox.turn.status`); hijos `vox.stt.transcribe`, `chat {modelo}` (`gen_ai.client.inference`), `execute_tool {herramienta}`, `vox.tts.synthesize`, `search_memory` (`gen_ai.memory.client`) con `embeddings {modelo}` (`gen_ai.client.embeddings`) como hijo, y `vox.memory.extract` (extracción en segundo plano enlazada al Turno que la originó, con la llamada estructurada y los embeddings como hijas). Atributos `gen_ai.*` de semconv-genai v0.1.0 (21/11/2026) y atributos propios `vox.*` documentados en el [ADR 0009](docs/adr/0009-otel-genai-opt-in.md), que también lista los huecos del estándar (STT, TTS, memoria, interrupción) como candidatos para P5.
+- **Privacidad**: nunca se registran texto de conversación, **Recuerdos**, audio, vectores, **Clave** ni mensajes de excepciones; la captura de contenido GenAI es opt-in explícita y no está implementada (`NO_CONTENT`).
+- **Traza de ejemplo sanitizada**: [`docs/observabilidad/traza-ejemplo.json`](docs/observabilidad/traza-ejemplo.json) (OTLP JSON) y [`docs/observabilidad/traza-ejemplo.png`](docs/observabilidad/traza-ejemplo.png) (captura del árbol/línea de tiempo). Se regenera con `python -m evals.traza_ejemplo` desde `backend/` con PostgreSQL migrado y el **Proveedor falso**, sin red externa ni credenciales; ver [`docs/observabilidad.md`](docs/observabilidad.md).
+- **Variables**: `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_SDK_DISABLED` y `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` están documentadas en [`.env.example`](.env.example), [`.env.production.example`](.env.production.example) y [`docs/deploy.md`](docs/deploy.md), apagadas por defecto; el compose de producción las admite sin activarlas.
 
 ## Memoria (Recuerdos)
 
@@ -295,14 +304,17 @@ Para reproducir el vídeo de muestra con el **Proveedor falso** local sin creden
 │   ├── nginx.conf           servidor estático + proxy /api y /ws
 │   └── Dockerfile
 ├── docs/
-│   ├── adr/                 decisiones de arquitectura (0001–0008)
+│   ├── adr/                 decisiones de arquitectura (0001–0009)
 │   ├── demo/                guion, portada/arquitectura y vídeo de muestra con subtítulos
+│   ├── observabilidad/      traza de ejemplo sanitizada (OTLP JSON + PNG)
 │   ├── agents/              configuración de skills de ingeniería
 │   ├── deploy.md            guía de despliegue público y checklist de activación
+│   ├── observabilidad.md    trazas OTel GenAI, privacidad, perfil local y traza de ejemplo
 │   └── portafolio.md        descripción corta para CV/LinkedIn
 ├── scripts/                 demo con servicios falsos y smoke_produccion.py (smoke de producción)
 ├── deploy/donweb/           Caddyfile de producción para DonWeb (HTTPS automático)
 ├── deploy/smoke/            override de Compose para el smoke local de producción
+├── deploy/observabilidad/   perfil Compose opcional con colector OTel + Jaeger
 ├── .scratch/asistente-voz/  especificación y tickets
 ├── .github/workflows/       CI y CD (deploy por SSH a DonWeb)
 ├── .env.example             plantilla de variables de entorno para local
@@ -328,8 +340,9 @@ Antes de activar, el stack de producción se puede verificar en local sin creden
 - [Descripción corta para CV/LinkedIn](docs/portafolio.md)
 - [Guion, storyboard y subtítulos del vídeo de muestra](docs/demo/guion.md)
 - [Glosario del dominio](GLOSSARY.md)
+- [Observabilidad: trazas OTel GenAI, traza de ejemplo y perfil local](docs/observabilidad.md)
 - [Arnés de evals de voz](backend/evals/README.md)
-- ADRs: [pipeline de voz](docs/adr/0001-pipeline-de-voz-en-backend.md) · [BYOK sin demo](docs/adr/0002-sin-modo-demo-byok.md) · [despliegue público](docs/adr/0003-despliegue-publico-gestionado.md) · [FastAPI + React](docs/adr/0004-fastapi-react.md) · [Perfil anónimo](docs/adr/0005-perfil-anonimo-por-navegador.md) · [demo pública con clave del servidor en OpenCode Console](docs/adr/0006-demo-publica-clave-servidor-opencode.md) · [despliegue en DonWeb con Docker Compose y Caddy](docs/adr/0007-despliegue-donweb-docker.md) · [evaluación de voz con Proveedor falso y corridas reales](docs/adr/0008-evaluacion-de-voz-con-proveedor-falso-y-corridas-reales.md)
+- ADRs: [pipeline de voz](docs/adr/0001-pipeline-de-voz-en-backend.md) · [BYOK sin demo](docs/adr/0002-sin-modo-demo-byok.md) · [despliegue público](docs/adr/0003-despliegue-publico-gestionado.md) · [FastAPI + React](docs/adr/0004-fastapi-react.md) · [Perfil anónimo](docs/adr/0005-perfil-anonimo-por-navegador.md) · [demo pública con clave del servidor en OpenCode Console](docs/adr/0006-demo-publica-clave-servidor-opencode.md) · [despliegue en DonWeb con Docker Compose y Caddy](docs/adr/0007-despliegue-donweb-docker.md) · [evaluación de voz con Proveedor falso y corridas reales](docs/adr/0008-evaluacion-de-voz-con-proveedor-falso-y-corridas-reales.md) · [trazas OTel GenAI opt-in](docs/adr/0009-otel-genai-opt-in.md)
 - [Especificación del sistema](.scratch/asistente-voz/spec.md)
 - [Tickets](.scratch/asistente-voz/issues/)
 

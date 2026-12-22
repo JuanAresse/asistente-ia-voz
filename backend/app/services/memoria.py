@@ -23,7 +23,13 @@ from app.domain.recuerdos import (
 from app.logging import log_event
 from app.models import Recuerdo
 from app.observability.metricas import MetricasTurno
-from app.observability.trazas import TRAZAS_NOOP, Trazas
+from app.observability.trazas import (
+    OPERACION_BUSCAR_MEMORIA,
+    SPAN_MEMORIA_EXTRAER,
+    SPAN_MEMORIA_RECUPERAR,
+    TRAZAS_NOOP,
+    Trazas,
+)
 from app.providers.openai_provider import ProveedorError
 from app.providers.runtime import (
     ProveedorResuelto,
@@ -295,7 +301,11 @@ class ServicioRecuerdos:
         self._trazas = trazas if trazas is not None else TRAZAS_NOOP
 
     async def _embeber_textos(
-        self, textos: list[str], *, metricas: MetricasTurno | None = None
+        self,
+        textos: list[str],
+        *,
+        metricas: MetricasTurno | None = None,
+        proposito: str | None = None,
     ) -> list[list[float]] | None:
         if not textos:
             return []
@@ -307,6 +317,8 @@ class ServicioRecuerdos:
                 textos,
                 timeout_seconds=self._timeout_seconds,
                 metricas=metricas,
+                trazas=self._trazas,
+                proposito=proposito,
             )
         except Exception as exc:
             codigo = exc.code if isinstance(exc, ProveedorError) else None
@@ -417,7 +429,7 @@ class ServicioRecuerdos:
         limpio = limpiar_contenido(contenido)
         if not limpio:
             raise ValueError("El Recuerdo no puede estar vacío")
-        vectores = await self._embeber_textos([limpio], metricas=metricas)
+        vectores = await self._embeber_textos([limpio], metricas=metricas, proposito="guardado")
         embedding = tuple(vectores[0]) if vectores else None
         ahora = datetime.now(UTC)
         async with self._sessionmaker() as session:
@@ -456,7 +468,11 @@ class ServicioRecuerdos:
         metricas: MetricasTurno | None = None,
     ) -> Recuerdo | None:
         texto = limpiar_contenido(contenido or contenido_anterior or "")
-        vectores = await self._embeber_textos([texto], metricas=metricas) if texto else None
+        vectores = (
+            await self._embeber_textos([texto], metricas=metricas, proposito="olvido")
+            if texto
+            else None
+        )
         embedding = tuple(vectores[0]) if vectores else None
         ahora = datetime.now(UTC)
         async with self._sessionmaker() as session:
@@ -495,7 +511,7 @@ class ServicioRecuerdos:
         *,
         origen_turno_id: uuid.UUID | None,
         metricas: MetricasTurno | None = None,
-    ) -> None:
+    ) -> dict[str, int]:
         textos = list(
             dict.fromkeys(
                 texto
@@ -507,9 +523,14 @@ class ServicioRecuerdos:
                 if texto is not None
             )
         )
-        vectores = await self._embeber_textos(textos, metricas=metricas) if textos else []
+        vectores = (
+            await self._embeber_textos(textos, metricas=metricas, proposito="extraccion")
+            if textos
+            else []
+        )
         mapa = dict(zip(textos, vectores, strict=True)) if vectores else {}
         ahora = datetime.now(UTC)
+        conteo = {"altas": 0, "actualizaciones": 0, "bajas": 0}
         async with self._sessionmaker() as session:
             filas = await self._cargar_filas(session)
             dominio = [_a_dominio(fila) for fila in filas]
@@ -531,7 +552,7 @@ class ServicioRecuerdos:
                     embedding=tuple(vector) if vector is not None else None,
                 )
                 plan = planificar_operacion(dominio, operacion_con_embedding, self._umbral)
-                await self._ejecutar_plan(
+                resultado = await self._ejecutar_plan(
                     session,
                     plan,
                     dominio,
@@ -539,7 +560,16 @@ class ServicioRecuerdos:
                     origen_turno_id=origen_turno_id,
                     ahora=ahora,
                 )
+                if resultado is None:
+                    continue
+                if plan.accion == "crear":
+                    conteo["altas"] += 1
+                elif plan.accion in {"actualizar", "fusionar"}:
+                    conteo["actualizaciones"] += 1
+                elif plan.accion == "olvidar":
+                    conteo["bajas"] += 1
             await session.commit()
+        return conteo
 
     async def extraer_de_turno(
         self,
@@ -551,105 +581,179 @@ class ServicioRecuerdos:
         metricas: MetricasTurno | None = None,
         conversacion_id: str | None = None,
     ) -> None:
-        """Tarea en segundo plano: extrae y aplica cambios; nunca propaga fallos al Turno."""
+        """Tarea en segundo plano: extrae y aplica cambios; nunca propaga fallos al Turno.
+
+        Exporta `vox.memory.extract` como hijo del Turno que la originó (el contexto OTel
+        viaja con `asyncio.create_task` aunque el Turno ya haya cerrado), con la llamada
+        estructurada `gen_ai.client.inference` y los embeddings como hijos.
+        """
         if not (texto_usuario.strip() or texto_asistente.strip()):
             return
-        try:
-            async with self._sessionmaker() as session:
-                existentes = await self._cargar_filas(session)
-            mensajes = _mensajes_extraccion(
-                idioma=idioma,
-                texto_usuario=texto_usuario,
-                texto_asistente=texto_asistente,
-                existentes=existentes,
-            )
-            bruto = await completar_chat_estructurado(
-                self._proveedor,
-                mensajes,
-                nombre_esquema="extraccion_recuerdos",
-                esquema=ESQUEMA_EXTRACCION,
-                timeout_seconds=self._timeout_seconds,
-                metricas=metricas,
-                operacion="extraccion",
-                trazas=self._trazas,
-                conversacion_id=conversacion_id,
-            )
-            operaciones = parsear_operaciones(bruto)
-            if operaciones:
-                await self._aplicar_operaciones(
-                    operaciones, origen_turno_id=turno_id, metricas=metricas
+        altas = 0
+        actualizaciones = 0
+        bajas = 0
+        atributos: dict[str, Any] = {
+            "gen_ai.conversation.id": conversacion_id,
+            "vox.turno_id": str(turno_id),
+        }
+        with self._trazas.abrir_span(
+            SPAN_MEMORIA_EXTRAER, atributos=atributos, tipo="interno"
+        ) as span:
+            try:
+                async with self._sessionmaker() as session:
+                    existentes = await self._cargar_filas(session)
+                mensajes = _mensajes_extraccion(
+                    idioma=idioma,
+                    texto_usuario=texto_usuario,
+                    texto_asistente=texto_asistente,
+                    existentes=existentes,
                 )
-        except Exception as exc:
-            codigo = exc.code if isinstance(exc, ProveedorError) else None
-            log_event(
-                "memory_extraction_failed",
-                level="warning",
-                perfil_id=str(self._perfil_id),
-                turno_id=str(turno_id),
-                error_type=type(exc).__name__,
-                code=codigo,
-            )
+                bruto = await completar_chat_estructurado(
+                    self._proveedor,
+                    mensajes,
+                    nombre_esquema="extraccion_recuerdos",
+                    esquema=ESQUEMA_EXTRACCION,
+                    timeout_seconds=self._timeout_seconds,
+                    metricas=metricas,
+                    operacion="extraccion",
+                    trazas=self._trazas,
+                    conversacion_id=conversacion_id,
+                )
+                operaciones = parsear_operaciones(bruto)
+                if operaciones:
+                    conteo = await self._aplicar_operaciones(
+                        operaciones, origen_turno_id=turno_id, metricas=metricas
+                    )
+                    altas = conteo["altas"]
+                    actualizaciones = conteo["actualizaciones"]
+                    bajas = conteo["bajas"]
+            except Exception as exc:
+                if isinstance(exc, ProveedorError):
+                    codigo: str = exc.code
+                elif isinstance(exc, ValueError):
+                    codigo = "salida_invalida"
+                else:
+                    codigo = "error_interno"
+                span.marcar_error(codigo)
+                log_event(
+                    "memory_extraction_failed",
+                    level="warning",
+                    perfil_id=str(self._perfil_id),
+                    turno_id=str(turno_id),
+                    error_type=type(exc).__name__,
+                    code=exc.code if isinstance(exc, ProveedorError) else None,
+                )
+            finally:
+                span.poner("vox.memory.altas", altas)
+                span.poner("vox.memory.actualizaciones", actualizaciones)
+                span.poner("vox.memory.bajas", bajas)
+                span.poner_duracion("vox.memory.duracion_ms")
 
     async def recuperar(
         self, consulta: str, *, metricas: MetricasTurno | None = None
     ) -> list[Recuerdo]:
-        """Top-k relevantes por pgvector más críticos; si falla, recientes con presupuesto."""
-        vector: list[float] | None = None
-        if self._proveedor.capacidades.embeddings:
-            vectores = await self._embeber_textos([consulta], metricas=metricas)
-            if vectores:
-                vector = vectores[0]
-        if vector is not None:
+        """Top-k relevantes por pgvector más críticos; si falla, recientes con presupuesto.
+
+        Exporta un span `gen_ai.memory.client` (`search_memory`) hijo del Turno con
+        top-k, modo (`vectorial`/`fallback`), Recuerdos recuperados/inyectados,
+        fallback y duración; el embedding de la consulta es un span hijo.
+        """
+        modo = "ninguna"
+        fallback = False
+        motivo: str | None = None
+        resultado_span = "ok"
+        cantidad = 0
+        atributos: dict[str, Any] = {
+            "gen_ai.operation.name": OPERACION_BUSCAR_MEMORIA,
+            "gen_ai.memory.store.id": str(self._perfil_id),
+            "vox.memory.top_k": self._top_k,
+        }
+        with self._trazas.abrir_span(
+            SPAN_MEMORIA_RECUPERAR, atributos=atributos, tipo="interno"
+        ) as span:
             try:
+                vector: list[float] | None = None
+                if self._proveedor.capacidades.embeddings:
+                    vectores = await self._embeber_textos(
+                        [consulta], metricas=metricas, proposito="recuperacion"
+                    )
+                    if vectores:
+                        vector = vectores[0]
+                if vector is not None:
+                    try:
+                        async with self._sessionmaker() as session:
+                            parametro = bindparam("query_embedding", vector, type_=Vector())
+                            distancia = Recuerdo.embedding.cosine_distance(parametro)
+                            resultado = await session.execute(
+                                select(Recuerdo)
+                                .where(
+                                    Recuerdo.perfil_id == self._perfil_id,
+                                    Recuerdo.embedding.is_not(None),
+                                )
+                                .order_by(
+                                    distancia,
+                                    Recuerdo.actualizado_en.desc(),
+                                    Recuerdo.id.asc(),
+                                )
+                                .limit(self._top_k)
+                            )
+                            relevantes = list(resultado.scalars().all())
+                            resultado_criticos = await session.execute(
+                                select(Recuerdo)
+                                .where(
+                                    Recuerdo.perfil_id == self._perfil_id,
+                                    Recuerdo.critico.is_(True),
+                                )
+                                .order_by(Recuerdo.actualizado_en.desc(), Recuerdo.id.asc())
+                            )
+                            criticos = list(resultado_criticos.scalars().all())
+                        combinados = list(relevantes)
+                        vistos = {recuerdo.id for recuerdo in combinados}
+                        for critico in criticos:
+                            if critico.id not in vistos:
+                                combinados.append(critico)
+                                vistos.add(critico.id)
+                        if combinados:
+                            modo = "vectorial"
+                            cantidad = len(combinados)
+                            if metricas is not None:
+                                metricas.anotar_recuperacion(recuerdos=cantidad, modo="vectorial")
+                            return combinados
+                        motivo = "vacio"
+                    except Exception as exc:
+                        motivo = "pgvector"
+                        log_event(
+                            "memory_retrieval_failed",
+                            level="warning",
+                            perfil_id=str(self._perfil_id),
+                            error_type=type(exc).__name__,
+                        )
+                elif not self._proveedor.capacidades.embeddings:
+                    motivo = "sin_embeddings"
+                else:
+                    motivo = "embeddings"
+                modo = "fallback"
+                fallback = True
                 async with self._sessionmaker() as session:
-                    parametro = bindparam("query_embedding", vector, type_=Vector())
-                    distancia = Recuerdo.embedding.cosine_distance(parametro)
-                    resultado = await session.execute(
-                        select(Recuerdo)
-                        .where(
-                            Recuerdo.perfil_id == self._perfil_id,
-                            Recuerdo.embedding.is_not(None),
-                        )
-                        .order_by(
-                            distancia,
-                            Recuerdo.actualizado_en.desc(),
-                            Recuerdo.id.asc(),
-                        )
-                        .limit(self._top_k)
-                    )
-                    relevantes = list(resultado.scalars().all())
-                    resultado_criticos = await session.execute(
-                        select(Recuerdo)
-                        .where(
-                            Recuerdo.perfil_id == self._perfil_id,
-                            Recuerdo.critico.is_(True),
-                        )
-                        .order_by(Recuerdo.actualizado_en.desc(), Recuerdo.id.asc())
-                    )
-                    criticos = list(resultado_criticos.scalars().all())
-                combinados = list(relevantes)
-                vistos = {recuerdo.id for recuerdo in combinados}
-                for critico in criticos:
-                    if critico.id not in vistos:
-                        combinados.append(critico)
-                        vistos.add(critico.id)
-                if combinados:
-                    if metricas is not None:
-                        metricas.anotar_recuperacion(recuerdos=len(combinados), modo="vectorial")
-                    return combinados
-            except Exception as exc:
-                log_event(
-                    "memory_retrieval_failed",
-                    level="warning",
-                    perfil_id=str(self._perfil_id),
-                    error_type=type(exc).__name__,
+                    filas = await self._cargar_filas(session)
+                indices = seleccionar_por_presupuesto(
+                    [fila.contenido for fila in filas], self._presupuesto_tokens
                 )
-        async with self._sessionmaker() as session:
-            filas = await self._cargar_filas(session)
-        indices = seleccionar_por_presupuesto(
-            [fila.contenido for fila in filas], self._presupuesto_tokens
-        )
-        resultado_fallback = [filas[indice] for indice in indices]
-        if metricas is not None:
-            metricas.anotar_recuperacion(recuerdos=len(resultado_fallback), modo="fallback")
-        return resultado_fallback
+                resultado_fallback = [filas[indice] for indice in indices]
+                cantidad = len(resultado_fallback)
+                if metricas is not None:
+                    metricas.anotar_recuperacion(recuerdos=cantidad, modo="fallback")
+                return resultado_fallback
+            except Exception as exc:
+                resultado_span = "error"
+                codigo = exc.code if isinstance(exc, ProveedorError) else "error_interno"
+                span.marcar_error(codigo)
+                raise
+            finally:
+                span.poner("gen_ai.memory.record.count", cantidad)
+                span.poner("vox.memory.inyectados", cantidad)
+                span.poner("vox.memory.modo", modo)
+                span.poner("vox.memory.fallback", fallback)
+                span.poner("vox.memory.resultado", resultado_span)
+                span.poner_si("vox.memory.fallback_motivo", motivo)
+                span.poner_duracion("vox.memory.duracion_ms")

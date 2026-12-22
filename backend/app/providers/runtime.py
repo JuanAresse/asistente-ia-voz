@@ -26,6 +26,7 @@ from app.config import Settings
 from app.observability.metricas import MedidorUso, OperacionUso, UsoTokens
 from app.observability.trazas import (
     OPERACION_CHAT,
+    OPERACION_EMBEDDINGS,
     SPAN_STT,
     SPAN_TTS,
     TRAZAS_NOOP,
@@ -638,27 +639,55 @@ async def crear_embeddings(
     *,
     timeout_seconds: float = 60.0,
     metricas: MedidorUso | None = None,
+    trazas: Trazas | None = None,
+    proposito: str | None = None,
 ) -> list[list[float]]:
-    """Obtiene embeddings para una lista de textos con el modelo configurado."""
+    """Obtiene embeddings para una lista de textos con el modelo configurado.
+
+    Exporta un span `gen_ai.client.embeddings` (`embeddings {modelo}`, kind CLIENT)
+    con modelo, dimensión, número de entradas y tokens de entrada cuando el Proveedor
+    los reporta; nunca registra los textos ni los vectores.
+    """
     if not textos:
         return []
+    trazas_activas = trazas if trazas is not None else TRAZAS_NOOP
+    atributos: dict[str, Any] = {
+        "gen_ai.operation.name": OPERACION_EMBEDDINGS,
+        "gen_ai.provider.name": nombre_proveedor_genai(proveedor.modelos.chat, proveedor.base_url),
+        "gen_ai.request.model": proveedor.modelos.embeddings,
+        "gen_ai.embeddings.dimension.count": proveedor.dimensiones_embeddings,
+        "vox.embeddings.entradas": len(textos),
+        "vox.embeddings.proposito": proposito,
+    }
     client = _cliente(proveedor, timeout_seconds)
-    try:
-        respuesta = await client.embeddings.create(
-            model=proveedor.modelos.embeddings,
-            input=textos,
-            dimensions=proveedor.dimensiones_embeddings,
-        )
-    except Exception as exc:
-        raise error_proveedor_desde_excepcion(exc) from exc
-    finally:
-        await client.close()
-    if metricas is not None:
-        metricas.sumar_uso("embeddings", UsoTokens.desde(respuesta.usage))
-    datos = sorted(respuesta.data, key=lambda item: item.index)
-    if len(datos) != len(textos):
-        raise ProveedorError("peticion_invalida")
-    return [[float(valor) for valor in item.embedding] for item in datos]
+    with trazas_activas.abrir_span(
+        f"embeddings {proveedor.modelos.embeddings}", atributos=atributos, tipo="cliente"
+    ) as span:
+        try:
+            try:
+                respuesta = await client.embeddings.create(
+                    model=proveedor.modelos.embeddings,
+                    input=textos,
+                    dimensions=proveedor.dimensiones_embeddings,
+                )
+            except Exception as exc:
+                error = error_proveedor_desde_excepcion(exc)
+                span.marcar_error(error.code)
+                raise error from exc
+            finally:
+                await client.close()
+            uso = UsoTokens.desde(getattr(respuesta, "usage", None))
+            if uso is not None:
+                span.poner_si("gen_ai.usage.input_tokens", uso.entrada_tokens)
+            if metricas is not None:
+                metricas.sumar_uso("embeddings", uso)
+            datos = sorted(respuesta.data, key=lambda item: item.index)
+            if len(datos) != len(textos):
+                span.marcar_error("peticion_invalida")
+                raise ProveedorError("peticion_invalida")
+            return [[float(valor) for valor in item.embedding] for item in datos]
+        finally:
+            span.poner_duracion("vox.embeddings.duracion_ms")
 
 
 async def sintetizar(

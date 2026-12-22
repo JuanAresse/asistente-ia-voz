@@ -290,10 +290,37 @@ def test_turno_con_herramienta_exporta_arbol_de_spans_y_atributos_genai(
     assert raiz.status.status_code is not StatusCode.ERROR
 
     hijos = [span for span in spans if span is not raiz]
-    assert len(hijos) == 7
+    assert len(hijos) == 10
+    span_extraccion = next(span for span in hijos if span.name == "vox.memory.extract")
+    assert es_hijo_de(span_extraccion, raiz)
     for span in hijos:
-        assert es_hijo_de(span, raiz), span.name
         assert span.end_time is not None
+        if span is span_extraccion:
+            continue
+        if attrs(span).get("vox.llm.operacion") == "extraccion":
+            assert es_hijo_de(span, span_extraccion), span.name
+            continue
+        if span.name == "embeddings text-embedding-3-small":
+            assert span.parent is not None
+            padre_embedding = next(
+                candidato for candidato in spans if candidato.context.span_id == span.parent.span_id
+            )
+            assert padre_embedding.name == "search_memory"
+            assert es_hijo_de(padre_embedding, raiz)
+            continue
+        assert es_hijo_de(span, raiz), span.name
+
+    recuperacion = [span for span in hijos if span.name == "search_memory"]
+    assert len(recuperacion) == 1
+    assert recuperacion[0].kind is SpanKind.INTERNAL
+    attrs_rec = attrs(recuperacion[0])
+    assert attrs_rec["gen_ai.operation.name"] == "search_memory"
+    assert attrs_rec["vox.memory.modo"] == "fallback"
+    assert attrs_rec["vox.memory.fallback"] is True
+    assert attrs_rec["vox.memory.fallback_motivo"] == "vacio"
+    assert attrs_rec["gen_ai.memory.record.count"] == 0
+    assert isinstance(attrs_rec["vox.memory.duracion_ms"], float)
+    assert "error.type" not in attrs_rec
 
     stt = [span for span in hijos if span.name == "vox.stt.transcribe"]
     assert len(stt) == 1

@@ -1,0 +1,61 @@
+# Perfil opcional de observabilidad local: colector OpenTelemetry + Jaeger.
+# No se levanta por defecto ni en producción; requiere el extra [otel] en Vox
+# (`pip install -e ".[otel]"` en backend) y export OTLP HTTP/protobuf.
+#
+# Uso standalone (Vox en el host, p. ej. uvicorn con el venv y el extra [otel]):
+#   docker compose -f deploy/observabilidad/docker-compose.otel.yml up -d
+#   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 en el backend
+#
+# Uso combinado con el stack local (Vox comparte la red Compose; el backend
+# contenedor necesita el extra [otel] en su imagen para exportar):
+#   docker compose -f docker-compose.yml -f deploy/observabilidad/docker-compose.otel.yml up -d --build
+#   OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 en .env (servicio backend)
+#
+# Jaeger UI: http://localhost:16686
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.116.1
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    configs:
+      - source: otel_collector_config
+        target: /etc/otelcol-contrib/config.yaml
+    ports:
+      - "4318:4318" # OTLP HTTP/protobuf (Vox exporta aquí)
+      - "4317:4317" # OTLP gRPC (opcional)
+    depends_on:
+      - jaeger
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    restart: unless-stopped
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686" # UI de Jaeger
+
+configs:
+  otel_collector_config:
+    content: |
+      receivers:
+        otlp:
+          protocols:
+            http:
+              endpoint: 0.0.0.0:4318
+            grpc:
+              endpoint: 0.0.0.0:4317
+      processors:
+        batch:
+      exporters:
+        otlp/jaeger:
+          endpoint: jaeger:4317
+          tls:
+            insecure: true
+        debug:
+          verbosity: basic
+      service:
+        pipelines:
+          traces:
+            receivers: [otlp]
+            processors: [batch]
+            exporters: [otlp/jaeger, debug]
