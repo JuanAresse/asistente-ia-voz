@@ -241,3 +241,20 @@ Smoke OK: 12 verificaciones en 62.8 s; proyecto vox-smoke-t11 limpio.
 - [ ] Smoke test público (`/`, `/api/health` y `/api/ready`) en verde tras el primer despliegue — **bloqueado: requiere el despliegue activo**.
 - [ ] Verificación manual de un **Turno** real de **Pulsar para hablar**, una búsqueda web y la voz en español usando la clave del servidor en la URL pública — **bloqueado: requiere URL pública activa y saldo en OpenCode Console**.
 - [ ] Añadir la URL pública real al README, a `docs/portafolio.md` y al ticket 15 — **bloqueado: requiere el despliegue activo**.
+
+## 10. Observabilidad opcional (OpenTelemetry)
+
+Las trazas OpenTelemetry GenAI de Vox son **opt-in y están apagadas por defecto**: sin el extra `[otel]` y sin endpoint OTLP configurado la instrumentación es no-op y no importa el SDK. En producción no se levanta ningún colector; `docker-compose.prod.yml` ya pasa estas variables al backend con sus valores apagados por defecto y se pueden activar más adelante editando `.env.production` sin tocar el compose:
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `OTEL_SERVICE_NAME` | `vox-backend` | `service.name` del resource OTel |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | vacío | Endpoint base OTLP HTTP/protobuf (Vox agrega `/v1/traces`); vacío = no-op |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | vacío | Endpoint completo de trazas; prioridad sobre el base |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` | Único protocolo admitido |
+| `OTEL_SDK_DISABLED` | `false` | `true` desactiva por completo OTel (no-op) |
+| `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` | `NO_CONTENT` | Único valor soportado; la captura de contenido no está implementada |
+
+- La exportación es OTLP HTTP/protobuf con `BatchSpanProcessor` y `force_flush()` al apagar el backend; la privacidad por defecto excluye textos, **Recuerdos**, audio, vectores, **Clave** y mensajes de excepciones.
+- Para inspeccionar trazas en local, el perfil Compose opcional [`deploy/observabilidad/docker-compose.otel.yml`](../deploy/observabilidad/docker-compose.otel.yml) levanta colector OpenTelemetry + Jaeger (`http://localhost:16686`). Requiere instalar el extra `[otel]` en el backend (`pip install -e ".[otel]"`); la imagen Docker base no lo incluye.
+- Árbol de spans, atributos `gen_ai.*`/`vox.*` de semconv-genai v0.1.0, huecos del estándar, traza de ejemplo sanitizada y comandos de regeneración: [`docs/observabilidad.md`](observabilidad.md) y [ADR 0009](adr/0009-otel-genai-opt-in.md).
