@@ -10,3 +10,7 @@
 - [ ] Ejecutar en modo `opencode-console` con presupuesto máximo: una muestra acotada de tool calling con audio real (por ejemplo 12–20 casos del banco que impliquen STT + chat + herramientas + TTS) y el banco de latencia y costo con el **Turno** completo real (tiempo a primer audio, STT/LLM/TTS p50/p95, costo por **Turno** con precios verificados y fecha de la tabla, tasa de error).
 - [ ] Guardar resultados crudos JSON y actualizar `docs/evaluacion-voz.md` (y la tabla del README si corresponde) con condiciones: modelos (chat, STT, TTS, embeddings), fecha, commit, N, créditos consumidos y límites.
 - [ ] Si los créditos o la clave no existen, el ticket permanece abierto con estado "pendiente de créditos OpenCode Console" y el comando reproducible documentado; no se simulan resultados reales de audio.
+
+## Comments
+
+**2026-12-23 - Abierto (ready-for-human).** No implementado en Fase B: requiere que el propietario cargue creditos en OpenCode Console y cree la clave de servicio `oc_sk_...` (permisos Models only). El modo `opencode-console` no esta implementado; la corrida real de audio (STT/TTS reales) queda pendiente y no bloquea deploy-ready. Las corridas reales disponibles hoy son `opencode-go` (chat y embeddings reales; audio falso determinista): tool calling, Memoria y latencia/costo.
