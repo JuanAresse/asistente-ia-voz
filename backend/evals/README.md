@@ -60,6 +60,10 @@ python -m evals tablas [ruta/resultado.json ...]
 # Generar o verificar docs/evaluacion-voz.md desde los resultados crudos (todas las cifras salen de los JSON)
 python -m evals reporte [--resultados DIR] [--bancos DIR] [--salida RUTA]
 python -m evals reporte --verificar
+
+# Generar o verificar la tabla de resultados de README.md y README.en.md entre marcadores
+python -m evals tabla-resultados [--resultados DIR] [--traza RUTA] [--readme RUTA] [--readme-en RUTA]
+python -m evals tabla-resultados --verificar
 ```
 
 - `run` valida el banco antes de ejecutar; si el banco no valida, no corre y devuelve código ≠ 0.
@@ -71,6 +75,7 @@ python -m evals reporte --verificar
 - `--repeticiones N` repite cada caso N veces (cada repetición estrena Perfil y Conversación y se registra con `repeticion` 0..N-1); por defecto 1.
 - `--semilla` se registra en `configuracion.semilla`; el modo fake es determinista.
 - `reporte` sin `--verificar` escribe `docs/evaluacion-voz.md` (o `--salida`) generado desde los JSON crudos; con `--verificar` no escribe y devuelve código ≠ 0 si el documento difiere de lo generado. `--resultados` y `--bancos` permiten apuntar a otros directorios (pruebas). El test `test_evals_reporte.py` regenera el reporte y falla si `docs/evaluacion-voz.md` queda desincronizado.
+- `tabla-resultados` sin `--verificar` reemplaza el bloque entre `<!-- resultados:inicio -->` y `<!-- resultados:fin -->` en `README.md` (ES) y `README.en.md` (EN) con la tabla generada desde la corrida más reciente por banco y modo de `evals/resultados/` (más la traza OTel de ejemplo); incluye automáticamente las corridas reales `…-opencode-go.json` cuando existen y marca como pendientes las que faltan, sin cifras inventadas. Con `--verificar` no escribe y devuelve código ≠ 0 si cualquiera de los dos README difiere del bloque generado o si faltan los marcadores. `--resultados`, `--traza`, `--readme` y `--readme-en` permiten apuntar a otras rutas en pruebas; los tests `test_tabla_resultados.py` y `test_documentacion.py` fallan si la tabla publicada no coincide con los JSON crudos.
 
 ## Esquema de banco v1
 

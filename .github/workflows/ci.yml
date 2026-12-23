@@ -55,6 +55,7 @@ jobs:
           python -m evals run --banco memoria --modo fake --no-guardar
           python -m evals run --banco latencia --modo fake --no-guardar --repeticiones 1
           python -m evals reporte --verificar
+          python -m evals tabla-resultados --verificar
 
   frontend:
     name: Frontend (lint, tipos, tests, build)

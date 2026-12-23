@@ -119,3 +119,7 @@ _Avoid_: test unitario, simulación
 **Corrida real**:
 Ejecución de una **Evaluación de voz** contra un **Proveedor** externo con **Clave** y presupuesto máximo, etiquetada con modo, modelos, fecha, commit y N; sus cifras miden el modelo y la red en esas condiciones.
 _Avoid_: prueba en producción, benchmark
+
+**Traza GenAI**:
+El registro jerárquico de spans de una ejecución de **Vox** (un **Turno** y su extracción de **Memoria**) con atributos del estándar GenAI y propios de Vox, sin contenido sensible por defecto y exportado solo si la observabilidad está activada.
+_Avoid_: log, métrica, telemetría
