@@ -111,6 +111,11 @@ def _imprimir_resumen_latencia(resultado: Mapping[str, Any]) -> None:
             "Modo: fake (determinista; overhead propio sin red ni modelo; "
             "verifica el arnés y el contrato)"
         )
+    elif modo == "opencode-go":
+        print(
+            "Modo: opencode-go (real: chat y embeddings reales contra OpenCode Go; "
+            "audio falso determinista; incluye red y modelo)"
+        )
     else:
         print(f"Modo: {modo}")
     estados = resumen.get("estados") or {}
@@ -139,6 +144,17 @@ def _imprimir_resumen_latencia(resultado: Mapping[str, Any]) -> None:
     )
     costo = resumen.get("costo_usd")
     print("Costo: no disponible" if costo is None else f"Costo USD: {costo}")
+    uso_proveedor = resultado.get("uso_proveedor")
+    if isinstance(uso_proveedor, Mapping):
+        totales = uso_proveedor.get("totales")
+        if isinstance(totales, Mapping):
+            print(
+                f"Uso proveedor: llamadas={totales.get('llamadas')} "
+                f"upstream={totales.get('llamadas_upstream')} "
+                f"list_cost_usd={totales.get('list_cost_usd')} "
+                f"costo_usd={totales.get('costo_usd')} "
+                f"billing_source={totales.get('billing_source')}"
+            )
     tasa_error = float(resumen.get("tasa_error") or 0.0) * 100
     ic = resumen.get("tasa_error_ic95_wilson") or [0.0, 1.0]
     print(

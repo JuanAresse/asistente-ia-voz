@@ -161,6 +161,15 @@ def _maquina_so(condiciones: object) -> str:
         partes.append(f"Node {condiciones['node']}")
     if condiciones.get("python"):
         partes.append(f"Python {condiciones['python']}")
+    red = condiciones.get("red")
+    if isinstance(red, Mapping):
+        piezas_red = [
+            str(valor) for valor in red.values() if isinstance(valor, str) and valor.strip()
+        ]
+        if piezas_red:
+            partes.append("red: " + ", ".join(piezas_red))
+    elif isinstance(red, str) and red.strip():
+        partes.append(f"red: {red.strip()}")
     return "; ".join(partes) if partes else "no registrada en el resultado crudo"
 
 
@@ -298,6 +307,22 @@ def _que_prueba_suite(banco_id: str, modo: str, resultado: Mapping[str, Any]) ->
             "falso; no mide la calidad de selección de Herramientas de un modelo."
         )
     if modo == "opencode-go":
+        if banco_id == "latencia":
+            texto = (
+                "Mide la latencia real del pipeline con chat y embeddings reales contra "
+                "OpenCode Go (incluye red y modelo) y STT/TTS simulados de forma determinista; "
+                "los escenarios normales y el de Memoria usan el modelo real, `interrumpido` "
+                "envía `cancel` real al recibir el primer audio/delta y `fallido` inyecta un "
+                "500 del puente en `/v1/chat/completions`; no prueba audio real."
+            )
+            configuracion = resultado.get("configuracion")
+            if isinstance(configuracion, Mapping):
+                excluidos = configuracion.get("escenarios_excluidos")
+                if isinstance(excluidos, list) and excluidos:
+                    texto += " Escenarios excluidos: " + ", ".join(
+                        f"`{item}`" for item in excluidos
+                    )
+            return texto
         return (
             "Chat y embeddings reales contra OpenCode Go con STT/TTS simulados de forma "
             "determinista: mide la calidad del modelo real en la tarea del banco y su "
@@ -504,7 +529,9 @@ def _lectura_latencia(resultado: Mapping[str, Any]) -> list[str]:
     elif modo == "opencode-go":
         condicion = (
             "Modo `opencode-go`: chat y embeddings reales contra OpenCode Go (incluye red y "
-            "modelo); STT/TTS simulados de forma determinista (audio falso local)."
+            "modelo); STT/TTS simulados de forma determinista (audio falso local); "
+            "`interrumpido` envía `cancel` real al recibir el primer `assistant.audio`/delta "
+            "y `fallido` inyecta un 500 del puente en `/v1/chat/completions`."
         )
     else:
         condicion = f"Modo `{modo}`: condiciones registradas en el resultado crudo."
@@ -537,6 +564,9 @@ def _lectura_latencia(resultado: Mapping[str, Any]) -> list[str]:
                 f" Tabla de precios: fecha {_v(tabla.get('fecha'))}, fuente "
                 f"{_v(tabla.get('fuente'))}, modelo {_v(tabla.get('modelo_chat'))}."
             )
+            base_calculo = tabla.get("base_calculo")
+            if isinstance(base_calculo, str) and base_calculo.strip():
+                detalle_tabla += f" Base de cálculo: {base_calculo.strip()}."
         lineas.append(
             f"- **Costo**: total {costo:.4f} USD; medio por Turno "
             f"{float(stats.get('costo_medio_usd') or 0.0):.6f} USD.{detalle_tabla}"
@@ -546,6 +576,32 @@ def _lectura_latencia(resultado: Mapping[str, Any]) -> list[str]:
             "- **Costo**: no disponible (sin tabla de precios verificada para los modelos "
             "de esta corrida o sin uso reportado; no se estiman tarifas aproximadas)."
         )
+    uso_proveedor = resultado.get("uso_proveedor")
+    if isinstance(uso_proveedor, Mapping):
+        totales = uso_proveedor.get("totales")
+        if isinstance(totales, Mapping):
+            lineas.append(
+                f"- **Uso del Proveedor (`usage.opencode`)**: "
+                f"{_v(totales.get('llamadas'))} llamadas "
+                f"({_v(totales.get('llamadas_upstream'))} upstream, "
+                f"{_v(totales.get('llamadas_locales'))} locales); "
+                f"`list_cost_usd`={_v(totales.get('list_cost_usd'))}, "
+                f"`costo_usd`={_v(totales.get('costo_usd'))}, "
+                f"`billing_source`={_v(totales.get('billing_source'))}. El costo de "
+                "`resumen` suma los Turnos medidos; `uso_proveedor.totales` incluye además el "
+                "calentamiento y la precarga de Memoria no medidos."
+            )
+    configuracion = resultado.get("configuracion")
+    if isinstance(configuracion, Mapping):
+        excluidos = configuracion.get("escenarios_excluidos")
+        if isinstance(excluidos, list) and excluidos:
+            motivos = configuracion.get("motivos_exclusion")
+            motivos_map: Mapping[str, Any] = motivos if isinstance(motivos, Mapping) else {}
+            detalle = "; ".join(
+                f"`{item}`" + (f": {motivos_map[item]}" if item in motivos_map else "")
+                for item in excluidos
+            )
+            lineas.append(f"- **Escenarios excluidos**: {detalle}.")
     por_escenario = resultado.get("por_escenario")
     if isinstance(por_escenario, Mapping):
         con_fallidos = [
@@ -557,8 +613,10 @@ def _lectura_latencia(resultado: Mapping[str, Any]) -> list[str]:
             lineas.append(
                 "- **Escenarios con Turnos fallidos**: "
                 + ", ".join(f"`{nombre}`" for nombre in con_fallidos)
-                + ". El escenario `fallido` inyecta un fallo del Proveedor por diseño: sus "
-                "Turnos cuentan en la tasa de error y no son fallos del arnés."
+                + ". El escenario `fallido` inyecta un fallo del Proveedor por diseño "
+                "(Proveedor falso en `fake`; el puente responde 500 en "
+                "`/v1/chat/completions` en `opencode-go`): sus Turnos cuentan en la tasa de "
+                "error y no son fallos del arnés."
             )
     return lineas
 
@@ -785,11 +843,16 @@ def _lineas_fallos_suite(resultado: Mapping[str, Any], banco_id: str, modo: str)
                 if isinstance(escenario, Mapping) and (escenario.get("fallidos") or 0) > 0
             ]
             if con_fallidos:
+                inyeccion = (
+                    "el puente responde 500 en `/v1/chat/completions`"
+                    if modo == "opencode-go"
+                    else "el Proveedor falso responde 500 en `/v1/chat/completions`"
+                )
                 lineas.append(
                     "  - Escenarios con Turnos fallidos: "
                     + ", ".join(f"`{nombre}`" for nombre in con_fallidos)
-                    + " (fallo del Proveedor inyectado por diseño en `fallido`; cuenta en la "
-                    "tasa de error y no es un fallo del arnés)."
+                    + f" (fallo del Proveedor inyectado por diseño en `fallido`: {inyeccion}; "
+                    "cuenta en la tasa de error y no es un fallo del arnés)."
                 )
         casos = resultado.get("casos")
         casos_lista = (
@@ -915,13 +978,17 @@ def _seccion_limites(seleccionados: Mapping[tuple[str, str], dict[str, Any]]) ->
             "y no una cola estable."
             if min_max_interrupcion is not None
             else ""
-        ),
+        )
+        + _nota_muestra_latencia_real(seleccionados),
         "- **Estadística**: proporciones con IC 95 % de Wilson; latencias con percentiles "
         "nearest-rank. No se hacen tests de significancia ni comparaciones que los datos "
         "no soporten.",
         "- **Costo**: solo se calcula con uso reportado y una tabla de precios versionada "
         "con fecha y fuente; si falta alguno, `costo_usd` es `null` y las tablas muestran "
-        "`no disponible`. En modo fake los modelos falsos no tienen tarifa.",
+        "`no disponible`. En modo fake los modelos falsos no tienen tarifa. En "
+        "`opencode-go` el costo real sale de `usage.opencode.list_cost` por llamada; "
+        "`resumen.costo_usd` suma los Turnos medidos y `uso_proveedor.totales` incluye "
+        "además el calentamiento y la precarga de Memoria no medidos.",
         "- **Fecha y commit**: cada corrida registra su fecha UTC y el commit del worktree; "
         "los resultados no se reescriben. Una corrida real no ejecutada se publica como "
         "pendiente con su comando y sin cifras simuladas.",
@@ -969,6 +1036,25 @@ def _seccion_reproduccion(latencia_fake_n: int) -> list[str]:
         "```",
         "",
     ]
+
+
+def _nota_muestra_latencia_real(
+    seleccionados: Mapping[tuple[str, str], dict[str, Any]],
+) -> str:
+    resultado = seleccionados.get(("latencia", "opencode-go"))
+    if not isinstance(resultado, Mapping):
+        return ""
+    configuracion = resultado.get("configuracion")
+    if not isinstance(configuracion, Mapping):
+        return ""
+    repeticiones = configuracion.get("repeticiones")
+    if not isinstance(repeticiones, int) or isinstance(repeticiones, bool):
+        return ""
+    return (
+        f" En Latencia `opencode-go` hay {repeticiones} repeticiones por escenario: los p95 "
+        "por escenario se calculan con esa muestra chica (con N<5 son el máximo observado) y "
+        "los tiempos incluyen la red y el modelo del proveedor con audio simulado."
+    )
 
 
 def _latencia_fake_repeticiones(seleccionados: Mapping[tuple[str, str], dict[str, Any]]) -> int:

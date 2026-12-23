@@ -742,6 +742,24 @@ def ejecutar_banco(
             modelo_embeddings=modelo_embeddings,
             checkpoint=checkpoint,
         )
+    if str(banco.get("banco", "")) == "latencia":
+        from evals.latencia import ejecutar_banco_latencia
+
+        return ejecutar_banco_latencia(
+            banco,
+            modo=modo,
+            semilla=semilla,
+            repeticiones=repeticiones,
+            max_casos=max_casos,
+            database_url=database_url,
+            ahora=ahora,
+            commit=commit,
+            timeout_proveedor=timeout_proveedor,
+            presupuesto_max_usd=presupuesto_max_usd,
+            modelo_chat=modelo_chat,
+            modelo_embeddings=modelo_embeddings,
+            checkpoint=checkpoint,
+        )
     if modo == "opencode-go":
         from evals.go_real import PROVIDER_TIMEOUT_REAL_SEGUNDOS, ejecutar_banco_go
 
@@ -758,20 +776,6 @@ def ejecutar_banco(
             modelo_chat=modelo_chat,
             modelo_embeddings=modelo_embeddings,
             checkpoint=checkpoint,
-        )
-    if str(banco.get("banco", "")) == "latencia":
-        from evals.latencia import ejecutar_banco_latencia
-
-        return ejecutar_banco_latencia(
-            banco,
-            modo=modo,
-            semilla=semilla,
-            repeticiones=repeticiones,
-            max_casos=max_casos,
-            database_url=database_url,
-            ahora=ahora,
-            commit=commit,
-            timeout_proveedor=timeout_proveedor,
         )
     if modo not in MODOS_DISPONIBLES:
         raise ValueError(

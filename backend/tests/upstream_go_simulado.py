@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from collections.abc import Mapping
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
@@ -15,6 +16,10 @@ class UpstreamGoSimulado:
     def __init__(self, host: str = "127.0.0.1", port: int = 0) -> None:
         self.requests: list[dict[str, Any]] = []
         self.chat_stream_texto = "Hola, soy Vox."
+        # Guiones opcionales por llamada de chat en streaming (se consumen en orden):
+        # {"texto": "...", "fragmentos": ["...", "..."], "retraso": 0.1,
+        #  "tool_calls": [{"id": "...", "name": "...", "arguments": {...}}]}
+        self.chat_stream_guiones: list[dict[str, Any]] = []
         self.chat_json_texto = '{"operaciones": []}'
         self.default_list_cost = 0.000012
         self.list_cost_por_llamada: list[float] = []
@@ -59,6 +64,12 @@ class UpstreamGoSimulado:
             if self.list_cost_por_llamada:
                 return float(self.list_cost_por_llamada.pop(0))
             return float(self.default_list_cost)
+
+    def _siguiente_guion_stream(self) -> dict[str, Any]:
+        with self._lock:
+            if self.chat_stream_guiones:
+                return dict(self.chat_stream_guiones.pop(0))
+            return {"texto": self.chat_stream_texto}
 
     def _usage_opencode(self, costo: float, entrada: int, salida: int) -> dict[str, Any]:
         return {
@@ -137,25 +148,82 @@ class UpstreamGoSimulado:
     def _chat_stream(self, handler: BaseHTTPRequestHandler, cuerpo: Mapping[str, Any]) -> None:
         modelo = str(cuerpo.get("model") or "deepseek-v4.1-flash")
         costo = self._siguiente_costo()
+        guion = self._siguiente_guion_stream()
         handler.send_response(200)
         handler.send_header("Content-Type", "text/event-stream")
         handler.end_headers()
-        self._sse(
-            handler,
-            {
-                "id": "chatcmpl-sim",
-                "object": "chat.completion.chunk",
-                "created": 0,
-                "model": modelo,
-                "choices": [
+        tool_calls = guion.get("tool_calls")
+        if isinstance(tool_calls, list) and tool_calls:
+            deltas: list[dict[str, Any]] = []
+            for indice, llamada in enumerate(tool_calls):
+                if not isinstance(llamada, Mapping):
+                    continue
+                argumentos = llamada.get("arguments", {})
+                deltas.append(
                     {
-                        "index": 0,
-                        "delta": {"role": "assistant", "content": self.chat_stream_texto},
-                        "finish_reason": None,
+                        "index": indice,
+                        "id": str(llamada.get("id") or f"call_{indice}"),
+                        "type": "function",
+                        "function": {
+                            "name": str(llamada.get("name") or ""),
+                            "arguments": (
+                                argumentos
+                                if isinstance(argumentos, str)
+                                else json.dumps(argumentos, ensure_ascii=False)
+                            ),
+                        },
                     }
-                ],
-            },
-        )
+                )
+            self._sse(
+                handler,
+                {
+                    "id": "chatcmpl-sim",
+                    "object": "chat.completion.chunk",
+                    "created": 0,
+                    "model": modelo,
+                    "choices": [
+                        {
+                            "index": 0,
+                            "delta": {"role": "assistant", "tool_calls": deltas},
+                            "finish_reason": None,
+                        }
+                    ],
+                },
+            )
+            finish_reason = "tool_calls"
+        else:
+            fragmentos = guion.get("fragmentos")
+            retraso = float(guion.get("retraso", 0.0) or 0.0)
+            textos = (
+                [str(fragmento) for fragmento in fragmentos]
+                if isinstance(fragmentos, list) and fragmentos
+                else [str(guion.get("texto", self.chat_stream_texto))]
+            )
+            for indice, texto in enumerate(textos):
+                if indice > 0 and retraso > 0:
+                    time.sleep(retraso)
+                self._sse(
+                    handler,
+                    {
+                        "id": "chatcmpl-sim",
+                        "object": "chat.completion.chunk",
+                        "created": 0,
+                        "model": modelo,
+                        "choices": [
+                            {
+                                "index": 0,
+                                "delta": {
+                                    "role": "assistant",
+                                    "content": texto,
+                                }
+                                if indice == 0
+                                else {"content": texto},
+                                "finish_reason": None,
+                            }
+                        ],
+                    },
+                )
+            finish_reason = "stop"
         self._sse(
             handler,
             {
@@ -163,7 +231,7 @@ class UpstreamGoSimulado:
                 "object": "chat.completion.chunk",
                 "created": 0,
                 "model": modelo,
-                "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                "choices": [{"index": 0, "delta": {}, "finish_reason": finish_reason}],
             },
         )
         self._sse(

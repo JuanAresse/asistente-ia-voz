@@ -331,6 +331,43 @@ def test_puente_fault_injection_embeddings_extraccion_y_responses() -> None:
         assert len(up.requests) == 2
 
 
+def test_puente_fault_injection_chat_mode_500_sin_upstream() -> None:
+    with _upstream() as up, _puente(up) as puente:
+        puente.iniciar_caso(
+            caso_id="lat-005-fallido",
+            repeticion=0,
+            transcripcion="¿Qué hora es?",
+            chat_mode="500",
+        )
+        with httpx.Client(timeout=20) as cliente:
+            rchat = cliente.post(
+                f"{puente.base_url}/chat/completions",
+                json={
+                    "model": "deepseek-v4.1-flash",
+                    "messages": [{"role": "user", "content": "¿Qué hora es?"}],
+                    "stream": True,
+                    "stream_options": {"include_usage": True},
+                },
+            )
+            rno_stream = cliente.post(
+                f"{puente.base_url}/chat/completions",
+                json={
+                    "model": "deepseek-v4.1-flash",
+                    "messages": [{"role": "user", "content": "extrae"}],
+                },
+            )
+        assert rchat.status_code == 500
+        assert rno_stream.status_code == 500
+        assert up.requests == []
+        llamadas = puente.llamadas_todas()
+        assert [c["operacion"] for c in llamadas] == ["chat", "resumen"]
+        assert [c["upstream"] for c in llamadas] == [False, False]
+        assert [c["fallo_inyectado"] for c in llamadas] == ["chat_mode", "chat_mode"]
+        assert [c["status"] for c in llamadas] == [500, 500]
+        assert [c["costo_usd"] for c in llamadas] == [0.0, 0.0]
+        _sin_secretos(json.dumps(llamadas, ensure_ascii=False))
+
+
 def test_puente_presupuesto_aborta_antes_de_exceder_y_bloquea_tras_alcanzar_tope() -> None:
     with (
         _upstream() as up,

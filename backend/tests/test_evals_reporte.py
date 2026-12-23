@@ -175,6 +175,96 @@ def _latencia_fake(total_ms: float = 1000.0) -> dict[str, Any]:
     )
 
 
+def _latencia_real() -> dict[str, Any]:
+    banco = cargar_banco(BANCOS_DIR / "latencia.json")
+
+    def caso(
+        categoria: str, estado: str, total: float, primer_audio: float | None
+    ) -> dict[str, Any]:
+        return {
+            "id": f"lat-{categoria}",
+            "categoria": categoria,
+            "repeticion": 0,
+            "passed": True,
+            "estado": estado,
+            "error": {"tipo": "proveedor", "codigo": "proveedor_no_disponible"}
+            if estado == "fallido"
+            else None,
+            "errores": [],
+            "grader_literal": {"passed": True, "errores": []},
+            "criterio_grader": "equivalencia-latencia-real-v1",
+            "stt_ms": 120.0,
+            "contexto_ms": 150.0,
+            "primer_delta_ms": 800.0 if estado != "fallido" else None,
+            "tts_ms": 40.0 if estado != "fallido" else None,
+            "primer_audio_ms": primer_audio,
+            "total_ms": total,
+            "tokens": {"entrada": 500, "salida": 30, "total": 530, "disponible": True},
+            "costo_usd": 0.003 if estado != "fallido" else 0.0003,
+        }
+
+    casos = [
+        caso("sin_herramienta", "completado", 1500.0, 1300.0),
+        caso("interrumpido", "interrumpido", 1600.0, 1400.0),
+        caso("fallido", "fallido", 900.0, None),
+    ]
+    condiciones = {
+        "sistema_operativo": "Linux-Test",
+        "base_datos": {"motor": "PostgreSQL con pgvector", "host": "localhost", "puerto": 5433},
+        "red": {
+            "proveedor": "OpenCode Go",
+            "upstream_base_url": "https://opencode.ai/inference/go/openai/v1",
+            "audio": "STT/TTS falsos deterministas locales",
+        },
+        "nota_tiempos": "chat y embeddings reales contra OpenCode Go; audio simulado",
+    }
+    uso_proveedor = {
+        "totales": {
+            "llamadas": 12,
+            "llamadas_upstream": 5,
+            "llamadas_locales": 7,
+            "tokens": {"entrada": 1500, "salida": 90, "total": 1590, "disponible": True},
+            "list_cost_usd": 0.0061,
+            "costo_usd": 0.0061,
+            "billing_source": "go-plus",
+            "presupuesto_max_usd": 0.5,
+        }
+    }
+    return construir_resultado_latencia(
+        banco=banco,
+        modo="opencode-go",
+        semilla=0,
+        repeticiones=1,
+        max_casos=None,
+        casos=casos,
+        fecha="2027-01-02T02:00:00+00:00",
+        commit="eeee5555",
+        condiciones=condiciones,
+        proveedor="opencode-go",
+        modelos={
+            "chat": "deepseek-v4.1-flash",
+            "stt": "fake-determinista",
+            "tts": "fake-determinista",
+            "embeddings": "text-embedding-3-small",
+        },
+        presupuesto_max_usd=0.5,
+        tabla_precios={
+            "fecha": "2026-12-21",
+            "fuente": "docs/opencode-go.md",
+            "moneda": "USD",
+            "unidad": "usd_por_millon_tokens",
+            "modelo_chat": "deepseek-v4.1-flash",
+            "base_calculo": "usage.opencode.list_cost (OpenCode Go)",
+        },
+        uso_proveedor=uso_proveedor,
+        configuracion_extra={
+            "audio": "fake-determinista",
+            "tope_salida_tokens": 4096,
+            "upstream_base_url": "https://opencode.ai/inference/go/openai/v1",
+        },
+    )
+
+
 def _directorio_sintetico(tmp_path: Path) -> Path:
     directorio = tmp_path / "resultados"
     directorio.mkdir()
@@ -242,6 +332,60 @@ def test_reporte_muestra_pendientes_reales_cuando_no_hay_corridas_reales(
     assert "pendiente de la corrida real (ticket 06)" in reporte
     assert "python -m evals run --banco latencia --modo opencode-go" in reporte
     assert "--presupuesto-max-usd 0.5" in reporte
+
+
+def test_reporte_incluye_latencia_real_con_costo_condiciones_y_sin_pendiente(
+    tmp_path: Path,
+) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    datos = _latencia_real()
+    ruta = directorio / "20270102-020000-latencia-opencode-go.json"
+    ruta.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
+
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+    seccion = reporte.split("## Latencia y costo", 1)[1].split("## Qué prueba", 1)[0]
+    assert "Latencia y costo — opencode-go (real: chat+embeddings; audio falso)" in seccion
+    assert "pendiente de la corrida real (ticket 06)" not in seccion
+    assert "deepseek-v4.1-flash" in seccion
+    assert "red: OpenCode Go" in reporte
+    assert "https://opencode.ai/inference/go/openai/v1" in reporte
+    assert "Costo**: total 0.0063 USD; medio por Turno 0.002100 USD." in seccion
+    assert "usage.opencode.list_cost" in seccion
+    assert "Uso del Proveedor (`usage.opencode`)" in seccion
+    assert "`list_cost_usd`=0.0061" in seccion
+    assert "`billing_source`=go-plus" in seccion
+    assert "En Latencia `opencode-go` hay 1 repeticiones por escenario" in reporte
+    # Cambiar el costo en el JSON cambia el texto del reporte (sin cifras fijas).
+    datos["resumen"]["costo_usd"] = 0.02
+    datos["resumen"]["costo_medio_usd"] = 0.006667
+    ruta.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
+    reporte2 = generar_reporte(directorio, BANCOS_DIR)
+    seccion2 = reporte2.split("## Latencia y costo", 1)[1].split("## Qué prueba", 1)[0]
+    assert "Costo**: total 0.0200 USD; medio por Turno 0.006667 USD." in seccion2
+    assert "Costo**: total 0.0063 USD" not in seccion2
+
+
+def test_reporte_muestra_escenarios_excluidos_de_latencia_real_si_los_hay(
+    tmp_path: Path,
+) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    datos = _latencia_real()
+    datos["configuracion"]["escenarios_excluidos"] = ["interrumpido"]
+    datos["configuracion"]["motivos_exclusion"] = {
+        "interrumpido": "no reproducible de forma determinista"
+    }
+    (directorio / "20270102-020000-latencia-opencode-go.json").write_text(
+        json.dumps(datos, ensure_ascii=False), encoding="utf-8"
+    )
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+    seccion = reporte.split("## Latencia y costo", 1)[1].split("## Qué prueba", 1)[0]
+    assert (
+        "**Escenarios excluidos**: `interrumpido`: no reproducible de forma determinista."
+        in seccion
+    )
+    bloque_real = seccion.split("### Latencia y costo — opencode-go", 1)[1]
+    assert "Escenarios excluidos: `interrumpido`" in bloque_real.split("**Lectura derivada")[0]
+    assert "generar con `python -m evals reporte`" not in seccion
 
 
 def test_reporte_incluye_corrida_real_cuando_existe(tmp_path: Path) -> None:
