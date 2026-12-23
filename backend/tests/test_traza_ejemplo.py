@@ -7,10 +7,16 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
+pytest.importorskip("opentelemetry.sdk", reason="extra [otel] no instalado")
+
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
+    InMemorySpanExporter,
+)
 from opentelemetry.trace import Status, StatusCode
 
 from evals.otlp_json import CLAVES_PERMITIDAS, RESOURCE_PERMITIDAS, otlp_json_de_spans

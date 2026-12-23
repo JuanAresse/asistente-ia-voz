@@ -6,7 +6,7 @@ Complemento de configuración del [README](../README.md). El comportamiento de c
 
 Todas las variables del backend están validadas al arrancar (`app/config.py`) y documentadas en [`.env.example`](../.env.example), que es la plantilla recomendada para local; producción usa [`.env.production.example`](../.env.production.example) (ver [`docs/deploy.md`](deploy.md)). `docker-compose.yml` pasa las variables al backend con valores por defecto; si defines `DATABASE_URL`, tiene prioridad sobre la cadena derivada de `POSTGRES_*`.
 
-Las trazas OpenTelemetry son opcionales y están apagadas por defecto: instala el extra `pip install -e ".[otel]"` en el backend y define `OTEL_EXPORTER_OTLP_ENDPOINT` (o `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). Sin endpoint o sin el extra, la instrumentación de Vox es no-op y no importa el SDK. Guía, árbol de spans, perfil local con Jaeger y traza de ejemplo en [`docs/observabilidad.md`](observabilidad.md).
+Las trazas OpenTelemetry son opcionales y están apagadas por defecto: instala el extra `pip install -e ".[otel]"` en el backend y define `OTEL_EXPORTER_OTLP_ENDPOINT` (o `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`). Sin endpoint o sin el extra, la instrumentación de Vox es no-op y no importa el SDK. Para correr los tests OTel y la traza de ejemplo se instala `pip install -e ".[dev,otel]"` (el CI lo hace); sin el extra los tests OTel se omiten con `importorskip` y `python -m evals.traza_ejemplo --help` sigue funcionando. Guía, árbol de spans, lista blanca de atributos, perfil local con Jaeger y traza de ejemplo en [`docs/observabilidad.md`](observabilidad.md).
 
 | Variable | Por defecto | Uso |
 |---|---|---|

@@ -29,6 +29,7 @@ python -m evals validar
 - El paquete `evals` se incluye en `backend/pyproject.toml` (`evals*`), así que `python -m evals` funciona desde `backend/` sin reinstalar.
 - No hace falta ninguna **Clave** real: el arnés usa una clave ficticia de sesión que nunca se escribe en logs ni resultados.
 - La app se crea con `create_app(Settings(...))` y `TestClient`, contra PostgreSQL real, con límites de tasa desactivados para la corrida.
+- Los tests OTel y `python -m evals.traza_ejemplo` requieren el extra `[otel]` además de `dev`: `pip install -e ".[dev,otel]"` (el CI lo instala). Sin el extra, los tests OTel se omiten con `pytest.importorskip` y `python -m evals.traza_ejemplo --help` funciona igual; ejecutar la traza sin SDK devuelve un error claro pidiendo el extra.
 
 ## Comandos
 
