@@ -13,9 +13,7 @@ from __future__ import annotations
 
 import json
 import os
-import platform
 import re
-import sys
 import time
 import uuid
 from collections import Counter
@@ -23,7 +21,6 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypeGuard
-from urllib.parse import urlsplit
 
 from evals.arnes import (
     DATABASE_URL_POR_DEFECTO,
@@ -49,7 +46,11 @@ from evals.esquema import (
     resumen_banco,
 )
 from evals.estadistica import ic_wilson_redondeado, resumen_latencia
-from evals.resultados import MODELOS_FAKE, SCHEMA_RESULTADO_VERSION
+from evals.resultados import (
+    MODELOS_FAKE,
+    SCHEMA_RESULTADO_VERSION,
+    condiciones_entorno,
+)
 from tests.fake_provider import FakeProvider
 
 CATEGORIAS_LATENCIA: tuple[str, ...] = (
@@ -398,52 +399,8 @@ def validar_banco_latencia(datos: Mapping[str, Any], *, nombre: str = "banco") -
 
 
 # ---------------------------------------------------------------------------
-# Condiciones del entorno y agregación
+# Agregación
 # ---------------------------------------------------------------------------
-
-
-def condiciones_entorno(
-    database_url: str,
-    *,
-    modo: str = "fake",
-    upstream_base_url: str | None = None,
-) -> dict[str, Any]:
-    """Condiciones de máquina, sistema operativo y base de datos (sin credenciales)."""
-    partes = urlsplit(database_url)
-    condiciones: dict[str, Any] = {
-        "plataforma": sys.platform,
-        "sistema_operativo": platform.platform(),
-        "cpu": platform.processor() or platform.machine(),
-        "nucleos": os.cpu_count(),
-        "python": platform.python_version(),
-        "entorno": "local",
-        "base_datos": {
-            "motor": "PostgreSQL con pgvector",
-            "driver": partes.scheme,
-            "host": partes.hostname,
-            "puerto": partes.port,
-            "base": partes.path.lstrip("/") or None,
-        },
-        "nota_tiempos": (
-            "Tiempos de turn_metrics medidos por el backend real en TestClient contra "
-            "PostgreSQL y Proveedor falso locales; incluyen el overhead del arnés y no "
-            "representan red externa ni un modelo real."
-        ),
-    }
-    if modo == "opencode-go":
-        condiciones["nota_tiempos"] = (
-            "Tiempos de turn_metrics medidos por el backend real en TestClient contra "
-            "PostgreSQL local y el Proveedor puente: chat y embeddings reales contra "
-            "OpenCode Go (incluyen red y modelo); STT y TTS simulados localmente de forma "
-            "determinista; incluyen el overhead del arnés y del puente."
-        )
-        condiciones["red"] = {
-            "proveedor": "OpenCode Go",
-            "upstream_base_url": upstream_base_url,
-            "chat_embeddings": "reales (red + modelo)",
-            "audio": "STT/TTS falsos deterministas locales",
-        }
-    return condiciones
 
 
 def _numero(valor: object) -> float | None:
@@ -686,7 +643,7 @@ def _ejecutar_turno_latencia(
                     "idioma": idioma,
                     "zona_horaria": zona_horaria,
                     "conversacion_id": None,
-                    "proveedor": _config_proveedor(guion),
+                    "proveedor": _config_proveedor(guion, fake),
                 }
             )
             listo = lector.recibir(TIMEOUT_EVENTO_SEGUNDOS)
@@ -1151,7 +1108,7 @@ def ejecutar_banco_latencia(
         casos=resultados_casos,
         fecha=momento,
         commit=commit or commit_actual(),
-        condiciones=condiciones_entorno(url_base_datos),
+        condiciones=condiciones_entorno(url_base_datos, modo=modo),
         proveedor="fake",
         modelos=MODELOS_FAKE,
         presupuesto_max_usd=presupuesto_max_usd,

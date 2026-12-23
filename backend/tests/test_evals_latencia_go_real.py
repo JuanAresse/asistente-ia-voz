@@ -368,4 +368,6 @@ def test_cli_run_latencia_opencode_go_presupuesto_aborta_sin_guardar(
         assert not salida.exists()
         assert "presupuesto" in capturado.err.lower()
         _sin_secretos(capturado.out + capturado.err)
-        assert [p["path"] for p in up.requests] == ["/v1/embeddings"]
+        # El embedding sin precio verificado ahora reserva con tarifa conservadora
+        # (mayor que 1e-7) y se bloquea localmente antes de llamar al upstream.
+        assert up.requests == []

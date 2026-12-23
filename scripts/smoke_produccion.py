@@ -7,7 +7,9 @@ Uso (desde la raíz del repositorio, con el venv del backend):
 
 Opciones:
     --solo-validar   Valida .env.production.example y `docker compose config` sin levantar nada.
-    --proyecto       Nombre del proyecto Compose aislado (por defecto vox-smoke-t11).
+    --proyecto       Nombre del proyecto Compose aislado; debe empezar por vox-smoke-
+                     (por defecto vox-smoke-t11). Cualquier otro nombre se rechaza para
+                     no poder tocar el stack de producción con `down -v`.
     --puerto         Puerto local para Caddy (por defecto, uno libre).
     --espera         Segundos máximos de espera del stack (por defecto 300).
 
@@ -61,6 +63,7 @@ ENV_PRODUCCION = ".env.production.example"
 CADDYFILE_RELATIVO = "deploy/donweb/Caddyfile"
 
 PROYECTO_POR_DEFECTO = "vox-smoke-t11"
+PREFIJO_PROYECTO_SMOKE = "vox-smoke-"
 CLAVE_FICTICIA = "sk-smoke-fake"
 PROVEEDOR_FALSO_URL = "http://fake-provider:8787/v1"
 # Respuestas por defecto de tests.fake_provider_server (E2EProvider): sin guion, el
@@ -92,6 +95,22 @@ class DockerNoDisponible(SmokeError):
 
 
 # --- Validaciones estáticas (sin levantar el stack) ---
+
+
+def validar_proyecto(proyecto: str) -> str:
+    """Exige un proyecto aislado vox-smoke-* para no borrar el stack de producción."""
+    nombre = proyecto.strip()
+    if (
+        not nombre.startswith(PREFIJO_PROYECTO_SMOKE)
+        or len(nombre) <= len(PREFIJO_PROYECTO_SMOKE)
+        or any(caracter.isspace() for caracter in nombre)
+    ):
+        raise SmokeError(
+            f"--proyecto debe empezar por {PREFIJO_PROYECTO_SMOKE!r} con un sufijo no vacío "
+            f"(p. ej. {PROYECTO_POR_DEFECTO}); recibido {proyecto!r}. Se rechaza para no "
+            "poder ejecutar `down -v` sobre el stack de producción."
+        )
+    return nombre
 
 
 def variables_documentadas(texto: str) -> set[str]:
@@ -374,6 +393,7 @@ def esperar_ready(origen: str, espera: float) -> None:
 
 
 def bajar_stack(proyecto: str, puerto: int) -> str | None:
+    validar_proyecto(proyecto)
     try:
         resultado = _compose(
             [COMPOSE_PROD, COMPOSE_SMOKE],
@@ -691,7 +711,7 @@ class Registro:
 
 
 def ejecutar(args: argparse.Namespace) -> int:
-    proyecto: str = args.proyecto
+    proyecto: str = validar_proyecto(args.proyecto)
     puerto: int = args.puerto or puerto_libre()
     origen = f"http://127.0.0.1:{puerto}"
     registro = Registro()
@@ -797,7 +817,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--proyecto",
         default=PROYECTO_POR_DEFECTO,
-        help=f"Proyecto Compose aislado (por defecto {PROYECTO_POR_DEFECTO}).",
+        help=(
+            f"Proyecto Compose aislado; debe empezar por {PREFIJO_PROYECTO_SMOKE} "
+            f"(por defecto {PROYECTO_POR_DEFECTO})."
+        ),
     )
     parser.add_argument(
         "--puerto",

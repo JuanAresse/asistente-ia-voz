@@ -6,12 +6,12 @@ Arquitectura: un **Cloud Server / Docker Hosting Cloud de DonWeb** (Ubuntu o Deb
 
 ## 0. Runbook de activación y wizard
 
-El runbook tiene diez etapas en orden. Cada valor que se captura tiene un único destino; los secretos nunca se versionan ni se pegan en GitHub salvo los cuatro secretos SSH que usa el workflow de deploy.
+El runbook tiene diez **pasos** numerados (1–10) en la tabla siguiente. El wizard interactivo recorre nueve **etapas** humanas (`TOTAL_STAGES=9`): sus etapas 1–8 corresponden a los pasos 1–8 del runbook y su etapa 9 agrupa los pasos 9 (primer despliegue y verificación pública) y 10 (rollback y backups). Cada valor que se captura tiene un único destino; los secretos nunca se versionan ni se pegan en GitHub salvo los cuatro secretos SSH que usa el workflow de deploy.
 
-| Etapa | Acción | Valores que se capturan | Dónde se guardan |
+| Paso | Acción | Valores que se capturan | Dónde se guardan |
 |---|---|---|---|
 | 1 | Contratar Cloud Server / Docker Hosting Cloud y dominio en DonWeb | — | Credenciales de DonWeb en tu gestor de contraseñas (nada en el repo) |
-| 2 | Generar llave SSH propia y anotar IP, puerto SSH propio y usuario | `DONWEB_HOST`, `DONWEB_PORT`, `DONWEB_USER`, ruta de la llave privada | Secretos de GitHub (etapa 8); llave privada en tu máquina (`~/.ssh/`) |
+| 2 | Generar llave SSH propia y anotar IP, puerto SSH propio y usuario | `DONWEB_HOST`, `DONWEB_PORT`, `DONWEB_USER`, ruta de la llave privada | Secretos de GitHub (paso 8); llave privada en tu máquina (`~/.ssh/`) |
 | 3 | Crear registros DNS `A` de `@` y `www` hacia la IP | `DOMAIN` | `/opt/vox/.env.production` en el servidor (modo 600) |
 | 4 | Configurar Firewall Virtual de DonWeb: 80/443 público y SSH solo tu IP | — | Panel de DonWeb |
 | 5 | Preparar servidor: UFW, swap, `/opt/vox`, clonar repo y `chmod 600 .env.production` | — | Servidor |
@@ -46,7 +46,7 @@ DonWeb vende la misma infraestructura como **Docker Hosting Cloud** (Docker y Do
    - Pago anual de 12 meses si querés el dominio gratis por 1 año (TLDs `.ONLINE`, `.SITE`, `.WEBSITE`, `.STORE` o `.UNO`; `.com`/`.com.ar` se registran aparte). Revisa el precio de renovación y los impuestos mostrados en el carrito.
 2. En el asistente de creación elige **Ubuntu 24.04 LTS** (o 22.04 / Debian 12/13) con el stack **Docker**.
 3. Guarda las credenciales de DonWeb en tu gestor de contraseñas.
-4. Dominio: si lo registrás en DonWeb queda asociado a tu cuenta; si usás otro registrador, igual podés configurar el DNS en DonWeb o en tu proveedor externo (etapa 3).
+4. Dominio: si lo registrás en DonWeb queda asociado a tu cuenta; si usás otro registrador, igual podés configurar el DNS en DonWeb o en tu proveedor externo (paso 3).
 
 ## 2. Llave SSH, puerto propio y datos de conexión
 
@@ -144,10 +144,10 @@ OPENAI_API_KEY=oc_sk_...            # clave de servicio de OpenCode Console (sol
 - `DOMAIN`: dominio público **sin** `https://` ni barra final (ejemplo/placeholder: `vox.tudominio.com`).
 - `CORS_ORIGINS`: exactamente `https://` + tu dominio (el navegador envía ese `Origin` al WebSocket).
 - `POSTGRES_*`: credenciales de PostgreSQL 17 + pgvector; `POSTGRES_PASSWORD` debe ser larga y aleatoria (el wizard la genera si la dejás vacía). `DATABASE_URL` la deriva `docker-compose.prod.yml` con el host interno `db:5432`.
-- `OPENAI_API_KEY`: la clave de servicio `oc_sk_...` de OpenCode Console (etapa 7). Es el único lugar donde vive; **nunca** se sube al repositorio ni a GitHub.
+- `OPENAI_API_KEY`: la clave de servicio `oc_sk_...` de OpenCode Console (paso 7). Es el único lugar donde vive; **nunca** se sube al repositorio ni a GitHub.
 - El resto de variables (`OPENAI_BASE_URL`, modelos, voces Kokoro, `WEB_SEARCH_PROVIDER=opencode`, `OPENCODE_WEB_SEARCH_URL`, límites de tasa y variables OTel opcionales apagadas) ya tienen valores recomendados en `docker-compose.prod.yml` y `.env.production.example`; se pueden sobrescribir en `.env.production` si hace falta.
 
-Subida desde tu máquina (si usás el wizard, al final de la etapa 7 imprime estos comandos con tus valores):
+Subida desde tu máquina (si usás el wizard, al final del paso 7 imprime estos comandos con tus valores):
 
 ```bash
 scp -i ~/.ssh/id_ed25519 -P PUERTO .env.production USER@IP:/opt/vox/.env.production
@@ -163,7 +163,7 @@ Vox necesita chat, STT, TTS, embeddings y búsqueda web. En la demo pública se 
 1. Entra en <https://opencode.ai/console>, crea una cuenta/workspace y añade saldo en **Billing → Top up balance** (la recarga tiene una comisión de 4,6 % + 0,31 USD; el saldo se gasta por uso).
 2. Configura un **presupuesto/límite de gasto** acotado para el workspace en Console y evita dejar una tarjeta con auto-recarga ilimitada.
 3. En **API → Service accounts**, crea una cuenta de servicio (por ejemplo `vox-demo`) con una API key `oc_sk_...` de permisos **Models only** (sirve para chat, embeddings, audio y búsqueda web de Console) y caducidad razonable.
-4. Copia la clave una sola vez: se usa como `OPENAI_API_KEY` en `/opt/vox/.env.production` (etapa 6) y **nunca** se escribe en el repositorio ni en GitHub. Si ya tenías el wizard abierto y dejaste la clave vacía, pecala cuando la pida la etapa 7 (entrada oculta).
+4. Copia la clave una sola vez: se usa como `OPENAI_API_KEY` en `/opt/vox/.env.production` (paso 6) y **nunca** se escribe en el repositorio ni en GitHub. Si ya tenías el wizard abierto y dejaste la clave vacía, pecala cuando la pida el paso 7 (entrada oculta).
 5. Endpoints y modelos recomendados (ya vienen por defecto en `docker-compose.prod.yml` y `.env.production.example`):
    - `OPENAI_BASE_URL=https://opencode.ai/inference/openai/v1`
    - `DEFAULT_CHAT_MODEL=deepseek-v4.1-flash`
@@ -260,7 +260,7 @@ backend/.venv/bin/python scripts/smoke_produccion.py              # Linux/macOS
 backend/.venv/Scripts/python.exe scripts/smoke_produccion.py --solo-validar
 ```
 
-Opciones: `--proyecto` (por defecto `vox-smoke-t11`), `--puerto` (por defecto uno libre) y `--espera` (segundos máximos de espera, por defecto 300). Requiere Docker con Compose v2; si faltan el comando `docker`, el plugin Compose o el daemon no responde, termina con código 2 y un mensaje claro (sin traza).
+Opciones: `--proyecto` (por defecto `vox-smoke-t11`; **debe empezar por `vox-smoke-`**: cualquier otro valor, incluido `vox`, se rechaza con error claro y código 1 antes de tocar Docker para que la limpieza `down -v` nunca pueda alcanzar el stack de producción), `--puerto` (por defecto uno libre) y `--espera` (segundos máximos de espera, por defecto 300). Requiere Docker con Compose v2; si faltan el comando `docker`, el plugin Compose o el daemon no responde, termina con código 2 y un mensaje claro (sin traza).
 
 **Qué verifica**
 
@@ -274,6 +274,12 @@ Opciones: `--proyecto` (por defecto `vox-smoke-t11`), `--puerto` (por defecto un
 - Commit ejecutado: `9d15f5b` (rama `feat/p2-11-smoke`, basada en `feat/vox-evals`).
 - Condiciones: Windows 11 Pro, Docker 29.1.3, Docker Compose v2.40.3-desktop.1, Python 3.13 (venv del backend), con caché de BuildKit; **Proveedor falso** determinista, sin red externa ni claves reales.
 - Resultado: **12/12 verificaciones OK**, código de salida 0, 62,8 s (la primera ejecución, con construcción de imágenes sin caché de capas, tardó 133,2 s: 80,3 s de build). Proyecto `vox-smoke-t11` eliminado por completo al final (0 contenedores, redes, volúmenes e imágenes restantes; los contenedores de otros proyectos siguieron intactos).
+
+**Re-verificación (23/12/2026)**
+
+- Commit ejecutado: `46a43b6` (integración `feat/vox-evals`; el compose de producción ya incluye las variables OTel apagadas por defecto).
+- Script y proyecto: `scripts/smoke_produccion.py` con `--proyecto vox-smoke-t11`, Proveedor falso determinista, sin red externa ni claves reales.
+- Resultado: **12/12 verificaciones OK**, código de salida 0, **113,8 s** y limpieza total del proyecto `vox-smoke-t11`. Repetir este smoke tras nuevas correcciones puede cambiar los tiempos; la fecha y el commit quedan registrados en cada ejecución.
 
 ```text
 Smoke local de producción de Vox (proyecto=vox-smoke-t11, origen=http://127.0.0.1:56686)
@@ -334,7 +340,7 @@ Las trazas OpenTelemetry GenAI de Vox son **opt-in y están apagadas por defecto
 - [x] **Evals deterministas:** bancos JSON versionados con manifiesto SHA-256, arnés y graders en verde (`tool_calling`, `memoria`, `interrupcion`, `latencia`), y reporte consolidado y tabla de resultados verificados con `python -m evals reporte --verificar` y `python -m evals tabla-resultados --verificar`; resultados publicados en `docs/evaluacion-voz.md` y en ambos README.
 - [x] **Observabilidad OTel GenAI opt-in:** extra `[otel]`, no-op por defecto, árbol de spans, atributos y privacidad documentados en `docs/observabilidad.md` y en el ADR 0009; traza de ejemplo sanitizada (JSON + PNG), tests OTel, perfil Compose opcional `deploy/observabilidad/docker-compose.otel.yml` y variables OTel apagadas por defecto en `.env.production.example` y `docker-compose.prod.yml`.
 - [x] **README bilingüe ES/EN:** `README.md` y `README.en.md` enlazados entre sí, con la tabla de resultados generada desde los JSON crudos, tres límites honestos arriba, enlaces a los ADRs 0001–0009 y estado «pendiente de activación» visible; `docs/portafolio.md` mantiene `DEMO_PUBLICA_PENDIENTE_DE_ACTIVAR` y ninguna URL inventada.
-- [x] **Smoke local de producción:** `scripts/smoke_produccion.py` con `deploy/smoke/docker-compose.smoke.yml` ejecutado contra `docker-compose.prod.yml` real (21/12/2026, commit `9d15f5b`): 12/12 verificaciones OK con el **Proveedor falso** y limpieza total del proyecto `vox-smoke-t11` (sección 11).
+- [x] **Smoke local de producción:** `scripts/smoke_produccion.py` con `deploy/smoke/docker-compose.smoke.yml` ejecutado contra `docker-compose.prod.yml` real: 21/12/2026, commit `9d15f5b`, 12/12 verificaciones OK en 62,8 s; re-verificado el 23/12/2026 sobre el commit de integración `46a43b6` (proyecto `vox-smoke-t11`, ya con las variables OTel del compose de producción): 12/12 OK en 113,8 s y limpieza total del proyecto (sección 11). El script exige `--proyecto` con prefijo `vox-smoke-`.
 - [x] **Wizard de activación validado estáticamente:** `scripts/wizard_activacion_vox.sh` es ejecutable (modo `100755`), pasa `bash -n` (y `shellcheck --shell=bash` si está instalado), captura secretos con entrada oculta, escribe `.env.production` de forma idempotente con `write_env`, no los imprime y sus `set_secret`/`set_var` coinciden exactamente con `secrets.*`/`vars.*` de `.github/workflows/deploy.yml`; no se ejecutó en Fase B (sección 0).
 - [x] **Configuración de despliegue y CD listos:** `docker-compose.prod.yml` (solo Caddy publica 80/443; db, backend y frontend internos; healthchecks; límites de tasa; OTel apagado), `deploy/donweb/Caddyfile`, `.env.production.example` (cubre todas las variables de `Settings`), `.github/workflows/deploy.yml` conectado a `docs/deploy.md` y `.github/workflows/ci.yml`; el workflow Deploy se omite sin fallar mientras `DEPLOY_ENABLED` no sea `true`.
 - [x] **Higiene de secretos:** `.env`, `.env.local` y `.env.production` están ignorados por Git; no hay secretos ni claves reales en archivos versionados (`.env.production.example` solo tiene placeholders) y la clave de OpenCode Console nunca se sube a GitHub.

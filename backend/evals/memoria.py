@@ -45,7 +45,11 @@ from evals.arnes import (
     wav_minimo,
 )
 from evals.grader import HerramientaObservada
-from evals.resultados import MODELOS_FAKE, construir_resultado_memoria
+from evals.resultados import (
+    MODELOS_FAKE,
+    condiciones_entorno,
+    construir_resultado_memoria,
+)
 from tests.fake_provider import FakeProvider
 
 CATEGORIAS_MEMORIA: dict[str, int] = {
@@ -2054,4 +2058,5 @@ def ejecutar_banco_memoria(
         commit=commit or commit_actual(),
         proveedor="fake",
         modelos=MODELOS_FAKE,
+        condiciones=condiciones_entorno(url_base_datos, modo=modo),
     )

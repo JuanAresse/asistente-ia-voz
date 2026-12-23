@@ -763,7 +763,6 @@ class SesionConversacion:
             except ProveedorError as exc:
                 await self._persistir_fallido(turno_id, "", "")
                 persistido = True
-                await emitir(_evento_turn_failed(turno_id, exc.code, retry_after=exc.retry_after))
                 self._registrar_turno(
                     turno_id=turno_id,
                     estado=estado,
@@ -773,12 +772,12 @@ class SesionConversacion:
                     error_code=exc.code,
                     span_turno=span_turno,
                 )
+                await emitir(_evento_turn_failed(turno_id, exc.code, retry_after=exc.retry_after))
                 return
             metricas.marcar("stt_fin")
             if not texto_usuario:
                 await self._persistir_fallido(turno_id, "", "")
                 persistido = True
-                await emitir(_evento_turn_failed(turno_id, "sin_voz"))
                 self._registrar_turno(
                     turno_id=turno_id,
                     estado=estado,
@@ -788,6 +787,7 @@ class SesionConversacion:
                     error_code="sin_voz",
                     span_turno=span_turno,
                 )
+                await emitir(_evento_turn_failed(turno_id, "sin_voz"))
                 return
 
             await emitir(
@@ -902,7 +902,6 @@ class SesionConversacion:
                     turno_id, texto_usuario, estado.texto_asistente, estado.herramientas
                 )
                 persistido = True
-                await emitir(_evento_turn_failed(turno_id, exc.code, retry_after=exc.retry_after))
                 self._registrar_turno(
                     turno_id=turno_id,
                     estado=estado,
@@ -912,6 +911,7 @@ class SesionConversacion:
                     error_code=exc.code,
                     span_turno=span_turno,
                 )
+                await emitir(_evento_turn_failed(turno_id, exc.code, retry_after=exc.retry_after))
                 return
 
             await self._persistir_turno(

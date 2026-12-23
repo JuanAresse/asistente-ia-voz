@@ -26,6 +26,11 @@ v0.1.0 no publica schema URL (su README dice TODO) y depende de semconv 1.45.0.
 Privacidad por defecto: nunca se registran textos de conversación, Recuerdos,
 audio, vectores, Clave ni mensajes de excepciones; `record_exception` se desactiva
 siempre. Solo se registran metadatos, longitudes, tokens y códigos de error.
+La fachada aplica una lista blanca explícita (`ATRIBUTOS_PERMITIDOS`) antes de
+llamar al SDK: cualquier atributo `gen_ai.*`, `vox.*` o de otro prefijo que no
+esté documentado en ADR 0009 se descarta (incluidos los de contenido opt-in como
+`gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`
+o `gen_ai.tool.definitions`), aunque un emisor futuro lo pase.
 
 El extra `[otel]` es opcional: sin endpoint OTLP configurado, con
 `OTEL_SDK_DISABLED=true` o sin el SDK instalado, `crear_trazas` devuelve un trazador
@@ -62,6 +67,68 @@ OPERACION_BUSCAR_MEMORIA = "search_memory"
 SPAN_MEMORIA_RECUPERAR = "search_memory"
 SPAN_MEMORIA_EXTRAER = "vox.memory.extract"
 
+# Lista blanca explicita de atributos documentados en docs/adr/0009-otel-genai-opt-in.md
+# y docs/observabilidad.md. Debe mantenerse alineada con evals/otlp_json.py.
+ATRIBUTOS_GENAI_PERMITIDOS: frozenset[str] = frozenset(
+    {
+        "gen_ai.agent.name",
+        "gen_ai.conversation.id",
+        "gen_ai.embeddings.dimension.count",
+        "gen_ai.memory.record.count",
+        "gen_ai.memory.store.id",
+        "gen_ai.operation.name",
+        "gen_ai.output.type",
+        "gen_ai.provider.name",
+        "gen_ai.request.model",
+        "gen_ai.request.stream",
+        "gen_ai.response.finish_reasons",
+        "gen_ai.response.model",
+        "gen_ai.tool.call.id",
+        "gen_ai.tool.name",
+        "gen_ai.tool.type",
+        "gen_ai.usage.input_tokens",
+        "gen_ai.usage.output_tokens",
+    }
+)
+ATRIBUTOS_VOX_PERMITIDOS: frozenset[str] = frozenset(
+    {
+        "vox.embeddings.duracion_ms",
+        "vox.embeddings.entradas",
+        "vox.embeddings.proposito",
+        "vox.idioma",
+        "vox.llm.operacion",
+        "vox.memory.actualizaciones",
+        "vox.memory.altas",
+        "vox.memory.bajas",
+        "vox.memory.duracion_ms",
+        "vox.memory.fallback",
+        "vox.memory.fallback_motivo",
+        "vox.memory.inyectados",
+        "vox.memory.modo",
+        "vox.memory.resultado",
+        "vox.memory.top_k",
+        "vox.stt.audio_bytes",
+        "vox.stt.duracion_ms",
+        "vox.stt.idioma",
+        "vox.stt.mime",
+        "vox.stt.modelo",
+        "vox.tool.duracion_ms",
+        "vox.tool.ok",
+        "vox.tts.audio_bytes",
+        "vox.tts.caracteres",
+        "vox.tts.duracion_ms",
+        "vox.tts.idioma",
+        "vox.tts.modelo",
+        "vox.tts.voz",
+        "vox.turn.status",
+        "vox.turno_id",
+    }
+)
+ATRIBUTOS_ERROR_PERMITIDOS: frozenset[str] = frozenset({"error.type"})
+ATRIBUTOS_PERMITIDOS: frozenset[str] = (
+    ATRIBUTOS_GENAI_PERMITIDOS | ATRIBUTOS_VOX_PERMITIDOS | ATRIBUTOS_ERROR_PERMITIDOS
+)
+
 
 @dataclass(frozen=True)
 class _Otel:
@@ -88,7 +155,11 @@ def _cargar_otel() -> _Otel | None:
 def _solo_definidos(atributos: Mapping[str, Any] | None) -> dict[str, Any]:
     if not atributos:
         return {}
-    return {clave: valor for clave, valor in atributos.items() if valor is not None}
+    return {
+        clave: valor
+        for clave, valor in atributos.items()
+        if valor is not None and clave in ATRIBUTOS_PERMITIDOS
+    }
 
 
 class SpanVox:
@@ -112,6 +183,8 @@ class SpanVox:
         return self._span is not None
 
     def poner(self, clave: str, valor: Any) -> None:
+        if clave not in ATRIBUTOS_PERMITIDOS or valor is None:
+            return
         if clave == "vox.turn.status" and isinstance(valor, str):
             self.estado_turno = valor
         if self._span is not None:
@@ -310,6 +383,10 @@ def crear_trazas(settings: Settings, *, tracer_provider: TracerProvider | None =
 
 
 __all__ = [
+    "ATRIBUTOS_ERROR_PERMITIDOS",
+    "ATRIBUTOS_GENAI_PERMITIDOS",
+    "ATRIBUTOS_PERMITIDOS",
+    "ATRIBUTOS_VOX_PERMITIDOS",
     "OPERACION_BUSCAR_MEMORIA",
     "OPERACION_CHAT",
     "OPERACION_EMBEDDINGS",

@@ -33,7 +33,7 @@ from app.logging import LOGGER_NAME
 from app.main import create_app
 from evals.esquema import nombres_herramientas_esperadas
 from evals.grader import HerramientaObservada, ObservacionTurno, evaluar_caso
-from evals.resultados import MODELOS_FAKE, construir_resultado
+from evals.resultados import MODELOS_FAKE, condiciones_entorno, construir_resultado
 from tests.fake_open_meteo import FakeOpenMeteo
 from tests.fake_provider import ChatReply, FakeProvider, ResponsesReply, UsoFake
 
@@ -62,9 +62,17 @@ def wav_minimo(*, duracion_segundos: float = 0.04, tasa: int = 16000) -> bytes:
     return buffer.getvalue()
 
 
+class CommitDesconocidoError(RuntimeError):
+    """No se pudo resolver el commit de git para registrar la corrida."""
+
+
 def commit_actual() -> str:
-    """SHA del HEAD de git del worktree, o ``desconocido`` si no se puede leer."""
+    """SHA del HEAD de git del worktree; falla con error claro si no se puede leer."""
     raiz = Path(__file__).resolve().parents[2]
+    ayuda = (
+        "pasá un commit explícito a ejecutar_banco (o VOX_EVAL_COMMIT en el spec de "
+        "Playwright) o ejecutá desde un checkout git con HEAD válido"
+    )
     try:
         resultado = subprocess.run(
             ["git", "rev-parse", "HEAD"],
@@ -74,12 +82,23 @@ def commit_actual() -> str:
             timeout=10,
             check=False,
         )
-    except (OSError, subprocess.SubprocessError):
-        return "desconocido"
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise CommitDesconocidoError(
+            f"No se pudo ejecutar `git rev-parse HEAD` en {raiz} "
+            f"({type(exc).__name__}: {exc}); {ayuda}"
+        ) from exc
     if resultado.returncode != 0:
-        return "desconocido"
+        detalle = (resultado.stderr or resultado.stdout or "").strip().splitlines()
+        sufijo = f": {detalle[0]}" if detalle else ""
+        raise CommitDesconocidoError(
+            f"`git rev-parse HEAD` falló en {raiz} (código {resultado.returncode}){sufijo}; {ayuda}"
+        )
     commit = resultado.stdout.strip()
-    return commit or "desconocido"
+    if not commit:
+        raise CommitDesconocidoError(
+            f"`git rev-parse HEAD` devolvió un commit vacío en {raiz}; {ayuda}"
+        )
+    return commit
 
 
 @contextmanager
@@ -300,7 +319,7 @@ def _preparar_fake(fake: FakeProvider, guion: Mapping[str, Any], enunciado: str)
     )
 
 
-def _config_proveedor(guion: Mapping[str, Any]) -> dict[str, Any]:
+def _config_proveedor(guion: Mapping[str, Any], fake: FakeProvider | None = None) -> dict[str, Any]:
     config: dict[str, Any] = {
         "preset": "openai",
         "base_url": None,
@@ -331,6 +350,17 @@ def _config_proveedor(guion: Mapping[str, Any]) -> dict[str, Any]:
                 **config["voces"],
                 **{str(clave): str(valor) for clave, valor in voces.items()},
             }
+        capacidades = overrides.get("capacidades_declaradas")
+        if isinstance(capacidades, Mapping):
+            declaradas: dict[str, bool] = {"stt": False, "tts": False, "embeddings": False}
+            for clave in ("stt", "tts", "embeddings"):
+                valor = capacidades.get(clave)
+                if isinstance(valor, bool):
+                    declaradas[clave] = valor
+            config["preset"] = "custom"
+            if fake is not None:
+                config["base_url"] = fake.base_url
+            config["capacidades_declaradas"] = declaradas
     return config
 
 
@@ -590,7 +620,7 @@ def _ejecutar_caso(
                     "idioma": idioma,
                     "zona_horaria": zona_horaria,
                     "conversacion_id": None,
-                    "proveedor": _config_proveedor(guion),
+                    "proveedor": _config_proveedor(guion, fake),
                 }
             )
             listo = lector.recibir(TIMEOUT_EVENTO_SEGUNDOS)
@@ -835,4 +865,5 @@ def ejecutar_banco(
         commit=commit or commit_actual(),
         proveedor="fake",
         modelos=MODELOS_FAKE,
+        condiciones=condiciones_entorno(url_base_datos, modo=modo),
     )

@@ -33,18 +33,17 @@ import time
 import uuid
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi.testclient import TestClient
-from opentelemetry.sdk.resources import Resource
-from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from app.config import Settings
 from app.main import create_app
 from evals.otlp_json import otlp_json_de_spans
 from tests.fake_provider import ChatReply, FakeProvider
+
+if TYPE_CHECKING:
+    from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 
 RAIZ = Path(__file__).resolve().parents[2]
 DIR_SALIDA = RAIZ / "docs" / "observabilidad"
@@ -169,6 +168,16 @@ def generar_traza_ejemplo(
     renderizar: bool = True,
 ) -> dict[str, Any]:
     """Ejecuta el Turno de ejemplo y escribe el JSON OTLP saneado y la captura PNG."""
+    try:
+        from opentelemetry.sdk.resources import Resource
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+    except ImportError as exc:
+        raise RuntimeError(
+            "La traza de ejemplo requiere el extra [otel]: "
+            'instalalo con `pip install -e ".[dev,otel]"` en backend/'
+        ) from exc
     url_basedatos = database_url or os.environ.get("DATABASE_URL") or DATABASE_URL_POR_DEFECTO
     ruta_json = json_path or JSON_POR_DEFECTO
     ruta_png = png_path or PNG_POR_DEFECTO

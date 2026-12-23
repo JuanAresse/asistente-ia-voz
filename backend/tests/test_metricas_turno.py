@@ -11,8 +11,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.db import create_engine, create_sessionmaker
 from app.logging import LOGGER_NAME
 from app.main import create_app
+from app.models import Perfil
 from app.observability.metricas import MetricasTurno
 from app.providers.config import CapacidadesProveedor, ModelosProveedor, VocesProveedor
 from app.providers.runtime import (
@@ -23,6 +25,8 @@ from app.providers.runtime import (
     sintetizar,
     transcribir,
 )
+from app.services.turnos import SesionConversacion
+from app.tools import crear_registro
 from tests.fake_provider import ChatReply, FakeProvider
 from tests.helpers import DATABASE_URL
 
@@ -454,6 +458,94 @@ def test_turno_fallido_antes_de_stt_emite_turn_metrics_con_error(fake: FakeProvi
         "total_tokens": None,
         "por_operacion": {},
     }
+
+
+@pytest.mark.parametrize(
+    ("escenario", "error_code"),
+    [
+        ("stt_error", "clave_invalida"),
+        ("sin_voz", "sin_voz"),
+        ("chat_error", "clave_invalida"),
+    ],
+)
+async def test_fallo_al_emitir_turn_failed_conserva_turn_metrics_del_turno_fallido(
+    fake: FakeProvider, escenario: str, error_code: str
+) -> None:
+    if escenario == "stt_error":
+        fake.mode = "401"
+    elif escenario == "sin_voz":
+        fake.transcriptions.append("   ")
+    else:
+        fake.transcriptions.append("hola")
+        fake.mode_por_ruta = {"/v1/chat/completions": "401"}
+
+    proveedor = ProveedorResuelto(
+        base_url=fake.base_url,
+        clave=CLAVE_METRICAS,
+        modelos=ModelosProveedor(
+            chat="gpt-4o-mini",
+            stt="gpt-4o-mini-transcribe",
+            tts="gpt-4o-mini-tts",
+            embeddings="text-embedding-3-small",
+        ),
+        voces=VocesProveedor(es="nova", en="alloy"),
+        capacidades=CapacidadesProveedor(
+            chat=True, stt=True, tts=True, embeddings=True, busqueda_web_nativa=False
+        ),
+        dimensiones_embeddings=8,
+    )
+    engine = create_engine(DATABASE_URL)
+    maker = create_sessionmaker(engine)
+    try:
+        perfil_id = uuid.uuid4()
+        async with maker() as session:
+            session.add(Perfil(id=perfil_id, idioma_preferido="es"))
+            await session.commit()
+        sesion = SesionConversacion(
+            sessionmaker=maker,
+            perfil_id=perfil_id,
+            idioma="es",
+            zona_horaria="Europe/Madrid",
+            proveedor=proveedor,
+            registro=crear_registro(
+                open_meteo_geocoding_url="http://127.0.0.1:1/geocoding",
+                open_meteo_forecast_url="http://127.0.0.1:1/forecast",
+                busqueda_web_nativa=False,
+            ),
+            conexion_id="conn-fallo-aviso",
+            timeout_seconds=3.0,
+        )
+        await sesion.asegurar_conversacion()
+        turno_id = uuid.uuid4()
+        recibidos: list[dict[str, Any]] = []
+
+        async def emitir_que_corta_al_fallar(evento: dict[str, object]) -> None:
+            recibidos.append(dict(evento))
+            if evento.get("type") == "turn.failed":
+                raise RuntimeError("WebSocket desconectado al notificar turn.failed")
+
+        with capturar_eventos_log() as eventos_log:
+            await sesion.procesar_audio(
+                turno_id=turno_id,
+                audio=AUDIO_PRIVADO,
+                mime="audio/webm",
+                emitir=emitir_que_corta_al_fallar,
+            )
+
+        assert recibidos[-1]["type"] == "turn.failed"
+        assert recibidos[-1]["code"] == error_code
+        lineas = [
+            evento
+            for evento in eventos_log
+            if evento.get("event") == "turn_metrics" and evento.get("turno_id") == str(turno_id)
+        ]
+        assert len(lineas) == 1
+        linea = lineas[0]
+        assert linea["estado"] == "fallido"
+        assert linea["error_code"] == error_code
+        assert isinstance(linea["total_ms"], (int, float))
+    finally:
+        await engine.dispose()
 
 
 def test_proveedor_sin_uso_deja_los_campos_de_uso_en_null(fake: FakeProvider) -> None:

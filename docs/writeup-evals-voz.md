@@ -10,7 +10,7 @@ Vox es un asistente de voz web con STT → LLM → TTS en streaming, herramienta
 
 Armé cuatro bancos JSON con manifiesto SHA-256 y validador offline: **tool calling** (50 casos), **Memoria** (30 escenarios), **Interrupción y Manos libres** (9 escenarios) y **latencia** (6 escenarios × N repeticiones). Cada resultado crudo se versiona con fecha, commit, modo, modelos, N y configuración; el [tracer bullet inicial](../backend/evals/resultados/20261221-232706-tool_calling-fake.json) se conserva.
 
-Por defecto corre `fake` (Proveedor falso determinista contra el backend real y PostgreSQL, sin red): verifica arnés, contrato WebSocket/REST, persistencia y grader, no calidad de modelo. El modo real `opencode-go` usa un Proveedor puente hacia OpenCode Go (clave solo en el puente, `x-opencode-session`, tope de salida, presupuesto máximo de USD 0.5–2.0): chat y embeddings son reales; voz y escucha son audio falso determinista porque Go no cubre audio. Cada llamada upstream guarda `usage.opencode` con `list_cost` y `billing_source: go-plus`. El audio real (`opencode-console`) espera créditos.
+Por defecto corre `fake` (Proveedor falso determinista contra el backend real y PostgreSQL, sin red): verifica arnés, contrato WebSocket/REST, persistencia y grader, no calidad de modelo. El modo real `opencode-go` usa un Proveedor puente hacia OpenCode Go (clave solo en el puente, `x-opencode-session`, tope de salida, presupuesto máximo de USD 0.5–2.0): chat y embeddings son reales; voz y escucha son audio falso determinista porque Go no cubre audio. Cada llamada upstream guarda `usage.opencode` con `list_cost` y `billing_source: go-plus`. El audio real (`opencode-console`) es un modo previsto que espera créditos y no está implementado en Fase B (ticket 14).
 
 Los graders son deterministas, sin juez LLM; [docs/evaluacion-voz.md](evaluacion-voz.md) y la tabla de los README se generan desde los JSON crudos, y `reporte`/`tabla-resultados` con `--verificar` fallan si hay desincronización. Método en [backend/evals/README.md](../backend/evals/README.md) y decisión en el [ADR 0008](adr/0008-evaluacion-de-voz-con-proveedor-falso-y-corridas-reales.md).
 
@@ -49,7 +49,7 @@ Las trazas OTel GenAI son opt-in y no-op sin endpoint (extra `[otel]`), sin cont
 
 ## Límites honestos y próximos pasos
 
-`fake` no prueba calidad de modelo, red ni STT/TTS reales; `opencode-go` mide chat y embeddings reales de `deepseek-v4.1-flash` con audio simulado, no audio real ni otros modelos. La latencia real incluye red y modelo con N=5 por escenario y un caso lento; el audio real (`opencode-console`) espera créditos; la interrupción necesita más N y micrófonos reales; falta un segundo modelo. La demo pública está pendiente de activación. Próximo paso: revisar este borrador y los [README](../README.md) con el propietario; nada se anuncia aún.
+`fake` no prueba calidad de modelo, red ni STT/TTS reales; `opencode-go` mide chat y embeddings reales de `deepseek-v4.1-flash` con audio simulado, no audio real ni otros modelos. La latencia real incluye red y modelo con N=5 por escenario y un caso lento; el modo previsto de audio real (`opencode-console`) espera créditos y no está implementado en Fase B; la interrupción necesita más N y micrófonos reales; falta un segundo modelo. La demo pública está pendiente de activación. Próximo paso: revisar este borrador y los [README](../README.md) con el propietario; nada se anuncia aún.
 
 ## Resumen en inglés (English summary)
 

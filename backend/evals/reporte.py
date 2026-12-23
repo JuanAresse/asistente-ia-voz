@@ -23,7 +23,7 @@ ORDEN_MODOS: tuple[str, ...] = ("fake", "opencode-go", "opencode-console")
 _ETIQUETAS_MODO = {
     "fake": "fake (determinista)",
     "opencode-go": "opencode-go (real: chat+embeddings; audio falso)",
-    "opencode-console": "opencode-console (real: audio real)",
+    "opencode-console": "opencode-console (previsto: audio real, no implementado)",
 }
 _TITULOS_SUITE = {
     "tool_calling": "Tool calling",
@@ -139,9 +139,73 @@ def _configuracion_texto(configuracion: object) -> str:
     return ", ".join(f"{clave}={_v(valor)}" for clave, valor in configuracion.items())
 
 
+_SIN_CONDICIONES = "no registrada en el crudo (corrida anterior al campo)"
+
+# Corridas versionadas anteriores al campo `condiciones`: la nota histórica con las
+# condiciones conocidas de la sesión solo se emite si el conjunto seleccionado contiene
+# exactamente estos archivos con estos commits (más la corrida real de latencia de la
+# misma sesión). Con otro directorio de resultados no se atribuyen SO/DB ajenos.
+_HISTORICOS_SIN_CONDICIONES: dict[tuple[str, str], tuple[str, str]] = {
+    ("tool_calling", "fake"): (
+        "20261222-002011-tool_calling-fake.json",
+        "86b463125f0a595ccabe19759c4405659a42bb6e",
+    ),
+    ("tool_calling", "opencode-go"): (
+        "20261223-154537-tool_calling-opencode-go.json",
+        "5bb40edafd4401eb5153b89b244d9a0c3bd0ee43",
+    ),
+    ("memoria", "fake"): (
+        "20261222-001136-memoria-fake.json",
+        "6dde5f1466eec38786757f88c74c2d5d30c02103",
+    ),
+    ("memoria", "opencode-go"): (
+        "20261223-160435-memoria-opencode-go.json",
+        "5bb40edafd4401eb5153b89b244d9a0c3bd0ee43",
+    ),
+}
+_LATENCIA_REAL_HISTORICA = (
+    "20261223-162527-latencia-opencode-go.json",
+    "d9a83046233c017fc88aa4a233d8d79a4335d468",
+)
+
+
+def _nota_condiciones_historicas(
+    seleccionados: Mapping[tuple[str, str], tuple[Path, dict[str, Any]]],
+) -> list[str]:
+    """Nota histórica solo si están exactamente los JSON versionados sin `condiciones`."""
+    for clave, (archivo, commit) in _HISTORICOS_SIN_CONDICIONES.items():
+        entrada = seleccionados.get(clave)
+        if entrada is None:
+            return []
+        ruta, resultado = entrada
+        if ruta.name != archivo or str(resultado.get("commit", "")) != commit:
+            return []
+        if resultado.get("condiciones"):
+            return []
+    latencia = seleccionados.get(("latencia", "opencode-go"))
+    if latencia is None:
+        return []
+    ruta_latencia, resultado_latencia = latencia
+    archivo_latencia, commit_latencia = _LATENCIA_REAL_HISTORICA
+    if (
+        ruta_latencia.name != archivo_latencia
+        or str(resultado_latencia.get("commit", "")) != commit_latencia
+    ):
+        return []
+    return [
+        "Condiciones conocidas de la sesión de ejecución local de las corridas antiguas "
+        "de `tool_calling` y `memoria` (no grabadas en sus JSON): Windows 11 10.0.26300 "
+        "x64, AMD64 Family 23 Model 104 (16 hilos), Python 3.13.0 y PostgreSQL con "
+        "pgvector en `localhost:5433` (base de pruebas local); coinciden con las "
+        "condiciones registradas por la corrida real de `latencia` de la misma sesión, "
+        "pero no están grabadas en esos dos JSON.",
+        "",
+    ]
+
+
 def _maquina_so(condiciones: object) -> str:
-    if not isinstance(condiciones, Mapping):
-        return "no registrada en el resultado crudo"
+    if not isinstance(condiciones, Mapping) or not condiciones:
+        return _SIN_CONDICIONES
     partes: list[str] = []
     sistema = condiciones.get("sistema_operativo") or condiciones.get("plataforma")
     if sistema:
@@ -168,14 +232,14 @@ def _maquina_so(condiciones: object) -> str:
         ]
         if piezas_red:
             partes.append("red: " + ", ".join(piezas_red))
-    elif isinstance(red, str) and red.strip():
+    if isinstance(red, str) and red.strip():
         partes.append(f"red: {red.strip()}")
-    return "; ".join(partes) if partes else "no registrada en el resultado crudo"
+    return "; ".join(partes) if partes else _SIN_CONDICIONES
 
 
 def _base_datos(condiciones: object) -> str:
-    if not isinstance(condiciones, Mapping):
-        return "no registrada en el resultado crudo"
+    if not isinstance(condiciones, Mapping) or not condiciones:
+        return _SIN_CONDICIONES
     base = condiciones.get("base_datos")
     if isinstance(base, str) and base.strip():
         return base.strip()
@@ -188,7 +252,7 @@ def _base_datos(condiciones: object) -> str:
         if host:
             destino = f" ({host}:{_v(puerto)}/{_v(nombre)})"
         return f"{motor}{destino}"
-    return "no registrada en el resultado crudo"
+    return _SIN_CONDICIONES
 
 
 def _seccion_bancos(
@@ -245,9 +309,14 @@ def _seccion_condiciones(
         "## Condiciones por corrida",
         "",
         "Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banco "
-        "y modo). Los campos se leen del propio JSON; cuando una corrida antigua no "
-        "registró condiciones de máquina o base de datos se indica explícitamente.",
+        "y modo). Los campos se leen del propio JSON; las corridas nuevas registran "
+        "`condiciones` (SO/plataforma, CPU/núcleos, versión de Python y host de base de "
+        "datos sin credenciales) además de fecha, commit, modelos, N y presupuesto. Los "
+        "resultados que no traen `condiciones` (p. ej. los JSON versionados anteriores al "
+        "campo de `tool_calling` y `memoria`) se muestran como «no registrada en el crudo "
+        "(corrida anterior al campo)» sin inventar ni completar el dato.",
         "",
+        *_nota_condiciones_historicas(seleccionados),
         "| Suite | Modo | Fecha (UTC) | Commit | Modelos | N | Configuración | Máquina / SO "
         "| Base de datos |",
         "|---|---|---|---|---|---:|---|---|---|",
@@ -283,6 +352,36 @@ def _texto_corrida(ruta: Path, resultado: Mapping[str, Any], banco_id: str) -> s
         f"{_modelos_texto(resultado.get('modelos'))} · configuración: "
         f"{_configuracion_texto(resultado.get('configuracion'))}."
     )
+
+
+def _comando_reproduccion(banco_id: str, resultado: Mapping[str, Any]) -> str:
+    """Comando reproducible con la configuración real registrada en el JSON."""
+    modo = str(resultado.get("modo", "fake"))
+    configuracion = resultado.get("configuracion")
+    config: Mapping[str, Any] = configuracion if isinstance(configuracion, Mapping) else {}
+    partes = ["python -m evals run", f"--banco {banco_id}", f"--modo {modo}"]
+    repeticiones = config.get("repeticiones")
+    if isinstance(repeticiones, int) and not isinstance(repeticiones, bool):
+        partes.append(f"--repeticiones {repeticiones}")
+    semilla = config.get("semilla")
+    if isinstance(semilla, int) and not isinstance(semilla, bool) and semilla != 0:
+        partes.append(f"--semilla {semilla}")
+    max_casos = config.get("max_casos")
+    if isinstance(max_casos, int) and not isinstance(max_casos, bool):
+        partes.append(f"--max-casos {max_casos}")
+    presupuesto = config.get("presupuesto_max_usd")
+    if isinstance(presupuesto, int | float) and not isinstance(presupuesto, bool):
+        partes.append(f"--presupuesto-max-usd {presupuesto}")
+    if modo != "fake":
+        modelos = resultado.get("modelos")
+        if isinstance(modelos, Mapping):
+            chat = modelos.get("chat")
+            if isinstance(chat, str) and chat.strip() and chat != "fake-model":
+                partes.append(f"--modelo-chat {chat.strip()}")
+            embeddings = modelos.get("embeddings")
+            if isinstance(embeddings, str) and embeddings.strip():
+                partes.append(f"--modelo-embeddings {embeddings.strip()}")
+    return " ".join(partes)
 
 
 def _que_prueba_suite(banco_id: str, modo: str, resultado: Mapping[str, Any]) -> str:
@@ -330,8 +429,9 @@ def _que_prueba_suite(banco_id: str, modo: str, resultado: Mapping[str, Any]) ->
         )
     if modo == "opencode-console":
         return (
-            "Corrida real completa (audio, chat, embeddings y búsqueda web) cuando hay "
-            "créditos OpenCode Console; incluye STT/TTS reales."
+            "Modo previsto para audio real (STT/TTS), chat, embeddings y búsqueda web con "
+            "OpenCode Console cuando haya créditos; pendiente de créditos y no implementado "
+            "en Fase B (ticket 14), por lo que no hay corridas versionadas."
         )
     return "Corrida en modo personalizado; ver el resultado crudo."
 
@@ -367,6 +467,7 @@ def _bloque_suite(
         f"### {titulo} — {_etiqueta_modo(modo)}",
         "",
         f"- {_texto_corrida(ruta, resultado, banco_id)}",
+        f"- **Comando reproducible:** `{_comando_reproduccion(banco_id, resultado)}`",
         f"- **Qué prueba:** {_que_prueba_suite(banco_id, modo, resultado)}",
         *_bloque_grader_real(resultado),
         "",
@@ -490,6 +591,26 @@ def _lectura_interrupcion(resultado: Mapping[str, Any]) -> list[str]:
             f"`{clave}`: {_bloque_tiempo(datos_tiempos[clave])}" for clave in restantes
         )
         lineas.append(f"- **Tiempos de interrupción (ms, nearest-rank)**: {detalle_tiempos}")
+    negativos: list[str] = []
+    for clave in (
+        "interrupcion_escuchando_a_parada_cliente_ms",
+        "interrupcion_escuchando_a_cancel_enviado_ms",
+    ):
+        bloque = datos_tiempos.get(clave)
+        if not isinstance(bloque, Mapping):
+            continue
+        p50 = bloque.get("p50")
+        if isinstance(p50, int | float) and not isinstance(p50, bool) and p50 < 0:
+            negativos.append(f"`{clave}` = {p50:g} ms")
+    if negativos:
+        lineas.append(
+            f"- **Nota sobre tiempos negativos**: {'; '.join(negativos)} son un artefacto "
+            "del anclaje RMS a tramas de 32 ms del WAV (el `stop`/`cancel` ocurre en el "
+            "callback del VAD antes del commit del observador de fase en el microtask), no "
+            "un tiempo físico negativo; las métricas desde el inicio de voz etiquetado "
+            "(`interrupcion_inicio_voz_a_*`) son positivas. Se publican los valores crudos "
+            "sin recortar."
+        )
     lineas.append(
         "- En modo `fake` la respuesta del Turno siguiente es guionizada: se verifica que el "
         "prompt lleva el contexto del Turno interrumpido y que la continuación se persiste; "
@@ -658,6 +779,8 @@ def _seccion_interrupcion(
                 f"### Interrupción y Manos libres — {_etiqueta_modo(modo)}",
                 "",
                 f"- {_texto_corrida(ruta, resultado, 'interrupcion')}",
+                f"- **Comando reproducible:** `(cd frontend && npm run eval:interrupcion)` "
+                f"(resultado crudo `{ruta.name}`)",
                 "- **Qué prueba:** VAD real en Chromium headless, cierre por silencio, "
                 "interrupción con parada de audio y `cancel` por WebSocket, persistencia del "
                 "Turno interrumpido y contexto del Turno siguiente con audio WAV fijo. No "
@@ -710,6 +833,7 @@ def _seccion_latencia(
                 f"### Latencia y costo — {_etiqueta_modo(modo)}",
                 "",
                 f"- {_texto_corrida(ruta, resultado, 'latencia')}",
+                f"- **Comando reproducible:** `{_comando_reproduccion('latencia', resultado)}`",
                 f"- **Qué prueba:** {_que_prueba_suite('latencia', modo, resultado)}",
                 "",
                 tablas_markdown(resultado),
@@ -760,9 +884,10 @@ def _seccion_modos(seleccionados: Mapping[tuple[str, str], dict[str, Any]]) -> l
         "Herramientas, Memoria, latencia del LLM y red del proveedor); STT/TTS simulados "
         "de forma determinista. | STT/TTS reales, red de audio y calidad de la voz; "
         "depende de la clave y del presupuesto de la corrida. |",
-        "| `opencode-console` | Audio real (STT/TTS), chat, embeddings y búsqueda web "
-        "cuando el propietario cargue créditos. | Comparación entre proveedores o modelos "
-        "(fuera de alcance); no disponible sin créditos. |",
+        "| `opencode-console` (previsto, no implementado) | Audio real (STT/TTS), chat, "
+        "embeddings y búsqueda web cuando el propietario cargue créditos. | Comparación "
+        "entre proveedores o modelos (fuera de alcance); pendiente de créditos OpenCode "
+        "Console y no implementado en Fase B (ticket 14). |",
         "",
     ]
     if not hay_go:
@@ -784,10 +909,11 @@ def _seccion_modos(seleccionados: Mapping[tuple[str, str], dict[str, Any]]) -> l
     if not hay_console:
         lineas.extend(
             [
-                "**Audio real (OpenCode Console):** pendiente de créditos OpenCode "
-                "Console. Comando reproducible cuando estén disponibles: "
-                "`python -m evals run --banco tool_calling --modo opencode-console` "
-                "(y el resto de bancos con `--modo opencode-console`).",
+                "**Audio real (OpenCode Console, modo previsto `opencode-console`):** "
+                "pendiente de créditos OpenCode Console y no implementado en Fase B (ticket "
+                "14). El CLI reconoce `--modo opencode-console` y devuelve código 1 con un "
+                "mensaje claro sin tocar la base ni la red; no es todavía un comando "
+                "ejecutable de corrida.",
                 "",
             ]
         )
@@ -959,8 +1085,8 @@ def _seccion_limites(seleccionados: Mapping[tuple[str, str], dict[str, Any]]) ->
         "respuestas guionizadas: verifica el arnés, el contrato WebSocket/REST, el grader y "
         "la persistencia, pero **no** mide la calidad de un modelo, ni red externa, ni "
         "STT/TTS reales. `opencode-go` = LLM/embeddings reales con audio simulado "
-        "determinista; `opencode-console` = audio real pendiente de créditos OpenCode "
-        "Console.",
+        "determinista; `opencode-console` = modo previsto de audio real pendiente de "
+        "créditos OpenCode Console (no implementado en Fase B, ticket 14).",
         "- **Audio simulado vs real**: la eval de Interrupción usa WAV sintetizados "
         "(voces SAPI locales y ruido pseudoaleatorio) reproducidos por el micrófono falso "
         "de Chromium; no cubre micrófonos reales, acentos, ruido de sala ni modelos de "
@@ -992,8 +1118,14 @@ def _seccion_limites(seleccionados: Mapping[tuple[str, str], dict[str, Any]]) ->
         "- **Fecha y commit**: cada corrida registra su fecha UTC y el commit del worktree; "
         "los resultados no se reescriben. Una corrida real no ejecutada se publica como "
         "pendiente con su comando y sin cifras simuladas.",
-        "- **Privacidad**: los resultados no contienen clave, audio, texto de conversación "
-        "ni contenido de Recuerdos.",
+        "- **Privacidad**: los resultados crudos no contienen PII real, claves, "
+        "cabeceras `Authorization`, audio ni vectores, pero sí incluyen los textos "
+        "sintéticos de los escenarios (enunciados, guiones y expectativas), las "
+        "respuestas y argumentos del modelo y los Recuerdos de prueba necesarios para "
+        "auditar fallos (p. ej. `prompt_recuerdos`, `recuerdos_finales`, "
+        "`turnos_persistidos`). Los logs de producción (`turn`/`turn_metrics`) y las "
+        "trazas OTel no llevan contenido de conversación, Recuerdos, audio, vectores ni "
+        "Clave.",
         "",
     ]
     return lineas
@@ -1024,7 +1156,7 @@ def _seccion_reproduccion(latencia_fake_n: int) -> list[str]:
         "npm run eval:interrupcion",
         "```",
         "",
-        "Corridas reales opcionales (requieren `OPENCODE_API_KEY` o créditos; consumen "
+        "Corridas reales opcionales (requieren `OPENCODE_API_KEY`; consumen "
         "presupuesto y leen el tope de `--presupuesto-max-usd`):",
         "",
         "```bash",
@@ -1032,8 +1164,11 @@ def _seccion_reproduccion(latencia_fake_n: int) -> list[str]:
         "python -m evals run --banco memoria --modo opencode-go --presupuesto-max-usd 0.5",
         "python -m evals run --banco latencia --modo opencode-go --repeticiones 5 "
         "--presupuesto-max-usd 0.5",
-        "python -m evals run --banco tool_calling --modo opencode-console",
         "```",
+        "",
+        "El modo previsto `opencode-console` (audio real con OpenCode Console) está pendiente "
+        "de créditos y no implementado en Fase B (ticket 14): `--modo opencode-console` se "
+        "acepta en el CLI pero devuelve código 1 con un mensaje claro sin ejecutar corrida.",
         "",
     ]
 
@@ -1120,7 +1255,8 @@ def generar_reporte(
         "de precios versionada; si falta, `no disponible`.",
         "- **Modos**: `fake` (determinista, Proveedor falso, sin red externa), "
         "`opencode-go` (chat y embeddings reales contra OpenCode Go; STT/TTS simulados de "
-        "forma determinista) y `opencode-console` (audio real, pendiente de créditos).",
+        "forma determinista) y `opencode-console` (previsto: audio real, pendiente de "
+        "créditos y no implementado en Fase B, ticket 14).",
         "",
         *_seccion_bancos(con_rutas, bancos_dir),
         "",

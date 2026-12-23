@@ -21,6 +21,7 @@ class UpstreamGoSimulado:
         #  "tool_calls": [{"id": "...", "name": "...", "arguments": {...}}]}
         self.chat_stream_guiones: list[dict[str, Any]] = []
         self.chat_json_texto = '{"operaciones": []}'
+        self.incluir_usage = True
         self.default_list_cost = 0.000012
         self.list_cost_por_llamada: list[float] = []
         self.billing_source = "go-plus"
@@ -234,50 +235,49 @@ class UpstreamGoSimulado:
                 "choices": [{"index": 0, "delta": {}, "finish_reason": finish_reason}],
             },
         )
-        self._sse(
-            handler,
-            {
-                "id": "chatcmpl-sim",
-                "object": "chat.completion.chunk",
-                "created": 0,
-                "model": modelo,
-                "choices": [],
-                "usage": {
-                    "prompt_tokens": 37,
-                    "completion_tokens": 8,
-                    "total_tokens": 45,
-                    "opencode": self._usage_opencode(costo, 37, 8),
+        if self.incluir_usage:
+            self._sse(
+                handler,
+                {
+                    "id": "chatcmpl-sim",
+                    "object": "chat.completion.chunk",
+                    "created": 0,
+                    "model": modelo,
+                    "choices": [],
+                    "usage": {
+                        "prompt_tokens": 37,
+                        "completion_tokens": 8,
+                        "total_tokens": 45,
+                        "opencode": self._usage_opencode(costo, 37, 8),
+                    },
                 },
-            },
-        )
+            )
         self._sse(handler, "[DONE]")
 
     def _chat_json(self, handler: BaseHTTPRequestHandler, cuerpo: Mapping[str, Any]) -> None:
         modelo = str(cuerpo.get("model") or "deepseek-v4.1-flash")
         costo = self._siguiente_costo()
-        self._json(
-            handler,
-            200,
-            {
-                "id": "chatcmpl-sim",
-                "object": "chat.completion",
-                "created": 0,
-                "model": modelo,
-                "choices": [
-                    {
-                        "index": 0,
-                        "message": {"role": "assistant", "content": self.chat_json_texto},
-                        "finish_reason": "stop",
-                    }
-                ],
-                "usage": {
-                    "prompt_tokens": 50,
-                    "completion_tokens": 10,
-                    "total_tokens": 60,
-                    "opencode": self._usage_opencode(costo, 50, 10),
-                },
-            },
-        )
+        respuesta: dict[str, Any] = {
+            "id": "chatcmpl-sim",
+            "object": "chat.completion",
+            "created": 0,
+            "model": modelo,
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": self.chat_json_texto},
+                    "finish_reason": "stop",
+                }
+            ],
+        }
+        if self.incluir_usage:
+            respuesta["usage"] = {
+                "prompt_tokens": 50,
+                "completion_tokens": 10,
+                "total_tokens": 60,
+                "opencode": self._usage_opencode(costo, 50, 10),
+            }
+        self._json(handler, 200, respuesta)
 
     def _embeddings(self, handler: BaseHTTPRequestHandler, cuerpo: Mapping[str, Any]) -> None:
         entrada = cuerpo.get("input", [])

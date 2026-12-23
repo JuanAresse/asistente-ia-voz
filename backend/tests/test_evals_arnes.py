@@ -103,6 +103,16 @@ def test_cli_run_tracer_pasa_3_de_3_y_escribe_resultado_crudo(tmp_path: Path) ->
     assert isinstance(datos["fecha"], str) and "T" in datos["fecha"]
     assert isinstance(datos["commit"], str) and datos["commit"]
     assert set(datos["modelos"]) == {"chat", "stt", "tts", "embeddings"}
+    condiciones = datos["condiciones"]
+    assert condiciones["plataforma"] == sys.platform
+    assert condiciones["sistema_operativo"]
+    assert condiciones["python"]
+    assert condiciones["base_datos"]["host"] == "localhost"
+    assert isinstance(condiciones["base_datos"]["puerto"], int)
+    assert condiciones["base_datos"]["base"]
+    condicion_serializada = json.dumps(condiciones, ensure_ascii=False)
+    assert "vox:vox" not in condicion_serializada
+    assert "password" not in condicion_serializada.lower()
 
     banco = cargar_banco(ruta_banco)
     assert datos["banco"] == {
@@ -467,6 +477,76 @@ def test_arnes_verifica_herramientas_ofrecidas_en_buscar_web_desactivada(
     assert codigo == 0
     datos: dict[str, Any] = json.loads(salida.read_text(encoding="utf-8"))
     assert datos["resumen"]["aciertos"] == 1
+
+
+def test_commit_actual_falla_con_mensaje_claro_si_git_no_responde(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from evals import arnes
+
+    def fallar(*args: Any, **kwargs: Any) -> Any:
+        raise FileNotFoundError("git no está en PATH")
+
+    monkeypatch.setattr(subprocess, "run", fallar)
+    with pytest.raises(arnes.CommitDesconocidoError) as excinfo:
+        arnes.commit_actual()
+    assert "git rev-parse HEAD" in str(excinfo.value)
+    assert "VOX_EVAL_COMMIT" in str(excinfo.value)
+
+
+def test_cli_run_falla_claro_si_no_se_resuelve_el_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from evals import arnes
+
+    ruta_banco = _banco_tracer(tmp_path)
+    salida = tmp_path / "sin-commit.json"
+
+    def fallar() -> str:
+        raise arnes.CommitDesconocidoError(
+            "No se pudo ejecutar `git rev-parse HEAD`: git no está disponible"
+        )
+
+    monkeypatch.setattr(arnes, "commit_actual", fallar)
+    codigo = main(["run", "--banco", str(ruta_banco), "--salida", str(salida)])
+    assert codigo == 1
+    capturado = capsys.readouterr()
+    assert "commit" in capturado.err.lower()
+    assert "git rev-parse HEAD" in capturado.err
+    assert "Traceback" not in capturado.err
+    assert not salida.exists()
+
+
+def test_config_proveedor_aplica_capacidades_declaradas_del_guion() -> None:
+    from types import SimpleNamespace
+
+    from evals import arnes
+
+    fake = SimpleNamespace(base_url="http://127.0.0.1:8787/v1")
+    guion = {
+        "proveedor": {
+            "usar_busqueda_web_nativa": False,
+            "capacidades_declaradas": {"stt": True, "embeddings": False, "otra": "no"},
+        }
+    }
+    config = arnes._config_proveedor(guion, fake)  # type: ignore[arg-type]
+    assert config["preset"] == "custom"
+    assert config["base_url"] == "http://127.0.0.1:8787/v1"
+    assert config["capacidades_declaradas"] == {
+        "stt": True,
+        "tts": False,
+        "embeddings": False,
+    }
+    assert config["usar_busqueda_web_nativa"] is False
+
+    base = arnes._config_proveedor({})
+    assert base["preset"] == "openai"
+    assert base["base_url"] is None
+    assert base["capacidades_declaradas"] == {
+        "stt": False,
+        "tts": False,
+        "embeddings": False,
+    }
 
 
 def test_guardar_resultado_por_defecto_usa_nombre_estable(tmp_path: Path) -> None:

@@ -157,6 +157,32 @@ def test_script_smoke_solo_validar_comprueba_entorno_y_compose() -> None:
     assert "no se levantó el stack" in resultado.stdout
 
 
+def test_script_smoke_rechaza_proyecto_que_no_sea_vox_smoke() -> None:
+    modulo = _cargar_script_smoke()
+    assert modulo.validar_proyecto("vox-smoke-t11") == "vox-smoke-t11"
+    for invalido in ("vox", "vox-prod", "vox-produccion", "smoke-t11", "vox-smoke-", "otro"):
+        with pytest.raises(modulo.SmokeError, match="vox-smoke-"):
+            modulo.validar_proyecto(invalido)
+    with pytest.raises(modulo.SmokeError, match="vox-smoke-"):
+        modulo.bajar_stack("vox", PUERTO_SMOKE)
+
+
+def test_script_smoke_cli_rechaza_proyecto_vox_sin_tocar_docker() -> None:
+    resultado = subprocess.run(
+        [sys.executable, str(SCRIPT_SMOKE), "--solo-validar", "--proyecto", "vox"],
+        cwd=RAIZ,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+    assert resultado.returncode != 0
+    assert "ERROR" in resultado.stderr
+    assert "vox-smoke-" in resultado.stderr
+    assert "Traceback" not in resultado.stderr
+
+
 def test_script_smoke_falla_con_mensaje_claro_si_docker_no_esta_disponible() -> None:
     resultado = subprocess.run(
         [sys.executable, str(SCRIPT_SMOKE), "--solo-validar"],

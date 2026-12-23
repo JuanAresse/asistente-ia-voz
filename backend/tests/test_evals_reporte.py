@@ -535,6 +535,254 @@ def test_cli_reporte_escribe_y_verifica(tmp_path: Path) -> None:
     )
 
 
+def test_reporte_muestra_condiciones_no_registradas_sin_inventar(tmp_path: Path) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+    assert "no registrada en el crudo (corrida anterior al campo)" in reporte
+    assert "Condiciones conocidas de la sesión de ejecución local" not in reporte
+    assert "Windows 11 10.0.26300 x64" not in reporte
+    seccion = reporte.split("## Condiciones por corrida", 1)[1].split("## Tool calling", 1)[0]
+    assert seccion.count("no registrada en el crudo (corrida anterior al campo)") >= 2
+
+
+def _interrupcion_sintetica(
+    *,
+    p50_parada: float,
+    p50_cancel: float,
+    p95_parada: float | None = None,
+    p95_cancel: float | None = None,
+    condiciones: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    datos: dict[str, Any] = json.loads(
+        (RESULTADOS_DIR / "20261222-011407-interrupcion-fake.json").read_text(encoding="utf-8")
+    )
+    datos["fecha"] = "2027-01-01T03:00:00.000Z"
+    datos["commit"] = "ffff6666ffff6666ffff6666ffff6666ffff6666"
+    tiempos = datos["resumen"]["tiempos_ms"]
+    tiempos["interrupcion_escuchando_a_parada_cliente_ms"] = {
+        "n": 1,
+        "p50": p50_parada,
+        "p95": p50_parada if p95_parada is None else p95_parada,
+    }
+    tiempos["interrupcion_escuchando_a_cancel_enviado_ms"] = {
+        "n": 2,
+        "p50": p50_cancel,
+        "p95": p50_cancel if p95_cancel is None else p95_cancel,
+    }
+    if condiciones is None:
+        datos.pop("condiciones", None)
+    else:
+        datos["condiciones"] = condiciones
+    return datos
+
+
+def _directorio_sintetico_sin_nota(tmp_path: Path) -> Path:
+    directorio = tmp_path / "resultados_otros"
+    directorio.mkdir(parents=True)
+    (directorio / "20270101-000000-tool_calling-fake.json").write_text(
+        json.dumps(_tool_calling_fake(), ensure_ascii=False), encoding="utf-8"
+    )
+    (directorio / "20270101-010000-memoria-fake.json").write_text(
+        json.dumps(_memoria_fake(), ensure_ascii=False), encoding="utf-8"
+    )
+    latencia = _latencia_fake()
+    latencia.pop("condiciones", None)
+    (directorio / "20270101-020000-latencia-fake.json").write_text(
+        json.dumps(latencia, ensure_ascii=False), encoding="utf-8"
+    )
+    (directorio / "20270101-030000-interrupcion-fake.json").write_text(
+        json.dumps(
+            _interrupcion_sintetica(p50_parada=5.0, p50_cancel=6.0, p95_parada=5.5, p95_cancel=7.0),
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    return directorio
+
+
+def test_reporte_sintetico_no_inventa_condiciones_historicas_ni_tiempos_negativos(
+    tmp_path: Path,
+) -> None:
+    directorio = _directorio_sintetico_sin_nota(tmp_path)
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+    assert "Condiciones conocidas de la sesión de ejecución local" not in reporte
+    assert "Windows 11 10.0.26300 x64" not in reporte
+    assert "AMD64 Family 23 Model 104" not in reporte
+    assert "localhost:5433" not in reporte
+    seccion = reporte.split("## Condiciones por corrida", 1)[1].split("## Tool calling", 1)[0]
+    assert "no registrada en el crudo (corrida anterior al campo)" in seccion
+    assert "Windows" not in seccion and "PostgreSQL" not in seccion
+    assert "Nota sobre tiempos negativos" not in reporte
+    assert "artefacto del anclaje RMS" not in reporte
+    assert "-1.8" not in reporte and "-2.2" not in reporte
+
+
+def test_reporte_usa_condiciones_del_json_sintetico_sin_atribuir_otras(
+    tmp_path: Path,
+) -> None:
+    directorio = _directorio_sintetico_sin_nota(tmp_path)
+    latencia = _latencia_fake()
+    latencia["condiciones"] = {
+        "sistema_operativo": "SO-Sintetico",
+        "base_datos": {
+            "motor": "PostgreSQL sintetica",
+            "host": "db.invalid",
+            "puerto": 1234,
+            "base": "demo",
+        },
+    }
+    (directorio / "20270101-020000-latencia-fake.json").write_text(
+        json.dumps(latencia, ensure_ascii=False), encoding="utf-8"
+    )
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+    seccion = reporte.split("## Condiciones por corrida", 1)[1].split("## Tool calling", 1)[0]
+    assert "SO-Sintetico" in seccion
+    assert "PostgreSQL sintetica (db.invalid:1234/demo)" in seccion
+    assert "Windows 11" not in seccion
+    assert "localhost:5433" not in seccion
+
+
+def test_reporte_nota_de_tiempos_negativos_sale_del_resultado_seleccionado(
+    tmp_path: Path,
+) -> None:
+    directorio = _directorio_sintetico_sin_nota(tmp_path)
+    sin_negativos = generar_reporte(directorio, BANCOS_DIR)
+    assert "Nota sobre tiempos negativos" not in sin_negativos
+    (directorio / "20270101-030000-interrupcion-fake.json").write_text(
+        json.dumps(
+            _interrupcion_sintetica(
+                p50_parada=-5.5,
+                p50_cancel=-7.25,
+                p95_parada=-5.0,
+                p95_cancel=-7.0,
+            ),
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    con_negativos = generar_reporte(directorio, BANCOS_DIR)
+    assert "Nota sobre tiempos negativos" in con_negativos
+    assert "`interrupcion_escuchando_a_parada_cliente_ms` = -5.5 ms" in con_negativos
+    assert "`interrupcion_escuchando_a_cancel_enviado_ms` = -7.25 ms" in con_negativos
+    assert "artefacto del anclaje RMS a tramas de 32 ms" in con_negativos
+    assert "-1.8" not in con_negativos and "-2.2" not in con_negativos
+
+
+def test_reporte_versionado_muestra_nota_historica_y_tiempos_negativos_reales() -> None:
+    reporte = generar_reporte()
+    assert "Condiciones conocidas de la sesión de ejecución local" in reporte
+    assert "Windows 11 10.0.26300 x64" in reporte
+    assert "AMD64 Family 23 Model 104 (16 hilos)" in reporte
+    assert "PostgreSQL con pgvector en `localhost:5433`" in reporte
+    assert "a no están grabadas en esos dos JSON" not in reporte
+    assert "pero no están grabadas en esos dos JSON." in reporte
+    assert "`interrupcion_escuchando_a_parada_cliente_ms` = -1.8 ms" in reporte
+    assert "`interrupcion_escuchando_a_cancel_enviado_ms` = -2.2 ms" in reporte
+    assert "artefacto del anclaje RMS a tramas de 32 ms" in reporte
+
+
+def test_reporte_nota_historica_solo_con_los_json_versionados_exactos(
+    tmp_path: Path,
+) -> None:
+    parcial = _directorio_sintetico_sin_nota(tmp_path / "parcial")
+    shutil.copy(
+        RESULTADOS_DIR / "20261223-162527-latencia-opencode-go.json",
+        parcial / "20261223-162527-latencia-opencode-go.json",
+    )
+    assert "Condiciones conocidas de la sesión de ejecución local" not in generar_reporte(
+        parcial, BANCOS_DIR
+    )
+
+    completo = tmp_path / "completo"
+    completo.mkdir()
+    for nombre in (
+        "20261222-002011-tool_calling-fake.json",
+        "20261223-154537-tool_calling-opencode-go.json",
+        "20261222-001136-memoria-fake.json",
+        "20261223-160435-memoria-opencode-go.json",
+        "20261223-162527-latencia-opencode-go.json",
+    ):
+        shutil.copy(RESULTADOS_DIR / nombre, completo / nombre)
+    shutil.copy(
+        parcial / "20270101-030000-interrupcion-fake.json",
+        completo / "20270101-030000-interrupcion-fake.json",
+    )
+    reporte = generar_reporte(completo, BANCOS_DIR)
+    assert "Condiciones conocidas de la sesión de ejecución local" in reporte
+    assert "Windows 11 10.0.26300 x64" in reporte
+
+
+def test_reporte_muestra_comandos_reproducibles_con_configuracion_real() -> None:
+    reporte = generar_reporte(RESULTADOS_DIR, BANCOS_DIR)
+    seleccionados = seleccionar_resultados(RESULTADOS_DIR)
+    for (banco_id, modo), resultado in seleccionados.items():
+        if banco_id == "interrupcion":
+            assert "(cd frontend && npm run eval:interrupcion)" in reporte
+            continue
+        configuracion = resultado["configuracion"]
+        comando = f"python -m evals run --banco {banco_id} --modo {modo}"
+        repeticiones = configuracion.get("repeticiones")
+        if isinstance(repeticiones, int):
+            comando += f" --repeticiones {repeticiones}"
+        presupuesto = configuracion.get("presupuesto_max_usd")
+        if presupuesto is not None:
+            comando += f" --presupuesto-max-usd {presupuesto}"
+        assert comando in reporte, (banco_id, modo, comando)
+    for esperado in (
+        "--banco tool_calling --modo opencode-go --repeticiones 2 --presupuesto-max-usd 2.0",
+        "--banco memoria --modo opencode-go --repeticiones 1 --presupuesto-max-usd 2.0",
+        "--banco latencia --modo opencode-go --repeticiones 5 --presupuesto-max-usd 0.5",
+    ):
+        assert esperado in reporte
+
+
+def test_reporte_cambia_el_comando_si_cambia_la_configuracion_del_json(tmp_path: Path) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    datos = _latencia_real()
+    datos["configuracion"]["repeticiones"] = 7
+    datos["configuracion"]["presupuesto_max_usd"] = 1.25
+    (directorio / "20270102-020000-latencia-opencode-go.json").write_text(
+        json.dumps(datos, ensure_ascii=False), encoding="utf-8"
+    )
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+    assert (
+        "--banco latencia --modo opencode-go --repeticiones 7 --presupuesto-max-usd 1.25" in reporte
+    )
+
+
+def test_reporte_privacidad_real_y_nota_de_tiempos_negativos() -> None:
+    reporte = generar_reporte()
+    assert "no contienen PII real, claves, cabeceras `Authorization`, audio ni vectores" in reporte
+    assert "textos sintéticos de los escenarios" in reporte
+    assert "`turn_metrics`" in reporte
+    assert "texto de conversación ni contenido de Recuerdos" not in reporte
+    assert "artefacto del anclaje RMS a tramas de 32 ms" in reporte
+    assert "no un tiempo físico negativo" in reporte
+    assert "-1.8" in reporte and "-2.2" in reporte
+    assert "interrupcion_inicio_voz_a_*" in reporte
+
+
+def test_readme_evals_sin_afirmaciones_obsoletas_de_resultados_reales() -> None:
+    texto = (RAIZ / "backend" / "evals" / "README.md").read_text(encoding="utf-8")
+    assert "0.13103231" in texto
+    assert "0.110571" not in texto
+    for nombre in (
+        "20261223-154537-tool_calling-opencode-go.json",
+        "20261223-160435-memoria-opencode-go.json",
+        "20261223-162527-latencia-opencode-go.json",
+    ):
+        assert nombre in texto
+    assert (
+        "La corrida real de `latencia` (`--modo opencode-go`) y la de audio real "
+        "(`opencode-console`) no se ejecutaron en esta sesión." not in texto
+    )
+    assert "sí está versionada en `resultados/20261223-162527-latencia-opencode-go.json`" in texto
+    assert "artefacto del anclaje RMS a tramas de 32 ms" in texto
+    assert "El JSON no guarda texto de conversación, audio ni Clave." not in texto
+    assert "textos sintéticos de los escenarios" in texto
+    assert "RESERVA_CONSERVADORA_USD_POR_MILLON" in texto
+
+
 def test_seleccionar_resultados_toma_la_corrida_mas_reciente_por_banco_y_modo(
     tmp_path: Path,
 ) -> None:

@@ -18,6 +18,8 @@ from app.observability.trazas import (
 )
 from tests.helpers import DATABASE_URL
 
+pytest.importorskip("opentelemetry.sdk", reason="extra [otel] no instalado")
+
 
 def _bloquear_importacion_otel(monkeypatch: pytest.MonkeyPatch) -> None:
     """Simula la ausencia del extra [otel]: SDK y exportador no instalados.
@@ -204,14 +206,14 @@ def test_trazador_inyectado_crea_arbol_sin_tocar_el_proveedor_global(
     assert trazas.proveedor is provider
 
     with trazas.abrir_span(
-        "vox.padre", atributos={"vox.a": 1, "vox.omitido": None}, tipo="interno"
+        "vox.padre", atributos={"vox.turno_id": 1, "vox.memory.top_k": None}, tipo="interno"
     ) as padre:
         assert padre.activo is True
-        padre.poner("vox.b", 2)
-        padre.poner_si("vox.no_va", None)
-        with trazas.abrir_span("vox.hijo", atributos={"vox.hijo": True}, tipo="cliente") as hijo:
+        padre.poner("vox.idioma", 2)
+        padre.poner_si("vox.memory.top_k", None)
+        with trazas.abrir_span("vox.hijo", atributos={"vox.tool.ok": True}, tipo="cliente") as hijo:
             hijo.marcar_error("fallo_x")
-            hijo.poner_duracion("vox.duracion_ms")
+            hijo.poner_duracion("vox.stt.duracion_ms")
 
     assert otel_trace.get_tracer_provider() is global_antes
 
@@ -227,12 +229,12 @@ def test_trazador_inyectado_crea_arbol_sin_tocar_el_proveedor_global(
     assert hijo_span.context.trace_id == padre_span.context.trace_id
 
     attrs_padre = dict(padre_span.attributes or {})
-    assert attrs_padre == {"vox.a": 1, "vox.b": 2}
+    assert attrs_padre == {"vox.turno_id": 1, "vox.idioma": 2}
     attrs_hijo = dict(hijo_span.attributes or {})
-    assert attrs_hijo["vox.hijo"] is True
+    assert attrs_hijo["vox.tool.ok"] is True
     assert attrs_hijo["error.type"] == "fallo_x"
-    assert isinstance(attrs_hijo["vox.duracion_ms"], float)
-    assert attrs_hijo["vox.duracion_ms"] >= 0
+    assert isinstance(attrs_hijo["vox.stt.duracion_ms"], float)
+    assert attrs_hijo["vox.stt.duracion_ms"] >= 0
     assert hijo_span.status.status_code is StatusCode.ERROR
     assert padre_span.status.status_code is not StatusCode.ERROR
     assert list(padre_span.events) == []
@@ -243,6 +245,63 @@ def test_trazador_inyectado_crea_arbol_sin_tocar_el_proveedor_global(
     with trazas.abrir_span("vox.despues"):
         pass
     assert "vox.despues" in {span.name for span in exporter.get_finished_spans()}
+
+
+def test_atributos_fuera_de_la_lista_blanca_se_descartan_antes_del_sdk(
+    proveedor_en_memoria: tuple[Any, Any],
+) -> None:
+    from app.observability.trazas import ATRIBUTOS_PERMITIDOS
+
+    provider, exporter = proveedor_en_memoria
+    trazas = crear_trazas(_settings_otel(), tracer_provider=provider)
+    with trazas.abrir_span(
+        "vox.privacidad",
+        atributos={
+            "gen_ai.operation.name": "chat",
+            "gen_ai.request.model": "gpt-4o-mini",
+            "vox.turno_id": "turno-1",
+            "gen_ai.input.messages": [{"role": "user", "content": "texto-secreto"}],
+            "gen_ai.system_instructions": "instrucciones-privadas",
+            "gen_ai.tool.definitions": '[{"name": "recuerdo"}]',
+            "vox.atributo.no.documentado": "no-debe-salir",
+            "atributo.raro": "tampoco",
+        },
+    ) as span:
+        span.poner("gen_ai.output.messages", [{"role": "assistant", "content": "secreto"}])
+        span.poner("gen_ai.tool.call.arguments", '{"contenido": "secreto"}')
+        span.poner("gen_ai.memory.query.text", "consulta secreta")
+        span.poner("vox.llm.operacion", "chat")
+        span.poner("error.type", None)
+        span.poner("vox.memory.top_k", 8)
+        span.marcar_error("error_interno")
+    trazas.apagar()
+
+    (span_doc,) = exporter.get_finished_spans()
+    attrs = dict(span_doc.attributes or {})
+    assert attrs == {
+        "gen_ai.operation.name": "chat",
+        "gen_ai.request.model": "gpt-4o-mini",
+        "vox.turno_id": "turno-1",
+        "vox.llm.operacion": "chat",
+        "vox.memory.top_k": 8,
+        "error.type": "error_interno",
+    }
+    assert {
+        "gen_ai.input.messages",
+        "gen_ai.output.messages",
+        "gen_ai.system_instructions",
+        "gen_ai.tool.definitions",
+        "gen_ai.tool.call.arguments",
+        "gen_ai.memory.query.text",
+        "vox.atributo.no.documentado",
+        "atributo.raro",
+    }.isdisjoint(attrs)
+    assert "texto-secreto" not in repr(attrs)
+    assert "vox.atributo.no.documentado" not in ATRIBUTOS_PERMITIDOS
+    assert "gen_ai.input.messages" not in ATRIBUTOS_PERMITIDOS
+    assert "gen_ai.output.messages" not in ATRIBUTOS_PERMITIDOS
+    assert "gen_ai.system_instructions" not in ATRIBUTOS_PERMITIDOS
+    assert "gen_ai.tool.definitions" not in ATRIBUTOS_PERMITIDOS
 
 
 def test_proveedor_otlp_propio_usa_resource_service_name_y_version() -> None:

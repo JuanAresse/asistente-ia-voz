@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import io
 import json
+import threading
+import time
 import wave
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -421,6 +423,155 @@ def test_puente_presupuesto_aborta_antes_de_exceder_y_bloquea_tras_alcanzar_tope
             assert puente.gastado_usd == pytest.approx(0.01)
             with pytest.raises(go_real.PresupuestoExcedidoError):
                 puente.verificar_presupuesto()
+
+
+def _chat_go(
+    cliente: httpx.Client,
+    puente: go_real.ProveedorPuenteGo,
+    *,
+    max_tokens: int = 3000,
+    stream: bool = True,
+) -> httpx.Response:
+    cuerpo: dict[str, Any] = {
+        "model": "deepseek-v4.1-flash",
+        "messages": [{"role": "user", "content": "Hola"}],
+        "max_tokens": max_tokens,
+    }
+    if stream:
+        cuerpo["stream"] = True
+    return cliente.post(f"{puente.base_url}/chat/completions", json=cuerpo)
+
+
+def test_puente_modelo_sin_precio_usa_reserva_conservadora_y_bloquea_si_no_cabe() -> None:
+    assert go_real.RESERVA_CONSERVADORA_USD_POR_MILLON > 0
+    cuerpo = {"model": "text-embedding-3-small", "input": ["hola"]}
+    with (
+        _upstream() as up,
+        _puente(up, presupuesto=0.00002) as puente,
+        httpx.Client(timeout=20) as cliente,
+    ):
+        respuesta = cliente.post(f"{puente.base_url}/embeddings", json=cuerpo)
+        assert respuesta.status_code == 402
+        assert respuesta.json()["error"]["code"] == "presupuesto_excedido"
+        assert up.requests == []
+        assert puente.presupuesto_agotado is True
+        assert puente.gastado_usd == 0.0
+        (bloqueada,) = puente.llamadas_todas()
+        assert bloqueada["bloqueada_por_presupuesto"] is True
+        assert bloqueada["costo_usd"] == 0.0
+
+    with (
+        _upstream() as up,
+        _puente(up, presupuesto=0.001) as puente,
+        httpx.Client(timeout=20) as cliente,
+    ):
+        up.default_list_cost = 0.000012
+        respuesta = cliente.post(f"{puente.base_url}/embeddings", json=cuerpo)
+        assert respuesta.status_code == 200
+        (llamada,) = puente.llamadas_todas()
+        assert llamada["list_cost_usd"] == 0.000012
+        assert llamada["costo_usd"] == 0.000012
+        assert puente.gastado_usd == pytest.approx(0.000012)
+
+
+def test_puente_presupuesto_reserva_concurrente_no_supera_tope() -> None:
+    resultados: list[httpx.Response] = []
+
+    def primera(puente: go_real.ProveedorPuenteGo) -> None:
+        with httpx.Client(timeout=20) as cliente:
+            resultados.append(_chat_go(cliente, puente, max_tokens=3000, stream=True))
+
+    with (
+        _upstream() as up,
+        _puente(up, presupuesto=0.0025) as puente,
+        httpx.Client(timeout=20) as cliente,
+    ):
+        up.default_list_cost = 0.0001
+        up.chat_stream_guiones = [
+            {"texto": "Hola", "fragmentos": ["Hola", " soy Vox."], "retraso": 0.8}
+        ]
+        hilo = threading.Thread(target=primera, args=(puente,))
+        hilo.start()
+        limite = time.monotonic() + 5.0
+        while len(up.requests) < 1 and time.monotonic() < limite:
+            time.sleep(0.02)
+        assert len(up.requests) == 1
+        segunda = _chat_go(cliente, puente, max_tokens=3000, stream=True)
+        hilo.join(timeout=10)
+        assert not hilo.is_alive()
+        assert resultados[0].status_code == 200
+        assert segunda.status_code == 402
+        assert segunda.json()["error"]["code"] == "presupuesto_excedido"
+        assert [peticion["path"] for peticion in up.requests] == ["/v1/chat/completions"]
+        assert puente.gastado_usd == pytest.approx(0.0001)
+        assert puente.presupuesto_agotado is True
+        assert sorted(c["status"] for c in puente.llamadas_todas()) == [200, 402]
+
+
+def test_puente_reconcilia_reserva_con_list_cost_real_y_libera_el_resto() -> None:
+    with (
+        _upstream() as up,
+        _puente(up, presupuesto=0.0020) as puente,
+        httpx.Client(timeout=20) as cliente,
+    ):
+        up.default_list_cost = 0.0001
+        r1 = _chat_go(cliente, puente, max_tokens=3000, stream=False)
+        assert r1.status_code == 200
+        assert puente.gastado_usd == pytest.approx(0.0001)
+        assert puente.reservado_usd == 0.0
+        r2 = _chat_go(cliente, puente, max_tokens=3000, stream=False)
+        assert r2.status_code == 200
+        assert len(up.requests) == 2
+        assert puente.gastado_usd == pytest.approx(0.0002)
+        assert puente.presupuesto_agotado is False
+        llamadas = puente.llamadas_todas()
+        assert [c["list_cost_usd"] for c in llamadas] == [0.0001, 0.0001]
+        assert [c["costo_usd"] for c in llamadas] == [0.0001, 0.0001]
+
+
+def test_puente_sin_usage_consume_reserva_conservadora_y_bloquea_la_siguiente() -> None:
+    with (
+        _upstream() as up,
+        _puente(up, presupuesto=0.0025) as puente,
+        httpx.Client(timeout=20) as cliente,
+    ):
+        up.incluir_usage = False
+        r1 = _chat_go(cliente, puente, max_tokens=3000, stream=True)
+        assert r1.status_code == 200
+        assert 0.0017 < puente.gastado_usd < 0.0020
+        (llamada,) = puente.llamadas_todas()
+        assert llamada["upstream"] is True
+        assert llamada["costo_usd"] is None
+        assert llamada["list_cost_usd"] is None
+        assert llamada["tokens"]["disponible"] is False
+        uso = go_real.resumen_uso_proveedor(puente.llamadas_todas(), presupuesto_max_usd=0.0025)
+        assert uso["totales"]["costo_usd"] is None
+        r2 = _chat_go(cliente, puente, max_tokens=3000, stream=False)
+        assert r2.status_code == 402
+        assert len(up.requests) == 1
+        assert [c["status"] for c in puente.llamadas_todas()] == [200, 402]
+
+
+def test_puente_fallo_de_transporte_consume_reserva_conservadora() -> None:
+    puente = go_real.ProveedorPuenteGo(
+        clave=CLAVE_GO_FALSA,
+        upstream_base_url="http://127.0.0.1:1/v1",
+        presupuesto_max_usd=0.0025,
+        precios=go_real.cargar_precios(),
+    )
+    try:
+        with httpx.Client(timeout=20) as cliente:
+            r1 = _chat_go(cliente, puente, max_tokens=3000, stream=False)
+            assert r1.status_code == 502
+            assert 0.0017 < puente.gastado_usd < 0.0020
+            (llamada,) = puente.llamadas_todas()
+            assert llamada["status"] == 502
+            assert llamada["costo_usd"] is None
+            r2 = _chat_go(cliente, puente, max_tokens=3000, stream=False)
+            assert r2.status_code == 402
+            assert [c["status"] for c in puente.llamadas_todas()] == [502, 402]
+    finally:
+        puente.close()
 
 
 def test_precios_versionados_y_estimacion() -> None:

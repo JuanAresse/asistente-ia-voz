@@ -1216,9 +1216,28 @@ function ejecutarGit(argumentos: string[]): string {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
-  } catch {
-    return "desconocido";
+  } catch (error) {
+    const detalle = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `No se pudo ejecutar \`git ${argumentos.join(" ")}\` en ${RAIZ_REPO}: ${detalle}. ` +
+        "Definí VOX_EVAL_COMMIT con el SHA del commit o ejecutá desde un checkout git con HEAD válido.",
+    );
   }
+}
+
+function commitActual(): string {
+  const desdeEntorno = process.env.VOX_EVAL_COMMIT?.trim();
+  if (desdeEntorno) {
+    return desdeEntorno;
+  }
+  const commit = ejecutarGit(["rev-parse", "HEAD"]);
+  if (!commit) {
+    throw new Error(
+      "`git rev-parse HEAD` devolvió un commit vacío. " +
+        "Definí VOX_EVAL_COMMIT con el SHA del commit o ejecutá desde un checkout git con HEAD válido.",
+    );
+  }
+  return commit;
 }
 
 function construirResumen(
@@ -1538,7 +1557,7 @@ test.describe("Eval de Interrupción y Manos libres (banco interrupcion v1)", ()
     const resultadoCrudo = {
       schema_version: 1,
       fecha,
-      commit: ejecutarGit(["rev-parse", "HEAD"]),
+      commit: commitActual(),
       modo: "fake",
       proveedor: "fake",
       modelos: {
