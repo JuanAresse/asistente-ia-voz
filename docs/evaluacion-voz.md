@@ -75,19 +75,19 @@ Comando reproducible: `python -m evals run --banco tool_calling --modo opencode-
 - Corrida: [`20261222-001136-memoria-fake.json`](../backend/evals/resultados/20261222-001136-memoria-fake.json) · fecha `2026-12-22T00:11:36+00:00` · commit `6dde5f1466eec38786757f88c74c2d5d30c02103` · banco `memoria` v1 · N=30 · modelos: chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings · configuración: semilla=0, repeticiones=1, max_casos=—, presupuesto_max_usd=—.
 - **Qué prueba:** Verifica el contrato de Memoria (guardar, actualizar, contradecir, olvidar, aislar Perfiles y fallback sin embeddings) contra PostgreSQL con pgvector, el prompt recibido por el Proveedor falso y la API real; las respuestas están guionizadas y no mide la calidad de un modelo.
 
-| Modo | Banco | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) | Inyección p95 (ms) | Contaminación | Duplicados residuales | Tasa de error |
-|---|---|---|---|---|---|---|---|---|---|
-| fake (determinista) | memoria v1 | 30 | 30/30 | 100.0 % [88.7, 100.0] | 701.7 | 909.2 | 0 | 0 | 0.0 % |
+| Modo | Banco | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) | Inyección p95 (ms) | Contaminación | Duplicados residuales | Tokens (ent/sal) | Costo (USD) | Tasa de error |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| fake (determinista) | memoria v1 | 30 | 30/30 | 100.0 % [88.7, 100.0] | 701.7 | 909.2 | 0 | 0 | no disponible | no disponible | 0.0 % |
 
-| Categoría | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) | Inyección p95 (ms) | Tasa de error |
-|---|---|---|---|---|---|---|
-| actualizar_preferencia | 5 | 5/5 | 100.0 % [56.6, 100.0] | 712.4 | 930.6 | 0.0 % |
-| aislar_perfiles | 4 | 4/4 | 100.0 % [51.0, 100.0] | 648.2 | 856.2 | 0.0 % |
-| contradecir | 4 | 4/4 | 100.0 % [51.0, 100.0] | 688.5 | 842.8 | 0.0 % |
-| fallback_sin_embeddings | 4 | 4/4 | 100.0 % [51.0, 100.0] | 691.4 | 859.7 | 0.0 % |
-| guardar_automatico | 5 | 5/5 | 100.0 % [56.6, 100.0] | 720.1 | 919.4 | 0.0 % |
-| guardar_explicito | 4 | 4/4 | 100.0 % [51.0, 100.0] | 677.5 | 909.2 | 0.0 % |
-| olvidar | 4 | 4/4 | 100.0 % [51.0, 100.0] | 666.9 | 1054.8 | 0.0 % |
+| Categoría | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) | Inyección p95 (ms) | Tokens (ent/sal) | Costo (USD) | Tasa de error |
+|---|---|---|---|---|---|---|---|---|
+| actualizar_preferencia | 5 | 5/5 | 100.0 % [56.6, 100.0] | 712.4 | 930.6 | no disponible | no disponible | 0.0 % |
+| aislar_perfiles | 4 | 4/4 | 100.0 % [51.0, 100.0] | 648.2 | 856.2 | no disponible | no disponible | 0.0 % |
+| contradecir | 4 | 4/4 | 100.0 % [51.0, 100.0] | 688.5 | 842.8 | no disponible | no disponible | 0.0 % |
+| fallback_sin_embeddings | 4 | 4/4 | 100.0 % [51.0, 100.0] | 691.4 | 859.7 | no disponible | no disponible | 0.0 % |
+| guardar_automatico | 5 | 5/5 | 100.0 % [56.6, 100.0] | 720.1 | 919.4 | no disponible | no disponible | 0.0 % |
+| guardar_explicito | 4 | 4/4 | 100.0 % [51.0, 100.0] | 677.5 | 909.2 | no disponible | no disponible | 0.0 % |
+| olvidar | 4 | 4/4 | 100.0 % [51.0, 100.0] | 666.9 | 1054.8 | no disponible | no disponible | 0.0 % |
 
 ### Memoria — corrida real
 
