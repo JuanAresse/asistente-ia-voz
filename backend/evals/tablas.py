@@ -121,18 +121,27 @@ def _costo(stats: Mapping[str, Any]) -> str:
     return "no disponible"
 
 
+def _aciertos(stats: Mapping[str, Any]) -> str:
+    n = stats.get("n", 0)
+    aciertos = stats.get("aciertos", 0)
+    texto = f"{aciertos}/{n}"
+    literal = stats.get("aciertos_literal")
+    if isinstance(literal, int) and not isinstance(literal, bool):
+        texto += f" (literal {literal}/{n})"
+    return texto
+
+
 def _fila_resumen(resultado: Mapping[str, Any]) -> str:
     resumen = resultado.get("resumen")
     stats: Mapping[str, Any] = resumen if isinstance(resumen, Mapping) else {}
     banco = resultado.get("banco")
     datos_banco: Mapping[str, Any] = banco if isinstance(banco, Mapping) else {}
     n = stats.get("n", 0)
-    aciertos = stats.get("aciertos", 0)
     celdas = [
         _etiqueta_modo(resultado.get("modo", "")),
         f"{datos_banco.get('id', '')} v{datos_banco.get('version', '')}",
         str(n),
-        f"{aciertos}/{n}",
+        _aciertos(stats),
         _exactitud_con_ic(stats),
         _latencia(stats.get("latencia_ms"), "p50"),
         _latencia(stats.get("latencia_ms"), "p95"),
@@ -163,12 +172,10 @@ def tabla_categorias(resultado: Mapping[str, Any]) -> str:
     for categoria in sorted(categorias):
         stats_brutas = categorias[categoria]
         stats: Mapping[str, Any] = stats_brutas if isinstance(stats_brutas, Mapping) else {}
-        n = stats.get("n", 0)
-        aciertos = stats.get("aciertos", 0)
         celdas = [
             str(categoria),
-            str(n),
-            f"{aciertos}/{n}",
+            str(stats.get("n", 0)),
+            _aciertos(stats),
             _exactitud_con_ic(stats),
             _latencia(stats.get("latencia_ms"), "p50"),
             _latencia(stats.get("latencia_ms"), "p95"),
@@ -184,14 +191,12 @@ def _fila_resumen_memoria(resultado: Mapping[str, Any]) -> str:
     stats: Mapping[str, Any] = resumen if isinstance(resumen, Mapping) else {}
     banco = resultado.get("banco")
     datos_banco: Mapping[str, Any] = banco if isinstance(banco, Mapping) else {}
-    n = stats.get("n", 0)
-    aciertos = stats.get("aciertos", 0)
     inyeccion = stats.get("latencia_inyeccion_ms")
     celdas = [
         _etiqueta_modo(resultado.get("modo", "")),
         f"{datos_banco.get('id', '')} v{datos_banco.get('version', '')}",
-        str(n),
-        f"{aciertos}/{n}",
+        str(stats.get("n", 0)),
+        _aciertos(stats),
         _exactitud_con_ic(stats),
         _latencia(inyeccion, "p50"),
         _latencia(inyeccion, "p95"),
@@ -223,13 +228,11 @@ def tabla_categorias_memoria(resultado: Mapping[str, Any]) -> str:
     for categoria in sorted(categorias):
         stats_brutas = categorias[categoria]
         stats: Mapping[str, Any] = stats_brutas if isinstance(stats_brutas, Mapping) else {}
-        n = stats.get("n", 0)
-        aciertos = stats.get("aciertos", 0)
         inyeccion = stats.get("latencia_inyeccion_ms")
         celdas = [
             str(categoria),
-            str(n),
-            f"{aciertos}/{n}",
+            str(stats.get("n", 0)),
+            _aciertos(stats),
             _exactitud_con_ic(stats),
             _latencia(inyeccion, "p50"),
             _latencia(inyeccion, "p95"),

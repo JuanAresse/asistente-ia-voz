@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 import warnings
@@ -205,12 +206,6 @@ def _imprimir_resumen(resultado: Mapping[str, Any], banco: Mapping[str, Any]) ->
         costo_mem = resumen.get("costo_usd")
         if "costo_usd" in resumen:
             print("Costo: no disponible" if costo_mem is None else f"Costo USD: {costo_mem}")
-        literal = resumen.get("aciertos_literal")
-        if literal is not None:
-            print(
-                f"Grader literal: {literal}/{resumen.get('n')} "
-                f"(criterio equivalencia: {resumen.get('aciertos')}/{resumen.get('n')})"
-            )
     else:
         print(
             f"Latencia total ms p50={latencia.get('p50')} p95={latencia.get('p95')} "
@@ -222,6 +217,12 @@ def _imprimir_resumen(resultado: Mapping[str, Any], banco: Mapping[str, Any]) ->
         )
         costo = resumen.get("costo_usd")
         print("Costo: no disponible" if costo is None else f"Costo USD: {costo}")
+    literal = resumen.get("aciertos_literal")
+    if literal is not None:
+        print(
+            f"Grader literal: {literal}/{resumen.get('n')} "
+            f"(criterio equivalencia: {resumen.get('aciertos')}/{resumen.get('n')})"
+        )
     tasa_error = float(resumen.get("tasa_error") or 0.0) * 100
     print(f"Tasa de error: {tasa_error:.1f}% ({resumen.get('errores')} errores de ejecución)")
 
@@ -577,7 +578,18 @@ def construir_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _configurar_salida_sin_errores() -> None:
+    """Evita UnicodeEncodeError al imprimir en consolas con codificación limitada."""
+    for nombre in ("stdout", "stderr"):
+        flujo = getattr(sys, nombre, None)
+        reconfigurar = getattr(flujo, "reconfigure", None)
+        if callable(reconfigurar):
+            with contextlib.suppress(OSError, ValueError):
+                reconfigurar(errors="replace")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    _configurar_salida_sin_errores()
     parser = construir_parser()
     args = parser.parse_args(argv)
     funcion = args.func
