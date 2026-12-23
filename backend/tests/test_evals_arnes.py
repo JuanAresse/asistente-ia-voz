@@ -487,7 +487,7 @@ def test_commit_actual_falla_con_mensaje_claro_si_git_no_responde(
     def fallar(*args: Any, **kwargs: Any) -> Any:
         raise FileNotFoundError("git no está en PATH")
 
-    monkeypatch.setattr(arnes.subprocess, "run", fallar)
+    monkeypatch.setattr(subprocess, "run", fallar)
     with pytest.raises(arnes.CommitDesconocidoError) as excinfo:
         arnes.commit_actual()
     assert "git rev-parse HEAD" in str(excinfo.value)
