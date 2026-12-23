@@ -70,6 +70,9 @@ def _tool_calling_real() -> dict[str, Any]:
         "pasos_medios": 1.5,
         "costo_usd": 0.0012,
         "tasa_error": 0.0,
+        "aciertos_literal": 0,
+        "exactitud_literal": 0.0,
+        "ic95_wilson_literal": [0.0, 0.7935],
     }
     return datos
 
@@ -250,7 +253,10 @@ def test_tabla_incluye_corridas_reales_opencode_go_cuando_existen(tmp_path: Path
         json.dumps(_latencia_real(), ensure_ascii=False), encoding="utf-8"
     )
     despues = generar_tabla(directorio, traza, idioma="es")
-    assert "opencode-go (deepseek-v4.1-flash): 1/2 · 50.0 % [9.5, 90.6] · 1.50 pasos" in despues
+    assert (
+        "opencode-go (deepseek-v4.1-flash): 1/2 · 50.0 % [9.5, 90.6] · 1.50 pasos · literal 0/2"
+        in despues
+    )
     assert "opencode-go (deepseek-v4.1-flash): 1500.0 / 2100.0 ms" in despues
     assert "opencode-go (deepseek-v4.1-flash): 0.000420 USD" in despues
     assert "opencode-go (deepseek-v4.1-flash): 10.0 % [1.8, 40.4] (1/10 Turnos fallidos)" in despues

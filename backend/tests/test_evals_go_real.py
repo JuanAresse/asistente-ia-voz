@@ -16,6 +16,7 @@ import pytest
 from evals import go_real
 from evals.cli import main
 from evals.esquema import recalcular_manifiesto
+from evals.estadistica import ic_wilson_redondeado
 from evals.grader import HerramientaObservada
 from tests.upstream_go_simulado import UpstreamGoSimulado
 
@@ -555,6 +556,73 @@ def test_grader_memoria_equivalente_acepta_parafrasis_y_mantiene_estricto_contad
     assert any("cantidad esperada" in error for error in resultado_old.errores)
 
 
+def test_grader_memoria_equivalente_ignora_roles_y_verbos_genericos_en_ingles() -> None:
+    from evals.memoria import ObservacionEscenario, PasoObservadoMemoria
+
+    caso: dict[str, Any] = {
+        "id": "mem-en",
+        "categoria": "guardar_explicito",
+        "esperado": {
+            "turnos": [
+                {
+                    "estado": "completado",
+                    "herramientas": [
+                        {
+                            "nombre": "recuerdo",
+                            "argumentos": {
+                                "accion": "guardar",
+                                "contenido": "The user prefers green tea",
+                            },
+                            "resultado": {"ok": True},
+                        }
+                    ],
+                }
+            ],
+            "recuerdos": {
+                "A": {
+                    "exactos": ["The user prefers green tea"],
+                    "cantidad": 1,
+                }
+            },
+            "prompt": [],
+            "metricas": [],
+        },
+    }
+    paso = PasoObservadoMemoria(
+        indice=0,
+        perfil="A",
+        estado_turno="completado",
+        eventos=[{"type": "assistant.done", "status": "completado"}],
+        turn_metrics={"estado": "completado"},
+        herramientas=[
+            HerramientaObservada(
+                nombre="recuerdo",
+                call_id="c1",
+                ok=True,
+                argumentos={
+                    "accion": "guardar",
+                    "contenido": "El usuario prefiere el té verde (green tea).",
+                },
+            )
+        ],
+        prompt_recuerdos=[],
+        prompt_encontrado=False,
+    )
+    observacion = ObservacionEscenario(
+        pasos=[paso],
+        recuerdos_finales={
+            "A": [
+                {
+                    "id": "r1",
+                    "contenido": "El usuario prefiere el té verde (green tea).",
+                    "critico": False,
+                }
+            ]
+        },
+    )
+    assert go_real.evaluar_escenario_memoria_equivalente(caso, observacion).errores == ()
+
+
 def test_grader_memoria_equivalente_cuenta_contaminacion_entre_perfiles_estricta() -> None:
     from evals.memoria import ObservacionEscenario, PasoObservadoMemoria
 
@@ -632,6 +700,7 @@ def _banco_go_sintetico(tmp_path: Path) -> Path:
                     "estado_turno": "completado",
                     "pasos_max": 1,
                     "texto_no_vacio": True,
+                    "texto_contiene": "texto guionado que el modelo real no dice",
                 },
                 "guion_fake": {"chat_replies": [{"texto": "Hola, soy Vox."}]},
             }
@@ -667,6 +736,7 @@ def test_cli_e2e_opencode_go_contra_upstream_simulado(
         )
         consola = capsys.readouterr()
         assert codigo == 0, consola.out + consola.err
+        assert "Grader literal: 0/1 (criterio equivalencia: 1/1)" in consola.out
         texto = salida.read_text(encoding="utf-8")
         datos: dict[str, Any] = json.loads(texto)
         assert "sk-go-fake-e2e" not in texto
@@ -703,6 +773,22 @@ def test_cli_e2e_opencode_go_contra_upstream_simulado(
         caso = datos["casos"][0]
         assert caso["passed"] is True
         assert caso["estado"] == "ok"
+        assert caso["errores"] == []
+        assert caso["criterio_grader"] == go_real.CRITERIO_TOOL_CALLING_REAL
+        assert caso["grader_literal"]["passed"] is False
+        assert any(
+            "no contiene" in error and "texto guionado" in error
+            for error in caso["grader_literal"]["errores"]
+        )
+        assert resumen["aciertos_literal"] == 0
+        assert resumen["exactitud_literal"] == 0.0
+        assert resumen["ic95_wilson_literal"] == ic_wilson_redondeado(0, 1)
+        assert datos["grader_real"]["criterio"] == go_real.CRITERIO_TOOL_CALLING_REAL
+        assert datos["grader_real"]["aciertos"] == 1
+        assert datos["grader_real"]["aciertos_literal"] == 0
+        assert datos["grader_real"]["n"] == 1
+        assert datos["por_categoria"]["sin_herramienta"]["aciertos_literal"] == 0
+        assert datos["por_categoria"]["sin_herramienta"]["exactitud_literal"] == 0.0
         assert caso["costo_usd"] == pytest.approx(expected_cost)
         assert caso["tokens"]["total"] == 107
 

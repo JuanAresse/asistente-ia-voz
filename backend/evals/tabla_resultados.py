@@ -74,6 +74,7 @@ _TEXTOS: dict[str, dict[str, str]] = {
         "sin_tarifa": "modelos falsos sin tarifa verificada",
         "sin_precio": "sin uso o precio verificado",
         "pasos": "pasos",
+        "literal": "literal",
         "contaminacion": "contaminación",
         "duplicados": "duplicados",
         "doc": "doc.",
@@ -133,6 +134,7 @@ _TEXTOS: dict[str, dict[str, str]] = {
         "sin_tarifa": "fake models have no verified tariff",
         "sin_precio": "no verified usage or price",
         "pasos": "steps",
+        "literal": "literal",
         "contaminacion": "cross-profile contamination",
         "duplicados": "duplicates",
         "doc": "documented",
@@ -267,6 +269,9 @@ def _resultado_exactitud(
             partes.append(f"{textos['contaminacion']} {contaminacion}")
         if duplicados is not None:
             partes.append(f"{textos['duplicados']} {duplicados}")
+    literal = _entero(stats.get("aciertos_literal"))
+    if literal is not None:
+        partes.append(f"{textos['literal']} {literal}/{n}")
     return " · ".join(partes)
 
 

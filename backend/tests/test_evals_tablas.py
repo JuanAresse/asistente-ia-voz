@@ -112,3 +112,36 @@ def test_tabla_resumen_tolera_datos_ausentes() -> None:
     fila = tabla_resumen(resultado).splitlines()[2]
     assert "| 0/0 |" in fila
     assert "| — | — | — | no disponible | no disponible | 0.0 % |" in fila
+
+
+def test_tabla_muestra_aciertos_literal_cuando_existe_criterio_de_equivalencia() -> None:
+    resultado = _resultado()
+    resultado["modo"] = "opencode-go"
+    literal = {
+        "aciertos_literal": 0,
+        "exactitud_literal": 0.0,
+        "ic95_wilson_literal": [0.0, 0.7935],
+    }
+    resultado["resumen"].update(literal)
+    resultado["por_categoria"]["una_herramienta"].update(literal)
+    assert "| 1/1 (literal 0/1) |" in tabla_resumen(resultado)
+    assert "| 1/1 (literal 0/1) |" in tabla_categorias(resultado)
+
+
+def test_cli_tablas_no_falla_si_stdout_no_codifica_unicode(tmp_path: Any, monkeypatch: Any) -> None:
+    import io
+    import json
+    import sys
+
+    from evals.cli import main
+
+    resultado = _resultado()
+    resultado["modo"] = "fake→"
+    ruta = tmp_path / "resultado.json"
+    ruta.write_text(json.dumps(resultado, ensure_ascii=False), encoding="utf-8")
+    buffer = io.BytesIO()
+    salida = io.TextIOWrapper(buffer, encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", salida)
+    assert main(["tablas", str(ruta)]) == 0
+    salida.flush()
+    assert b"fake" in buffer.getvalue()

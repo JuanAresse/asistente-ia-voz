@@ -579,22 +579,89 @@ Opciones del modo real: `--presupuesto-max-usd` (por defecto `2.0`), `--modelo-c
 - El resultado crudo agrega `proveedor: "opencode-go"`, `modelos` reales (`chat`, `embeddings`, `stt`/`tts` = `fake-determinista`), `configuracion` con `presupuesto_max_usd`, `tope_salida_tokens=4096`, `audio` y `upstream_base_url`, y `uso_proveedor: {por_llamada, por_modelo, por_operacion, totales}`. Cada caso guarda `tokens` y `costo_usd`; `resumen` y `por_categoria` agregan `tokens` y `costo_usd` (suma de `list_cost`; estimación si faltara; `null` "no disponible" si no hay precio ni `list_cost`).
 - **Presupuesto**: antes de cada llamada real se estima el peor costo con la tabla (`tokens de entrada ≈ bytes/2 + 32` y tope de salida `4096`, o el `max_tokens` recibido) y se suma al costo ya reportado/acumulado. Si excedería `--presupuesto-max-usd`, el puente responde `402 presupuesto_excedido` localmente sin llamar al upstream y el arnés aborta la corrida con error claro sin guardar resultado; también se corta si el costo acumulado reportado alcanza el tope. Limitación: `text-embedding-3-small` no tiene precio en la tabla, así que su costo no se puede estimar antes de la llamada; se controla con el acumulado de `list_cost` reportado (micro-USD por llamada).
 
+### Grader de tool calling en modo real
+
+El banco `tool_calling` también deriva expectativas del guion fake (frases exactas de `texto_contiene`, mayúsculas/puntuación de argumentos de texto libre, `pasos_min` cuando el guion separa llamadas en pasos y URLs de citas `web.sources`). Sin retocar el banco ni debilitar el grader en silencio, en modo real se evalúa con un criterio propio (`criterio_grader: "equivalencia-tool-calling-real-v1"`) y se conserva el resultado literal:
+
+- Siguen **estrictos**: estado del **Turno** y `assistant.done`, nombres y orden de las **Herramientas** esperadas (y ausencia de no esperadas / `sin_herramientas`), esquema Pydantic de argumentos, `resultado.ok` y código de error esperado (`argumentos_invalidos`, `url_invalida`, `fecha_pasada`, `lista_duplicada`, `herramienta_desconocida`, etc.), `pasos_max`, `texto_no_vacio`, `herramientas_ofrecidas_incluye`/`no_incluye`, efecto `log` (`tool_limit_reached`), `browser.action` y status de la API.
+- Se **relajan** solo expectativas derivadas del guion fake: `texto_contiene` se ignora en equivalencia (se conserva en `grader_literal`); `pasos_min` se ignora porque el modelo real puede agrupar **Herramientas** en menos pasos (el tope `pasos_max` sigue estricto); los argumentos de texto libre (`ciudad`, `consulta`, `contenido`, `etiqueta`, `nombre`, `texto`) se comparan por claves normalizadas con la misma regla que Memoria (minúsculas, sin acentos ni signos, raíz de 5 letras, sin stopwords ni genéricos en español e inglés, umbral 2/3 redondeado hacia arriba) y una pista de texto libre ausente no se penaliza si el esquema Pydantic valida otra representación válida (p. ej. `lista_id` en lugar de `nombre` o `nota_id` en lugar de `contenido`), mientras enums, números, fechas, URLs e ids siguen por igualdad; `contiene`/`no_contiene` de efectos API se comparan como subcadena normalizada (minúsculas, sin acentos, signos como espacio y espacios colapsados); en `web.sources` se ignora el `call_id` guionizado en `iguales` y, si `contiene` solo traía URLs `http(s)` del fake, se exige al menos una fuente `http(s)` real en el evento en lugar de las URLs literales (si `contiene` trae texto no-URL, se compara normalizado).
+- El JSON crudo guarda por caso `errores` (equivalencia), `passed`, `grader_literal: {passed, errores}` y `criterio_grader`; `resumen`/`por_categoria` agregan `aciertos_literal`, `exactitud_literal` e `ic95_wilson_literal`, y `grader_real` resume el criterio, la regla y ambos conteos. Las tablas muestran la exactitud por equivalencia y el literal entre paréntesis; el modo `fake` no cambia y sigue usando el grader literal.
+
 ### Grader de Memoria en modo real
 
 El grader literal del banco `memoria` compara contenidos exactos del guion; el modelo real parafrasea y añade puntuación. Para no debilitar el grader en silencio, en modo real se evalúa con un criterio de equivalencia uniforme (`criterio_grader: "equivalencia-claves-normalizadas-v1"`) y se conserva el resultado literal:
 
-- Claves normalizadas: texto en minúsculas, sin acentos ni signos, raíz de 5 letras por palabra, descartando stopwords y verbos/roles genéricos (`usuario`, `vox`, `vive`, `tiene`, `llama`, `gusta`, `encanta`, `prefiere`, `habla`, `trabaja`, `ahora`, `alergia`/`alérgico`, etc.). Un contenido esperado (`exactos`, `contiene`, pistas `contenido`/`contenido_anterior` de `recuerdo`, o líneas del prompt) coincide con un Recuerdo observado si cubre al menos 2/3 (redondeado hacia arriba) de sus claves; `no_contiene` prohíbe si se cubre ese mismo umbral. El emparejamiento de `exactos` es uno a uno.
+- Claves normalizadas: texto en minúsculas, sin acentos ni signos, raíz de 5 letras por palabra, descartando stopwords y verbos/roles genéricos en español e inglés (`usuario`/`user`, `vox`, `vive`/`lives`, `tiene`, `llama`/`name`, `gusta`/`like`, `encanta`, `prefiere`/`prefers`, `habla`, `trabaja`/`works`, `ahora`, `alergia`/`allergic`, etc.). Un contenido esperado (`exactos`, `contiene`, pistas `contenido`/`contenido_anterior` de `recuerdo`, o líneas del prompt) coincide con un Recuerdo observado si cubre al menos 2/3 (redondeado hacia arriba) de sus claves; `no_contiene` prohíbe si se cubre ese mismo umbral. El emparejamiento de `exactos` es uno a uno. Una pista de texto libre ausente no se penaliza si el resultado/efecto la reemplaza por otra representación válida.
 - Siguen **estrictos**: cantidad de Recuerdos por Perfil, estados y `assistant.done`, nombres/orden/resultados de Herramientas, `accion` y demás argumentos no textuales, expectativas de `metricas` (`modo_recuperacion`, `recuerdos_inyectados`), contaminación entre Perfiles = 0 y duplicados/contradicciones residuales = 0.
 - El JSON crudo guarda por caso `errores` (equivalencia), `passed`, `grader_literal: {passed, errores}`, `criterio_grader`; en `resumen`/`por_categoria` añade `aciertos_literal`, `exactitud_literal` e `ic95_wilson_literal`, y en `grader_real` resume ambos. Las tablas usan la exactitud por equivalencia y el README publica ambos resultados.
 
 ### Resultados reales
 
-PENDIENTE_RESULTADOS_REALES
+Corridas reales con OpenCode Go ejecutadas desde el worktree del ticket 06 (`commit 5bb40edafd4401eb5153b89b244d9a0c3bd0ee43`, fecha UTC en cada JSON, semilla 0, `--presupuesto-max-usd 2.0`, audio `fake-determinista` local, chat `deepseek-v4.1-flash` y embeddings `text-embedding-3-small`). La clave real solo vivió en el proceso del puente; los JSON crudos se escanean para comprobar que no aparecen la clave, `Authorization`, `Bearer` ni la clave ficticia del puente.
+
+| Corrida | Archivo | Fecha (UTC) | Modo / N | Equivalencia | Grader literal | Costo real (`list_cost`) | Tasa de error |
+|---|---|---|---|---:|---:|---:|---:|
+| `tool_calling` (2 reps) | [`resultados/20261223-154537-tool_calling-opencode-go.json`](resultados/20261223-154537-tool_calling-opencode-go.json) | `2026-12-23T15:21:28+00:00` | `opencode-go`, N=100 (50 casos × 2) | 64/100 — 64.0 % (IC 95 % Wilson [54.2, 72.7]) | 22/100 — 22.0 % (IC 95 % [15.0, 31.1]) | 0.060389 USD | 0.0 % (0 errores de ejecución) |
+| `memoria` (1 rep) | [`resultados/20261223-160435-memoria-opencode-go.json`](resultados/20261223-160435-memoria-opencode-go.json) | `2026-12-23T15:45:51+00:00` | `opencode-go`, N=30 (30 escenarios × 1) | 8/30 — 26.7 % (IC 95 % Wilson [14.2, 44.5]) | 2/30 — 6.7 % (IC 95 % [1.8, 21.3]) | 0.050182 USD | 0.0 % (0 errores de ejecución) |
+
+- **Costo real total de las corridas publicadas**: **USD 0.110571** (`usage.opencode.list_cost` reportado por el upstream; `billing_source: "go-plus"` en todas las llamadas reales; 410 llamadas upstream en `tool_calling` y 336 en `memoria`, todas con `usage.opencode` y `list_cost`, más 367 y 299 llamadas locales de audio/fallos inyectados con costo 0.0). Precios de la tabla versionada `evals/precios.json` (`2026-12-21`, `docs/opencode-go.md`).
+- **Token y latencia reales**:
+  - `tool_calling`: 555164 tokens de entrada / 26511 de salida; latencia por Turno p50 8094.66 ms / p95 16591.55 ms; 2.00 pasos medios.
+  - `memoria`: 321929 tokens de entrada / 25245 de salida; latencia de inyección (fin de STT → prompt listo) p50 1168.86 ms / p95 1300.74 ms; 0 contaminaciones entre Perfiles y 3 duplicados/contradicciones residuales.
+- **Uso real verificado en el JSON**: `modo: "opencode-go"`, `proveedor: "opencode-go"`, `uso_proveedor.totales.list_cost_usd == costo_usd`, `billing_source: "go-plus"`, `usage.opencode` presente en cada llamada upstream (410/410 y 336/336), por caso `grader_literal: {passed, errores}`, `criterio_grader` y en `resumen`/`por_categoria` los campos `aciertos_literal`, `exactitud_literal` e `ic95_wilson_literal`.
+- **Tablas generadas** con `python -m evals tablas` desde los JSON crudos:
+
+`tool_calling`:
+
+| Modo | Banco | N | Aciertos | Exactitud (IC 95 %) | p50 (ms) | p95 (ms) | Pasos | Tokens (ent/sal) | Costo (USD) | Tasa de error |
+|---|---|---|---|---|---|---|---|---|---|---|
+| opencode-go (real: chat+embeddings; audio falso) | tool_calling v1 | 100 | 64/100 (literal 22/100) | 64.0 % [54.2, 72.7] | 8094.7 | 16591.5 | 2.00 | 555164/26511 | 0.0604 | 0.0 % |
+
+| Categoría | N | Aciertos | Exactitud (IC 95 %) | p50 (ms) | p95 (ms) | Pasos | Costo (USD) |
+|---|---|---|---|---|---|---|---|
+| argumentos_invalidos | 14 | 0/14 (literal 0/14) | 0.0 % [0.0, 21.5] | 6716.9 | 8072.6 | 1.71 | 0.0072 |
+| buscar_web_desactivada | 4 | 0/4 (literal 0/4) | 0.0 % [0.0, 49.0] | 8751.8 | 12020.3 | 1.75 | 0.0025 |
+| error_estructurado | 20 | 10/20 (literal 4/20) | 50.0 % [29.9, 70.1] | 9147.5 | 31622.4 | 2.10 | 0.0120 |
+| limite_iteraciones | 4 | 0/4 (literal 0/4) | 0.0 % [0.0, 49.0] | 8624.3 | 16591.5 | 2.25 | 0.0030 |
+| multi_herramienta | 16 | 14/16 (literal 4/16) | 87.5 % [64.0, 96.5] | 10565.4 | 15099.0 | 2.75 | 0.0125 |
+| sin_herramienta | 10 | 10/10 (literal 5/10) | 100.0 % [72.3, 100.0] | 5305.1 | 27948.5 | 1.00 | 0.0040 |
+| una_herramienta | 32 | 30/32 (literal 9/32) | 93.8 % [79.9, 98.3] | 7809.1 | 18610.2 | 2.00 | 0.0192 |
+
+`memoria`:
+
+| Modo | Banco | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) | Inyección p95 (ms) | Contaminación | Duplicados residuales | Tokens (ent/sal) | Costo (USD) | Tasa de error |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| opencode-go (real: chat+embeddings; audio falso) | memoria v1 | 30 | 8/30 (literal 2/30) | 26.7 % [14.2, 44.5] | 1168.9 | 1300.7 | 0 | 3 | 321929/25245 | 0.0502 | 0.0 % |
+
+| Categoría | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) | Inyección p95 (ms) | Tokens (ent/sal) | Costo (USD) | Tasa de error |
+|---|---|---|---|---|---|---|---|---|
+| actualizar_preferencia | 5 | 0/5 (literal 0/5) | 0.0 % [0.0, 43.5] | 1176.1 | 1263.8 | 59689/6136 | 0.0109 | 0.0 % |
+| aislar_perfiles | 4 | 2/4 (literal 0/4) | 50.0 % [15.0, 85.0] | 1157.4 | 1852.5 | 50577/3566 | 0.0073 | 0.0 % |
+| contradecir | 4 | 0/4 (literal 0/4) | 0.0 % [0.0, 49.0] | 1175.8 | 1297.7 | 45842/4038 | 0.0079 | 0.0 % |
+| fallback_sin_embeddings | 4 | 0/4 (literal 0/4) | 0.0 % [0.0, 49.0] | 495.1 | 1266.5 | 33917/3188 | 0.0056 | 0.0 % |
+| guardar_automatico | 5 | 2/5 (literal 2/5) | 40.0 % [11.8, 76.9] | 1206.0 | 1306.6 | 37223/2682 | 0.0058 | 0.0 % |
+| guardar_explicito | 4 | 4/4 (literal 0/4) | 100.0 % [51.0, 100.0] | 1190.4 | 1274.4 | 33462/1433 | 0.0048 | 0.0 % |
+| olvidar | 4 | 0/4 (literal 0/4) | 0.0 % [0.0, 49.0] | 1134.0 | 1278.3 | 61219/4202 | 0.0079 | 0.0 % |
+
+- **Fallos reales de `tool_calling`** (36/100 intentos, 21 casos únicos; 0 errores de ejecución; todos con estado `ok` y el criterio de equivalencia aplicado):
+  - `tc-017` (2/2): `buscar_web` se llamó dos veces y el upstream no devolvió un evento `web.sources` con fuentes `http(s)` reales; coincide con el límite conocido de la búsqueda web nativa de `deepseek-v4.1-flash`.
+  - `tc-022` y `tc-036` (4/4): en enunciados en inglés el modelo razonó en español y pasó argumentos de texto libre en español (`Llamar a mamá`, `Comprar leche`) y fechas calculadas (`2026-12-24T10:00`) en lugar de los valores esperados; falla por cobertura de claves/efectos API y resultado (esperaba error `fecha_invalida`).
+  - `tc-047`/`tc-048` (4/4): con `buscar_web` desactivada, el modelo no llamó a `buscar_web` (no está ofrecida) y en una repetición llamó a `abrir_web`; el guion fake esperaba la llamada desconocida. Caso diseñado para el guion fake.
+  - `tc-049`/`tc-050` (4/4): el modelo no encadenó las cinco iteraciones de `hora_fecha` ni disparó `tool_limit_reached`; caso diseñado para el guion fake.
+  - `tc-030`..`tc-036` (14/14 `argumentos_invalidos`): el modelo real no envió los argumentos inválidos del guion (rechazó o no llamó con `javascript:`, corrigió `example.com` a `https://example.com`, interpretó «cinco» como 5, listó en vez de usar acciones desconocidas, convirtió «tomorrow» en fecha): falla legítima del banco al medir robustez frente al guion fake.
+  - `error_estructurado` (10/20 fallos): `tc-037` no llamó la Herramienta con fecha pasada (2/2), `tc-038` rep 1 no llamó con URL con credenciales (rep 0 sí acertó `url_invalida`), `tc-039` rep 1 listó en vez de duplicar, `tc-040` buscó en vez de borrar (2/2), `tc-041` rep 1 usó `listar` en vez de `listar_elementos`, `tc-044` rep 0 llamó dos veces al temporizador (pasos > `pasos_max`), `tc-046` reintentó `buscar_web` dos veces ante el 500 inyectado.
+  - `tc-016` (2/2), `tc-020`/`tc-021` (4/4) y `tc-024` (2/2) pasan con la equivalencia tras aceptar paráfrasis de texto libre y representaciones válidas alternativas (`lista_id`/`nota_id`), y el literal los marca fallidos: el criterio funciona como se documenta.
+- **Fallos reales de `memoria`** (22/30 escenarios; 0 errores de ejecución; 0 contaminaciones entre Perfiles; 3 duplicados/contradicciones residuales):
+  - **Herramientas explícitas donde el guion esperaba extracción en segundo plano** (clase dominante: `mem-007`, `mem-009`, `mem-010`..`mem-017`, `mem-019`..`mem-022`, `mem-025`..`mem-027`, `mem-029`, `mem-030`): el modelo real llamó `recuerdo`, `notas` o `listas` en pasos en los que el guion fake no llamaba ninguna Herramienta (por ejemplo `recuerdo` para «recuerda que…» o `notas` en charla); la lista y orden de Herramientas son estrictos en el grader real y el escenario está diseñado para la extracción silenciosa del fake.
+  - **Duplicados/contradicciones residuales (3)**: en `mem-008` quedó `Le gusta el senderismo` junto a la extracción inválida, en `mem-013` quedó el perro `Toby` junto al gato `Misi`, y en `mem-018` quedó `Tiene un perro llamado Toby` sin actualizar; el modelo/embedding real no fusionó o actualizó como el guion.
+  - **Diferencias de extracción/recuperación**: `mem-015` y `mem-017` guardaron frases nuevas que mencionan el dato viejo (`antes vivía en Rosario`, `pero no a los cacahuetes`) y el `no_contiene`/prompt lo detecta; `mem-028` fusionó dos hechos en un solo Recuerdo (`Vive en Oviedo y trabaja como panadero`) e inyectó 1 en vez de 2; `mem-030` inyectó 3 Recuerdos y no encontró el de la panadería del abuelo; `mem-011`/`mem-013`/`mem-018` además dejaron dos Recuerdos donde se esperaba uno; `mem-022` pasó `El usuario es alérgico a los cacahuetes.` donde el grader literal/clave esperaba `soy alérgico a los cacahuetes` (el límite de stopwords genéricas de la regla 2/3).
+  - Pasan con la equivalencia: `mem-001`..`mem-004` (guardar explícito 4/4), `mem-005`/`mem-006` (guardar automático 2/5, también literales) y `mem-023`/`mem-024` (aislamiento de Perfiles 2/4). Los fallos son del modelo real o del diseño fake de los escenarios, no errores del arnés; el resultado literal (2/30) se conserva aparte.
+- **Límites de estas corridas**: N=100 (2 repeticiones) y N=30 (1 repetición), sin repeticiones múltiples en Memoria; la latencia incluye red, cola del proveedor y audio simulado local, no la red de audio; las expectativas de texto/pasos/URLs derivadas del guion fake se evalúan con el criterio de equivalencia y se conserva el literal; el modelo real puede variar entre repeticiones (se observaron diferencias entre rep 0 y rep 1 en varios casos). El costo es el `list_cost` real de OpenCode Go; el tope por corrida fue USD 2.0 y no se alcanzó. La corrida real de `latencia` (`--modo opencode-go`) y la de audio real (`opencode-console`) no se ejecutaron en esta sesión.
 
 ### Límites del modo real
 
-- El audio (STT/TTS) es falso determinista: no mide calidad de transcripción ni de voz; `clima` usa el stub local; `buscar_web` depende de la búsqueda web nativa que acepte el upstream Go (puede no devolver resultados con fuentes para `deepseek-v4.1-flash`).
-- El banco `tool_calling` tiene expectativas de texto y argumentos tomadas del guion del **Proveedor falso**; el grader en modo real es el mismo y **no se retocan expectativas**: fallos de fraseo literal se reportan como fallos reales del caso (junto con selección de Herramienta, argumentos, efectos y pasos).
+- El audio (STT/TTS) es falso determinista: no mide calidad de transcripción ni de voz; `clima` usa el stub local; `buscar_web` depende de la búsqueda web nativa que acepte el upstream Go (puede no devolver resultados con fuentes para `deepseek-v4.1-flash`, en cuyo caso el caso falla en `web.sources` y se reporta).
+- El banco `tool_calling` conserva expectativas derivadas del guion del **Proveedor falso** que el criterio de equivalencia no relaja a propósito: `pasos_max`, `texto_no_vacio`, nombres/orden de **Herramientas**, `resultado.ok`/código de error, `herramientas_ofrecidas_*`, `log` y `browser.action`. Los casos diseñados para el guion fake (p. ej. `limite_iteraciones` si el modelo real no encadena cinco llamadas) pueden fallar legítimamente; se reportan como fallos reales con su análisis, sin maquillar expectativas ni reescribir el banco.
 - El banco `memoria` tiene escenarios diseñados para el **Proveedor falso** (p. ej. extracción inválida forzada con una cadena cruda o presupuesto de tokens dependiente de contenidos largos del guion): en modo real esas condiciones no se reproducen y los escenarios pueden fallar por diseño; se documentan como tales.
 - Las latencias reales incluyen red, cola del servicio OpenCode Go y jitter del proveedor; no son comparables con las latencias locales del modo `fake`. El costo es el reportado por `usage.opencode.list_cost` en USD.
 - La clave real solo se usa en el puente en memoria; los resultados se escanean para verificar que no aparece ni la clave real ni la ficticia, ni cabeceras `Authorization`.

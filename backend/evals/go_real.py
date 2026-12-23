@@ -34,11 +34,17 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from pydantic import ValidationError
 
 from app.domain.recuerdos import normalizar_contenido
 from evals.esquema import nombres_herramientas_esperadas
 from evals.estadistica import ic_wilson_redondeado
-from evals.grader import HerramientaObservada, ObservacionTurno, evaluar_caso
+from evals.grader import (
+    MODELOS_ARGUMENTOS,
+    HerramientaObservada,
+    ObservacionTurno,
+    evaluar_caso,
+)
 
 MODO_GO = "opencode-go"
 PROVEEDOR_GO = "opencode-go"
@@ -1436,6 +1442,10 @@ _CLAVES_GENERICAS: frozenset[str] = frozenset(
     {
         "ahora",
         "alerg",
+        "aller",
+        "call",
+        "calle",
+        "calls",
         "como",
         "cada",
         "cosa",
@@ -1450,8 +1460,18 @@ _CLAVES_GENERICAS: frozenset[str] = frozenset(
         "hable",
         "hacer",
         "hace",
+        "like",
+        "liked",
+        "likes",
+        "live",
+        "lived",
+        "lives",
         "llama",
         "llamad",
+        "name",
+        "named",
+        "names",
+        "prefe",
         "prefi",
         "prefier",
         "resid",
@@ -1459,10 +1479,15 @@ _CLAVES_GENERICAS: frozenset[str] = frozenset(
         "tener",
         "tiene",
         "trabaj",
+        "user",
+        "users",
         "usuar",
         "vive",
         "vivi",
         "vox",
+        "work",
+        "worked",
+        "works",
     }
 )
 
@@ -1593,6 +1618,8 @@ def _evaluar_herramientas_memoria_equivalente(
             else:
                 for clave, valor in pistas.items():
                     if clave not in observada.argumentos:
+                        if clave in _CAMPOS_TEXTO_LIBRE:
+                            continue
                         errores.append(
                             f"Herramienta '{nombre}' [turno {paso.indice}]: falta el "
                             f"argumento '{clave}'"
@@ -1843,6 +1870,336 @@ def evaluar_escenario_memoria_equivalente(caso: Mapping[str, Any], observacion: 
         contaminacion_perfiles=contaminacion,
         duplicados_residuales=duplicados,
     )
+
+
+# ---------------------------------------------------------------------------
+# Grader real de tool calling: equivalencia uniforme para expectativas del guion
+# ---------------------------------------------------------------------------
+
+CRITERIO_TOOL_CALLING_REAL = "equivalencia-tool-calling-real-v1"
+
+# Argumentos de texto libre del dominio: se comparan por claves normalizadas
+# (misma regla que Memoria). Enums, numeros, fechas, URLs e ids siguen estrictos.
+_CAMPOS_TEXTO_LIBRE: frozenset[str] = frozenset(
+    {"ciudad", "consulta", "contenido", "etiqueta", "nombre", "texto"}
+)
+
+
+def _fragmentos_texto(valor: object) -> list[str]:
+    if isinstance(valor, str):
+        return [valor]
+    if isinstance(valor, list):
+        return [elemento for elemento in valor if isinstance(elemento, str)]
+    return []
+
+
+def _contiene_normalizado(fragmento: str, texto: str) -> bool:
+    normalizado = normalizar_contenido(fragmento)
+    if not normalizado:
+        return fragmento in texto
+    return normalizado in normalizar_contenido(texto)
+
+
+def _es_url_http(fragmento: str) -> bool:
+    return fragmento.lower().startswith(("http://", "https://"))
+
+
+def _urls_http_en_valor(valor: object) -> list[str]:
+    urls: list[str] = []
+    if isinstance(valor, str):
+        if _es_url_http(valor):
+            urls.append(valor)
+    elif isinstance(valor, Mapping):
+        for elemento in valor.values():
+            urls.extend(_urls_http_en_valor(elemento))
+    elif isinstance(valor, list):
+        for elemento in valor:
+            urls.extend(_urls_http_en_valor(elemento))
+    return urls
+
+
+def _estado_turno_observado(observacion: ObservacionTurno) -> str | None:
+    if observacion.turn_metrics is not None:
+        estado = observacion.turn_metrics.get("estado")
+        if isinstance(estado, str):
+            return estado
+    for evento in reversed(list(observacion.eventos)):
+        tipo = evento.get("type")
+        if tipo == "assistant.done":
+            status = evento.get("status")
+            return status if isinstance(status, str) else None
+        if tipo == "turn.failed":
+            return "fallido"
+    return None
+
+
+def _evaluar_herramientas_tool_equivalente(
+    esperado: Mapping[str, Any], observacion: ObservacionTurno, errores: list[str]
+) -> None:
+    esperadas = esperado.get("herramientas")
+    herramientas_esperadas: list[Mapping[str, Any]] = (
+        [h for h in esperadas if isinstance(h, Mapping)] if isinstance(esperadas, list) else []
+    )
+    observadas = list(observacion.herramientas)
+    nombres_esperados = [str(h.get("nombre", "")) for h in herramientas_esperadas]
+    nombres_observados = [h.nombre for h in observadas]
+
+    if esperado.get("sin_herramientas") is True:
+        if observadas:
+            errores.append(f"se esperaban 0 Herramientas y se llamaron {nombres_observados}")
+        else:
+            eventos_herramienta = [
+                evento
+                for evento in observacion.eventos
+                if evento.get("type") in {"tool.activity", "browser.action", "web.sources"}
+            ]
+            if eventos_herramienta:
+                errores.append("se esperaban 0 Herramientas y hubo eventos de Herramientas")
+    elif nombres_observados != nombres_esperados:
+        errores.append(
+            f"Herramientas: esperadas {nombres_esperados}, llamadas {nombres_observados}"
+        )
+
+    for indice, herramienta_esperada in enumerate(herramientas_esperadas):
+        nombre = str(herramienta_esperada.get("nombre", ""))
+        if indice >= len(observadas):
+            errores.append(f"Herramienta #{indice + 1} '{nombre}': no se ejecutó")
+            continue
+        observada = observadas[indice]
+        if observada.nombre != nombre:
+            continue
+
+        resultado_esperado = herramienta_esperada.get("resultado")
+        if not isinstance(resultado_esperado, Mapping):
+            resultado_esperado = {"ok": True}
+        ok_esperado = bool(resultado_esperado.get("ok", True))
+
+        pistas = herramienta_esperada.get("argumentos")
+        codigo_esperado = resultado_esperado.get("error")
+        validar_esquema = ok_esperado or codigo_esperado != "argumentos_invalidos"
+        if observada.argumentos is None:
+            if validar_esquema:
+                errores.append(
+                    f"Herramienta '{nombre}': no se pudieron leer los argumentos ejecutados"
+                )
+        else:
+            if isinstance(pistas, Mapping):
+                for clave, valor in pistas.items():
+                    if clave not in observada.argumentos:
+                        if clave in _CAMPOS_TEXTO_LIBRE:
+                            continue
+                        errores.append(f"Herramienta '{nombre}': falta el argumento '{clave}'")
+                        continue
+                    observado = observada.argumentos[clave]
+                    if (
+                        clave in _CAMPOS_TEXTO_LIBRE
+                        and isinstance(valor, str)
+                        and isinstance(observado, str)
+                    ):
+                        if not texto_equivalente(valor, observado):
+                            errores.append(
+                                f"Herramienta '{nombre}': argumento '{clave}' esperado "
+                                f"~{valor!r} (claves equivalentes), observado {observado!r}"
+                            )
+                    elif observado != valor:
+                        errores.append(
+                            f"Herramienta '{nombre}': argumento '{clave}' esperado "
+                            f"{valor!r}, observado {observado!r}"
+                        )
+            if validar_esquema:
+                modelo = MODELOS_ARGUMENTOS.get(nombre)
+                if modelo is None:
+                    errores.append(f"Herramienta '{nombre}': sin modelo de argumentos en el grader")
+                else:
+                    try:
+                        modelo.model_validate(observada.argumentos)
+                    except ValidationError as exc:
+                        errores.append(
+                            f"Herramienta '{nombre}': argumentos inválidos contra el esquema "
+                            f"({exc.error_count()} errores)"
+                        )
+
+        if observada.ok is not ok_esperado:
+            detalle = (
+                f", error observado '{observada.error}'" if observada.error is not None else ""
+            )
+            errores.append(
+                f"Herramienta '{nombre}': resultado esperado ok={ok_esperado}, "
+                f"observado ok={observada.ok}{detalle}"
+            )
+        elif not ok_esperado and observada.error != codigo_esperado:
+            errores.append(
+                f"Herramienta '{nombre}': código de error esperado "
+                f"'{codigo_esperado}', observado '{observada.error}'"
+            )
+
+
+def _evaluar_pasos_tool_equivalente(
+    esperado: Mapping[str, Any], observacion: ObservacionTurno, errores: list[str]
+) -> None:
+    turn_metrics = observacion.turn_metrics
+    pasos = turn_metrics.get("pasos_herramientas") if isinstance(turn_metrics, Mapping) else None
+    if not isinstance(pasos, int) or isinstance(pasos, bool):
+        errores.append("no se pudo leer el número de pasos en turn_metrics")
+        return
+    maximo = esperado.get("pasos_max")
+    if isinstance(maximo, int) and pasos > maximo:
+        errores.append(f"pasos: esperado como máximo {maximo}, observado {pasos}")
+
+
+def _evaluar_texto_tool_equivalente(
+    esperado: Mapping[str, Any], observacion: ObservacionTurno, errores: list[str]
+) -> None:
+    texto = observacion.texto_final or ""
+    if esperado.get("texto_no_vacio") is True and not texto.strip():
+        errores.append("texto final: se esperaba texto no vacío")
+
+
+def _evaluar_efectos_tool_equivalente(
+    esperado: Mapping[str, Any], observacion: ObservacionTurno, errores: list[str]
+) -> None:
+    efectos = esperado.get("efectos")
+    if not isinstance(efectos, list):
+        return
+    for efecto in efectos:
+        if not isinstance(efecto, Mapping):
+            continue
+        tipo = efecto.get("tipo")
+        if tipo == "evento":
+            tipo_evento = str(efecto.get("evento", ""))
+            iguales_brutos = efecto.get("iguales")
+            iguales = iguales_brutos if isinstance(iguales_brutos, Mapping) else {}
+            contiene = _fragmentos_texto(efecto.get("contiene"))
+            if tipo_evento == "web.sources":
+                iguales_filtrados = {
+                    clave: valor for clave, valor in iguales.items() if clave != "call_id"
+                }
+                fragmentos_url = [f for f in contiene if _es_url_http(f)]
+                fragmentos_texto = [f for f in contiene if not _es_url_http(f)]
+                encontrado = False
+                for evento in observacion.eventos:
+                    if evento.get("type") != tipo_evento:
+                        continue
+                    if any(
+                        evento.get(clave) != valor for clave, valor in iguales_filtrados.items()
+                    ):
+                        continue
+                    serializado = json.dumps(dict(evento), ensure_ascii=False, default=str)
+                    if any(
+                        not _contiene_normalizado(fragmento, serializado)
+                        for fragmento in fragmentos_texto
+                    ):
+                        continue
+                    if fragmentos_url and not _urls_http_en_valor(evento):
+                        continue
+                    encontrado = True
+                    break
+                if not encontrado:
+                    if fragmentos_url:
+                        errores.append(
+                            "efecto: no se observó el evento 'web.sources' con fuentes "
+                            "http(s) reales"
+                        )
+                    else:
+                        errores.append(
+                            "efecto: no se observó el evento 'web.sources' "
+                            f"con {dict(iguales_filtrados)}"
+                        )
+                continue
+            encontrado = any(
+                evento.get("type") == tipo_evento
+                and all(evento.get(clave) == valor for clave, valor in iguales.items())
+                and all(
+                    fragmento in json.dumps(dict(evento), ensure_ascii=False, default=str)
+                    for fragmento in contiene
+                )
+                for evento in observacion.eventos
+            )
+            if not encontrado:
+                errores.append(
+                    f"efecto: no se observó el evento '{tipo_evento}' con {dict(iguales)}"
+                )
+        elif tipo == "api":
+            metodo = str(efecto.get("metodo", "GET"))
+            ruta = str(efecto.get("ruta", ""))
+            if observacion.consultar_api is None:
+                errores.append(f"efecto: sin acceso REST para comprobar '{metodo} {ruta}'")
+                continue
+            status_esperado = efecto.get("status", 200)
+            status, cuerpo = observacion.consultar_api(metodo, ruta)
+            if status != status_esperado:
+                errores.append(
+                    f"efecto: {metodo} {ruta} devolvió {status}, esperado {status_esperado}"
+                )
+                continue
+            for fragmento in _fragmentos_texto(efecto.get("contiene")):
+                if not _contiene_normalizado(fragmento, cuerpo):
+                    errores.append(f"efecto: {metodo} {ruta} no contiene '{fragmento}'")
+            for fragmento in _fragmentos_texto(efecto.get("no_contiene")):
+                if _contiene_normalizado(fragmento, cuerpo):
+                    errores.append(f"efecto: {metodo} {ruta} no debería contener '{fragmento}'")
+        elif tipo in {"herramientas_ofrecidas_no_incluye", "herramientas_ofrecidas_incluye"}:
+            nombres = _fragmentos_texto(efecto.get("herramientas"))
+            if observacion.herramientas_ofrecidas is None:
+                errores.append("efecto: sin registro de herramientas ofrecidas al Proveedor")
+                continue
+            ofrecidas = list(observacion.herramientas_ofrecidas)
+            if tipo == "herramientas_ofrecidas_no_incluye":
+                for nombre in nombres:
+                    if nombre in ofrecidas:
+                        errores.append(
+                            f"efecto: la Herramienta '{nombre}' no debería ofrecerse al Proveedor"
+                        )
+            else:
+                for nombre in nombres:
+                    if nombre not in ofrecidas:
+                        errores.append(
+                            f"efecto: la Herramienta '{nombre}' debería ofrecerse al Proveedor"
+                        )
+        elif tipo == "log":
+            tipo_log = str(efecto.get("evento", ""))
+            iguales_brutos = efecto.get("iguales")
+            iguales = iguales_brutos if isinstance(iguales_brutos, Mapping) else {}
+            encontrado = any(
+                log.get("event") == tipo_log
+                and all(log.get(clave) == valor for clave, valor in iguales.items())
+                for log in observacion.logs
+            )
+            if not encontrado:
+                errores.append(f"efecto: no se observó el log '{tipo_log}' con {dict(iguales)}")
+
+
+def evaluar_caso_tool_equivalente(
+    caso: Mapping[str, Any], observacion: ObservacionTurno
+) -> list[str]:
+    """Grader real de tool calling: estricto salvo texto guionado, pasos_min y citas web."""
+    esperado_bruto = caso.get("esperado")
+    esperado: Mapping[str, Any] = esperado_bruto if isinstance(esperado_bruto, Mapping) else {}
+    errores: list[str] = []
+
+    estado_esperado = str(esperado.get("estado_turno", "completado"))
+    estado_observado = _estado_turno_observado(observacion)
+    if estado_observado != estado_esperado:
+        errores.append(
+            f"estado del Turno: esperado '{estado_esperado}', observado '{estado_observado}'"
+        )
+    if estado_esperado == "completado":
+        finales = [
+            evento for evento in observacion.eventos if evento.get("type") == "assistant.done"
+        ]
+        if not finales:
+            errores.append("no se recibió assistant.done")
+        elif finales[-1].get("status") != "completado":
+            errores.append(
+                "assistant.done.status: esperado 'completado', "
+                f"observado '{finales[-1].get('status')}'"
+            )
+
+    _evaluar_herramientas_tool_equivalente(esperado, observacion, errores)
+    _evaluar_pasos_tool_equivalente(esperado, observacion, errores)
+    _evaluar_texto_tool_equivalente(esperado, observacion, errores)
+    _evaluar_efectos_tool_equivalente(esperado, observacion, errores)
+    return errores
 
 
 # ---------------------------------------------------------------------------
@@ -2159,10 +2516,16 @@ def _ejecutar_caso_tool_go(
             herramientas_ofrecidas=ofrecidas,
             logs=logs_turno,
         )
-        errores = evaluar_caso(caso, observacion)
+        errores_literal = evaluar_caso(caso, observacion)
+        errores = evaluar_caso_tool_equivalente(caso, observacion)
+        grader_literal: dict[str, Any] | None = {
+            "passed": not errores_literal,
+            "errores": errores_literal,
+        }
         estado_caso = "ok"
     else:
         errores = []
+        grader_literal = None
         estado_caso = "error"
 
     return {
@@ -2173,6 +2536,8 @@ def _ejecutar_caso_tool_go(
         "estado": estado_caso,
         "error": error_caso,
         "errores": errores,
+        "grader_literal": grader_literal,
+        "criterio_grader": CRITERIO_TOOL_CALLING_REAL,
         "herramientas_esperadas": esperadas,
         "herramientas_llamadas": [herramienta.nombre for herramienta in observadas],
         "pasos": pasos,
@@ -2280,6 +2645,11 @@ def ejecutar_banco_go(
                 tope_salida_tokens=TOPE_SALIDA_TOKENS_POR_DEFECTO,
                 upstream_base_url=puente.upstream_base_url,
             ),
+        )
+        _agregar_literal(
+            datos,
+            criterio=CRITERIO_TOOL_CALLING_REAL,
+            regla=_REGLA_TOOL_CALLING_REAL,
         )
         if parcial:
             datos["parcial"] = True
@@ -2605,7 +2975,37 @@ def _ejecutar_escenario_go(
     }
 
 
-def _agregar_literal(resultado: dict[str, Any]) -> None:
+_REGLA_MEMORIA_REAL = (
+    "Equivalencia uniforme por claves normalizadas (minusculas, sin acentos ni signos, "
+    "raiz de 5 letras, sin stopwords ni verbos/roles genericos en espanol e ingles): un "
+    "contenido esperado u observado coincide si cubre al menos 2/3 (redondeado arriba) "
+    "de las claves; no_contiene prohibe si cubre el mismo umbral; una pista de texto "
+    "libre ausente no se penaliza si el resultado/efecto la reemplaza por otra "
+    "representacion valida; el conteo de Recuerdos y los contadores de "
+    "contaminacion/duplicados siguen estrictos. El resultado literal del grader "
+    "original se conserva en casos[].grader_literal y en aciertos_literal."
+)
+_REGLA_TOOL_CALLING_REAL = (
+    "Siguen estrictos: estado del Turno y assistant.done, nombres y orden de las "
+    "Herramientas esperadas (y ausencia de no esperadas / sin_herramientas), esquema "
+    "Pydantic de argumentos, resultado.ok y codigo de error esperado, pasos_max (<= 5), "
+    "texto_no_vacio, efectos de evento browser.action, log, herramientas_ofrecidas y "
+    "status de la API. Se relajan solo expectativas derivadas del guion fake: "
+    "texto_contiene se ignora en equivalencia; pasos_min se ignora (el modelo real puede "
+    "agrupar Herramientas); los argumentos de texto libre (ciudad, consulta, contenido, "
+    "etiqueta, nombre, texto) se comparan por claves normalizadas (minusculas, sin "
+    "acentos ni signos, espacios colapsados, raiz de 5 letras, sin stopwords ni "
+    "genericos en espanol e ingles, umbral 2/3 de claves, misma regla que Memoria) y "
+    "una pista de texto libre ausente no se penaliza si el esquema Pydantic valida otra "
+    "representacion valida (p. ej. lista_id o nota_id); contiene/no_contiene de "
+    "efectos API se comparan como subcadena normalizada; en web.sources se ignora el "
+    "call_id guionizado y las URLs fake de contiene se sustituyen por la exigencia de al "
+    "menos una fuente http(s) real. El resultado literal del grader original se conserva "
+    "en casos[].grader_literal y en aciertos_literal."
+)
+
+
+def _agregar_literal(resultado: dict[str, Any], *, criterio: str, regla: str) -> None:
     resumen = resultado.get("resumen")
     casos = resultado.get("casos")
     if not isinstance(resumen, dict) or not isinstance(casos, list):
@@ -2637,16 +3037,8 @@ def _agregar_literal(resultado: dict[str, Any]) -> None:
             stats["exactitud_literal"] = ex
             stats["ic95_wilson_literal"] = ic_cat
     resultado["grader_real"] = {
-        "criterio": CRITERIO_MEMORIA_REAL,
-        "regla": (
-            "Equivalencia uniforme por claves normalizadas (minusculas, sin acentos ni "
-            "signos, raiz de 5 letras, sin stopwords ni verbos/roles genericos): un "
-            "contenido esperado u observado coincide si cubre al menos 2/3 (redondeado "
-            "arriba) de las claves; no_contiene prohibe si cubre el mismo umbral; el "
-            "conteo de Recuerdos y los contadores de contaminacion/duplicados siguen "
-            "estrictos. El resultado literal del grader original se conserva en "
-            "casos[].grader_literal y en aciertos_literal."
-        ),
+        "criterio": criterio,
+        "regla": regla,
         "aciertos": resumen.get("aciertos"),
         "aciertos_literal": aciertos,
         "n": resumen.get("n"),
@@ -2720,7 +3112,7 @@ def ejecutar_banco_memoria_go(
                 upstream_base_url=puente.upstream_base_url,
             ),
         )
-        _agregar_literal(datos)
+        _agregar_literal(datos, criterio=CRITERIO_MEMORIA_REAL, regla=_REGLA_MEMORIA_REAL)
         if parcial:
             datos["parcial"] = True
         return datos
@@ -2761,6 +3153,7 @@ def ejecutar_banco_memoria_go(
 __all__ = [
     "CLAVE_PUENTE_FICTICIA",
     "CRITERIO_MEMORIA_REAL",
+    "CRITERIO_TOOL_CALLING_REAL",
     "MODELO_AUDIO_FALSO",
     "MODELO_CHAT_POR_DEFECTO",
     "MODELO_EMBEDDINGS_POR_DEFECTO",
@@ -2780,6 +3173,7 @@ __all__ = [
     "ejecutar_banco_go",
     "ejecutar_banco_memoria_go",
     "estimar_costo_tokens",
+    "evaluar_caso_tool_equivalente",
     "evaluar_escenario_memoria_equivalente",
     "leer_clave_opencode_go",
     "precio_modelo",

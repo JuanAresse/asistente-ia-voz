@@ -130,3 +130,12 @@ def test_cli_tablas_imprime_tablas_de_memoria(
     assert "| Modo | Banco | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) |" in salida
     assert "| fake (determinista) | memoria v1 | 30 | 30/30 | 100.0 % [88.7, 100.0] |" in salida
     assert "| guardar_explicito | 4 | 4/4 | 100.0 % [51.0, 100.0] |" in salida
+
+
+def test_tablas_memoria_muestran_aciertos_literal_si_existen() -> None:
+    resultado = _resultado_memoria()
+    resultado["modo"] = "opencode-go"
+    resultado["resumen"].update({"aciertos_literal": 20, "exactitud_literal": 0.6667})
+    resultado["por_categoria"]["guardar_explicito"].update({"aciertos_literal": 2})
+    assert "| 30/30 (literal 20/30) |" in tabla_resumen_memoria(resultado)
+    assert "| guardar_explicito | 4 | 4/4 (literal 2/4) |" in tabla_categorias_memoria(resultado)
