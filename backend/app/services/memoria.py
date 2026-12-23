@@ -578,7 +578,6 @@ class ServicioRecuerdos:
         texto_usuario: str,
         texto_asistente: str,
         idioma: str,
-        metricas: MetricasTurno | None = None,
         conversacion_id: str | None = None,
     ) -> None:
         """Tarea en segundo plano: extrae y aplica cambios; nunca propaga fallos al Turno.
@@ -614,16 +613,13 @@ class ServicioRecuerdos:
                     nombre_esquema="extraccion_recuerdos",
                     esquema=ESQUEMA_EXTRACCION,
                     timeout_seconds=self._timeout_seconds,
-                    metricas=metricas,
                     operacion="extraccion",
                     trazas=self._trazas,
                     conversacion_id=conversacion_id,
                 )
                 operaciones = parsear_operaciones(bruto)
                 if operaciones:
-                    conteo = await self._aplicar_operaciones(
-                        operaciones, origen_turno_id=turno_id, metricas=metricas
-                    )
+                    conteo = await self._aplicar_operaciones(operaciones, origen_turno_id=turno_id)
                     altas = conteo["altas"]
                     actualizaciones = conteo["actualizaciones"]
                     bajas = conteo["bajas"]
