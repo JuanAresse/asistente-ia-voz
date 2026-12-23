@@ -535,6 +535,87 @@ def test_cli_reporte_escribe_y_verifica(tmp_path: Path) -> None:
     )
 
 
+def test_reporte_muestra_condiciones_no_registradas_sin_inventar(tmp_path: Path) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+    assert "no registrada en el crudo (corrida anterior al campo)" in reporte
+    assert "Condiciones conocidas de la sesión de ejecución local" in reporte
+    assert "no están grabadas en esos dos JSON" in reporte
+    seccion = reporte.split("## Condiciones por corrida", 1)[1].split("## Tool calling", 1)[0]
+    assert seccion.count("no registrada en el crudo (corrida anterior al campo)") >= 2
+
+
+def test_reporte_muestra_comandos_reproducibles_con_configuracion_real() -> None:
+    reporte = generar_reporte(RESULTADOS_DIR, BANCOS_DIR)
+    seleccionados = seleccionar_resultados(RESULTADOS_DIR)
+    for (banco_id, modo), resultado in seleccionados.items():
+        if banco_id == "interrupcion":
+            assert "(cd frontend && npm run eval:interrupcion)" in reporte
+            continue
+        configuracion = resultado["configuracion"]
+        comando = f"python -m evals run --banco {banco_id} --modo {modo}"
+        repeticiones = configuracion.get("repeticiones")
+        if isinstance(repeticiones, int):
+            comando += f" --repeticiones {repeticiones}"
+        presupuesto = configuracion.get("presupuesto_max_usd")
+        if presupuesto is not None:
+            comando += f" --presupuesto-max-usd {presupuesto}"
+        assert comando in reporte, (banco_id, modo, comando)
+    for esperado in (
+        "--banco tool_calling --modo opencode-go --repeticiones 2 --presupuesto-max-usd 2.0",
+        "--banco memoria --modo opencode-go --repeticiones 1 --presupuesto-max-usd 2.0",
+        "--banco latencia --modo opencode-go --repeticiones 5 --presupuesto-max-usd 0.5",
+    ):
+        assert esperado in reporte
+
+
+def test_reporte_cambia_el_comando_si_cambia_la_configuracion_del_json(tmp_path: Path) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    datos = _latencia_real()
+    datos["configuracion"]["repeticiones"] = 7
+    datos["configuracion"]["presupuesto_max_usd"] = 1.25
+    (directorio / "20270102-020000-latencia-opencode-go.json").write_text(
+        json.dumps(datos, ensure_ascii=False), encoding="utf-8"
+    )
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+    assert (
+        "--banco latencia --modo opencode-go --repeticiones 7 --presupuesto-max-usd 1.25" in reporte
+    )
+
+
+def test_reporte_privacidad_real_y_nota_de_tiempos_negativos() -> None:
+    reporte = generar_reporte()
+    assert "no contienen PII real, claves, cabeceras `Authorization`, audio ni vectores" in reporte
+    assert "textos sintéticos de los escenarios" in reporte
+    assert "`turn_metrics`" in reporte
+    assert "texto de conversación ni contenido de Recuerdos" not in reporte
+    assert "artefacto del anclaje RMS a tramas de 32 ms" in reporte
+    assert "no un tiempo físico negativo" in reporte
+    assert "-1.8" in reporte and "-2.2" in reporte
+    assert "interrupcion_inicio_voz_a_*" in reporte
+
+
+def test_readme_evals_sin_afirmaciones_obsoletas_de_resultados_reales() -> None:
+    texto = (RAIZ / "backend" / "evals" / "README.md").read_text(encoding="utf-8")
+    assert "0.13103231" in texto
+    assert "0.110571" not in texto
+    for nombre in (
+        "20261223-154537-tool_calling-opencode-go.json",
+        "20261223-160435-memoria-opencode-go.json",
+        "20261223-162527-latencia-opencode-go.json",
+    ):
+        assert nombre in texto
+    assert (
+        "La corrida real de `latencia` (`--modo opencode-go`) y la de audio real "
+        "(`opencode-console`) no se ejecutaron en esta sesión." not in texto
+    )
+    assert "sí está versionada en `resultados/20261223-162527-latencia-opencode-go.json`" in texto
+    assert "artefacto del anclaje RMS a tramas de 32 ms" in texto
+    assert "El JSON no guarda texto de conversación, audio ni Clave." not in texto
+    assert "textos sintéticos de los escenarios" in texto
+    assert "RESERVA_CONSERVADORA_USD_POR_MILLON" in texto
+
+
 def test_seleccionar_resultados_toma_la_corrida_mas_reciente_por_banco_y_modo(
     tmp_path: Path,
 ) -> None:

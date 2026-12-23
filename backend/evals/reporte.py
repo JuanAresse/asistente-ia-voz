@@ -139,9 +139,12 @@ def _configuracion_texto(configuracion: object) -> str:
     return ", ".join(f"{clave}={_v(valor)}" for clave, valor in configuracion.items())
 
 
+_SIN_CONDICIONES = "no registrada en el crudo (corrida anterior al campo)"
+
+
 def _maquina_so(condiciones: object) -> str:
-    if not isinstance(condiciones, Mapping):
-        return "no registrada en el resultado crudo"
+    if not isinstance(condiciones, Mapping) or not condiciones:
+        return _SIN_CONDICIONES
     partes: list[str] = []
     sistema = condiciones.get("sistema_operativo") or condiciones.get("plataforma")
     if sistema:
@@ -168,14 +171,14 @@ def _maquina_so(condiciones: object) -> str:
         ]
         if piezas_red:
             partes.append("red: " + ", ".join(piezas_red))
-    elif isinstance(red, str) and red.strip():
+    if isinstance(red, str) and red.strip():
         partes.append(f"red: {red.strip()}")
-    return "; ".join(partes) if partes else "no registrada en el resultado crudo"
+    return "; ".join(partes) if partes else _SIN_CONDICIONES
 
 
 def _base_datos(condiciones: object) -> str:
-    if not isinstance(condiciones, Mapping):
-        return "no registrada en el resultado crudo"
+    if not isinstance(condiciones, Mapping) or not condiciones:
+        return _SIN_CONDICIONES
     base = condiciones.get("base_datos")
     if isinstance(base, str) and base.strip():
         return base.strip()
@@ -188,7 +191,7 @@ def _base_datos(condiciones: object) -> str:
         if host:
             destino = f" ({host}:{_v(puerto)}/{_v(nombre)})"
         return f"{motor}{destino}"
-    return "no registrada en el resultado crudo"
+    return _SIN_CONDICIONES
 
 
 def _seccion_bancos(
@@ -245,8 +248,19 @@ def _seccion_condiciones(
         "## Condiciones por corrida",
         "",
         "Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banco "
-        "y modo). Los campos se leen del propio JSON; cuando una corrida antigua no "
-        "registró condiciones de máquina o base de datos se indica explícitamente.",
+        "y modo). Los campos se leen del propio JSON; las corridas nuevas registran "
+        "`condiciones` (SO/plataforma, CPU/núcleos, versión de Python y host de base de "
+        "datos sin credenciales) además de fecha, commit, modelos, N y presupuesto. Las "
+        "corridas versionadas anteriores al campo (`tool_calling` y `memoria`) no lo "
+        "grabaron: se muestra «no registrada en el crudo (corrida anterior al campo)» sin "
+        "inventar ni completar el dato.",
+        "",
+        "Condiciones conocidas de la sesión de ejecución local de las corridas antiguas "
+        "de `tool_calling` y `memoria` (no grabadas en sus JSON): Windows 11 10.0.26300 "
+        "x64, AMD64 Family 23 Model 104 (16 hilos), Python 3.13.0 y PostgreSQL con "
+        "pgvector en `localhost:5433` (base de pruebas local); coinciden con las "
+        "condiciones registradas por la corrida real de `latencia` de la misma sesión, "
+        "pero no están grabadas en esos dos JSON.",
         "",
         "| Suite | Modo | Fecha (UTC) | Commit | Modelos | N | Configuración | Máquina / SO "
         "| Base de datos |",
@@ -283,6 +297,36 @@ def _texto_corrida(ruta: Path, resultado: Mapping[str, Any], banco_id: str) -> s
         f"{_modelos_texto(resultado.get('modelos'))} · configuración: "
         f"{_configuracion_texto(resultado.get('configuracion'))}."
     )
+
+
+def _comando_reproduccion(banco_id: str, resultado: Mapping[str, Any]) -> str:
+    """Comando reproducible con la configuración real registrada en el JSON."""
+    modo = str(resultado.get("modo", "fake"))
+    configuracion = resultado.get("configuracion")
+    config: Mapping[str, Any] = configuracion if isinstance(configuracion, Mapping) else {}
+    partes = ["python -m evals run", f"--banco {banco_id}", f"--modo {modo}"]
+    repeticiones = config.get("repeticiones")
+    if isinstance(repeticiones, int) and not isinstance(repeticiones, bool):
+        partes.append(f"--repeticiones {repeticiones}")
+    semilla = config.get("semilla")
+    if isinstance(semilla, int) and not isinstance(semilla, bool) and semilla != 0:
+        partes.append(f"--semilla {semilla}")
+    max_casos = config.get("max_casos")
+    if isinstance(max_casos, int) and not isinstance(max_casos, bool):
+        partes.append(f"--max-casos {max_casos}")
+    presupuesto = config.get("presupuesto_max_usd")
+    if isinstance(presupuesto, int | float) and not isinstance(presupuesto, bool):
+        partes.append(f"--presupuesto-max-usd {presupuesto}")
+    if modo != "fake":
+        modelos = resultado.get("modelos")
+        if isinstance(modelos, Mapping):
+            chat = modelos.get("chat")
+            if isinstance(chat, str) and chat.strip() and chat != "fake-model":
+                partes.append(f"--modelo-chat {chat.strip()}")
+            embeddings = modelos.get("embeddings")
+            if isinstance(embeddings, str) and embeddings.strip():
+                partes.append(f"--modelo-embeddings {embeddings.strip()}")
+    return " ".join(partes)
 
 
 def _que_prueba_suite(banco_id: str, modo: str, resultado: Mapping[str, Any]) -> str:
@@ -368,6 +412,7 @@ def _bloque_suite(
         f"### {titulo} — {_etiqueta_modo(modo)}",
         "",
         f"- {_texto_corrida(ruta, resultado, banco_id)}",
+        f"- **Comando reproducible:** `{_comando_reproduccion(banco_id, resultado)}`",
         f"- **Qué prueba:** {_que_prueba_suite(banco_id, modo, resultado)}",
         *_bloque_grader_real(resultado),
         "",
@@ -491,6 +536,15 @@ def _lectura_interrupcion(resultado: Mapping[str, Any]) -> list[str]:
             f"`{clave}`: {_bloque_tiempo(datos_tiempos[clave])}" for clave in restantes
         )
         lineas.append(f"- **Tiempos de interrupción (ms, nearest-rank)**: {detalle_tiempos}")
+    lineas.append(
+        "- **Nota sobre tiempos negativos**: `interrupcion_escuchando_a_parada_cliente_ms` "
+        "≈ -1.8 ms e `interrupcion_escuchando_a_cancel_enviado_ms` ≈ -2.2 ms son un "
+        "artefacto del anclaje RMS a tramas de 32 ms del WAV (el `stop`/`cancel` ocurre "
+        "en el callback del VAD antes del commit del observador de fase en el microtask), "
+        "no un tiempo físico negativo; las métricas desde el inicio de voz etiquetado "
+        "(`interrupcion_inicio_voz_a_*`) son positivas. Se publican los valores crudos sin "
+        "recortar."
+    )
     lineas.append(
         "- En modo `fake` la respuesta del Turno siguiente es guionizada: se verifica que el "
         "prompt lleva el contexto del Turno interrumpido y que la continuación se persiste; "
@@ -659,6 +713,8 @@ def _seccion_interrupcion(
                 f"### Interrupción y Manos libres — {_etiqueta_modo(modo)}",
                 "",
                 f"- {_texto_corrida(ruta, resultado, 'interrupcion')}",
+                f"- **Comando reproducible:** `(cd frontend && npm run eval:interrupcion)` "
+                f"(resultado crudo `{ruta.name}`)",
                 "- **Qué prueba:** VAD real en Chromium headless, cierre por silencio, "
                 "interrupción con parada de audio y `cancel` por WebSocket, persistencia del "
                 "Turno interrumpido y contexto del Turno siguiente con audio WAV fijo. No "
@@ -711,6 +767,7 @@ def _seccion_latencia(
                 f"### Latencia y costo — {_etiqueta_modo(modo)}",
                 "",
                 f"- {_texto_corrida(ruta, resultado, 'latencia')}",
+                f"- **Comando reproducible:** `{_comando_reproduccion('latencia', resultado)}`",
                 f"- **Qué prueba:** {_que_prueba_suite('latencia', modo, resultado)}",
                 "",
                 tablas_markdown(resultado),
@@ -995,8 +1052,14 @@ def _seccion_limites(seleccionados: Mapping[tuple[str, str], dict[str, Any]]) ->
         "- **Fecha y commit**: cada corrida registra su fecha UTC y el commit del worktree; "
         "los resultados no se reescriben. Una corrida real no ejecutada se publica como "
         "pendiente con su comando y sin cifras simuladas.",
-        "- **Privacidad**: los resultados no contienen clave, audio, texto de conversación "
-        "ni contenido de Recuerdos.",
+        "- **Privacidad**: los resultados crudos no contienen PII real, claves, "
+        "cabeceras `Authorization`, audio ni vectores, pero sí incluyen los textos "
+        "sintéticos de los escenarios (enunciados, guiones y expectativas), las "
+        "respuestas y argumentos del modelo y los Recuerdos de prueba necesarios para "
+        "auditar fallos (p. ej. `prompt_recuerdos`, `recuerdos_finales`, "
+        "`turnos_persistidos`). Los logs de producción (`turn`/`turn_metrics`) y las "
+        "trazas OTel no llevan contenido de conversación, Recuerdos, audio, vectores ni "
+        "Clave.",
         "",
     ]
     return lineas

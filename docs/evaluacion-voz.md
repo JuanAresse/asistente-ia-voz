@@ -27,15 +27,17 @@ Bancos versionados y manifiesto SHA-256 canónico tal como quedaron registrados 
 
 ## Condiciones por corrida
 
-Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banco y modo). Los campos se leen del propio JSON; cuando una corrida antigua no registró condiciones de máquina o base de datos se indica explícitamente.
+Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banco y modo). Los campos se leen del propio JSON; las corridas nuevas registran `condiciones` (SO/plataforma, CPU/núcleos, versión de Python y host de base de datos sin credenciales) además de fecha, commit, modelos, N y presupuesto. Las corridas versionadas anteriores al campo (`tool_calling` y `memoria`) no lo grabaron: se muestra «no registrada en el crudo (corrida anterior al campo)» sin inventar ni completar el dato.
+
+Condiciones conocidas de la sesión de ejecución local de las corridas antiguas de `tool_calling` y `memoria` (no grabadas en sus JSON): Windows 11 10.0.26300 x64, AMD64 Family 23 Model 104 (16 hilos), Python 3.13.0 y PostgreSQL con pgvector en `localhost:5433` (base de pruebas local); coinciden con las condiciones registradas por la corrida real de `latencia` de la misma sesión, pero no están grabadas en esos dos JSON.
 
 | Suite | Modo | Fecha (UTC) | Commit | Modelos | N | Configuración | Máquina / SO | Base de datos |
 |---|---|---|---|---|---:|---|---|---|
-| tool_calling v1 | fake (determinista) | 2026-12-22T00:20:11+00:00 | `86b463125f0a595ccabe19759c4405659a42bb6e` | chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings | 50 | semilla=0, repeticiones=1, max_casos=—, presupuesto_max_usd=— | no registrada en el resultado crudo | no registrada en el resultado crudo |
-| tool_calling v1 | opencode-go (real: chat+embeddings; audio falso) | 2026-12-23T15:21:28+00:00 | `5bb40edafd4401eb5153b89b244d9a0c3bd0ee43` | chat=deepseek-v4.1-flash, stt=fake-determinista, tts=fake-determinista, embeddings=text-embedding-3-small | 100 | semilla=0, repeticiones=2, max_casos=—, presupuesto_max_usd=2.0, audio=fake-determinista, tope_salida_tokens=4096, upstream_base_url=https://opencode.ai/inference/go/openai/v1 | no registrada en el resultado crudo | no registrada en el resultado crudo |
-| memoria v1 | fake (determinista) | 2026-12-22T00:11:36+00:00 | `6dde5f1466eec38786757f88c74c2d5d30c02103` | chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings | 30 | semilla=0, repeticiones=1, max_casos=—, presupuesto_max_usd=— | no registrada en el resultado crudo | no registrada en el resultado crudo |
-| memoria v1 | opencode-go (real: chat+embeddings; audio falso) | 2026-12-23T15:45:51+00:00 | `5bb40edafd4401eb5153b89b244d9a0c3bd0ee43` | chat=deepseek-v4.1-flash, stt=fake-determinista, tts=fake-determinista, embeddings=text-embedding-3-small | 30 | semilla=0, repeticiones=1, max_casos=—, presupuesto_max_usd=2.0, audio=fake-determinista, tope_salida_tokens=4096, upstream_base_url=https://opencode.ai/inference/go/openai/v1 | no registrada en el resultado crudo | no registrada en el resultado crudo |
-| interrupcion v1 | fake (determinista) | 2026-12-22T01:16:22.131Z | `efa39946fe2bb511755cd42895b87c96ef881f55` | chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings | 9 | — | Windows_NT 10.0.26300 x64; AMD Ryzen 7 5700U with Radeon Graphics; 16 hilos; 37.8 GB RAM; Chromium headless 161.0.8219.4 (Playwright); Node v22.12.0 | no registrada en el resultado crudo |
+| tool_calling v1 | fake (determinista) | 2026-12-22T00:20:11+00:00 | `86b463125f0a595ccabe19759c4405659a42bb6e` | chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings | 50 | semilla=0, repeticiones=1, max_casos=—, presupuesto_max_usd=— | no registrada en el crudo (corrida anterior al campo) | no registrada en el crudo (corrida anterior al campo) |
+| tool_calling v1 | opencode-go (real: chat+embeddings; audio falso) | 2026-12-23T15:21:28+00:00 | `5bb40edafd4401eb5153b89b244d9a0c3bd0ee43` | chat=deepseek-v4.1-flash, stt=fake-determinista, tts=fake-determinista, embeddings=text-embedding-3-small | 100 | semilla=0, repeticiones=2, max_casos=—, presupuesto_max_usd=2.0, audio=fake-determinista, tope_salida_tokens=4096, upstream_base_url=https://opencode.ai/inference/go/openai/v1 | no registrada en el crudo (corrida anterior al campo) | no registrada en el crudo (corrida anterior al campo) |
+| memoria v1 | fake (determinista) | 2026-12-22T00:11:36+00:00 | `6dde5f1466eec38786757f88c74c2d5d30c02103` | chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings | 30 | semilla=0, repeticiones=1, max_casos=—, presupuesto_max_usd=— | no registrada en el crudo (corrida anterior al campo) | no registrada en el crudo (corrida anterior al campo) |
+| memoria v1 | opencode-go (real: chat+embeddings; audio falso) | 2026-12-23T15:45:51+00:00 | `5bb40edafd4401eb5153b89b244d9a0c3bd0ee43` | chat=deepseek-v4.1-flash, stt=fake-determinista, tts=fake-determinista, embeddings=text-embedding-3-small | 30 | semilla=0, repeticiones=1, max_casos=—, presupuesto_max_usd=2.0, audio=fake-determinista, tope_salida_tokens=4096, upstream_base_url=https://opencode.ai/inference/go/openai/v1 | no registrada en el crudo (corrida anterior al campo) | no registrada en el crudo (corrida anterior al campo) |
+| interrupcion v1 | fake (determinista) | 2026-12-22T01:16:22.131Z | `efa39946fe2bb511755cd42895b87c96ef881f55` | chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings | 9 | — | Windows_NT 10.0.26300 x64; AMD Ryzen 7 5700U with Radeon Graphics; 16 hilos; 37.8 GB RAM; Chromium headless 161.0.8219.4 (Playwright); Node v22.12.0 | no registrada en el crudo (corrida anterior al campo) |
 | latencia v1 | fake (determinista) | 2026-12-22T02:03:46+00:00 | `fb4562f293f101e922722e51576bb8335dd93113` | chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings | 120 | semilla=0, repeticiones=20, max_casos=—, presupuesto_max_usd=—, calentamiento=1 | Windows-11-10.0.26300-SP0; AMD64 Family 23 Model 104 Stepping 1, AuthenticAMD; 16 hilos; Python 3.13.0 | PostgreSQL con pgvector (localhost:5433/vox_t07) |
 | latencia v1 | opencode-go (real: chat+embeddings; audio falso) | 2026-12-23T16:25:33+00:00 | `d9a83046233c017fc88aa4a233d8d79a4335d468` | chat=deepseek-v4.1-flash, stt=fake-determinista, tts=fake-determinista, embeddings=text-embedding-3-small | 30 | semilla=0, repeticiones=5, max_casos=—, presupuesto_max_usd=0.5, calentamiento=1, audio=fake-determinista, tope_salida_tokens=4096, upstream_base_url=https://opencode.ai/inference/go/openai/v1 | Windows-11-10.0.26300-SP0; AMD64 Family 23 Model 104 Stepping 1, AuthenticAMD; 16 hilos; Python 3.13.0; red: OpenCode Go, https://opencode.ai/inference/go/openai/v1, reales (red + modelo), STT/TTS falsos deterministas locales | PostgreSQL con pgvector (localhost:5433/vox_t07) |
 
@@ -46,6 +48,7 @@ Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banc
 ### Tool calling — fake (determinista)
 
 - Corrida: [`20261222-002011-tool_calling-fake.json`](../backend/evals/resultados/20261222-002011-tool_calling-fake.json) · fecha `2026-12-22T00:20:11+00:00` · commit `86b463125f0a595ccabe19759c4405659a42bb6e` · banco `tool_calling` v1 · N=50 · modelos: chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings · configuración: semilla=0, repeticiones=1, max_casos=—, presupuesto_max_usd=—.
+- **Comando reproducible:** `python -m evals run --banco tool_calling --modo fake --repeticiones 1`
 - **Qué prueba:** Verifica el arnés, el contrato WebSocket/REST, la ejecución de las Herramientas, la persistencia y el grader determinista con llamadas guionizadas del Proveedor falso; no mide la calidad de selección de Herramientas de un modelo.
 
 | Modo | Banco | N | Aciertos | Exactitud (IC 95 %) | p50 (ms) | p95 (ms) | Pasos | Tokens (ent/sal) | Costo (USD) | Tasa de error |
@@ -65,6 +68,7 @@ Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banc
 ### Tool calling — opencode-go (real: chat+embeddings; audio falso)
 
 - Corrida: [`20261223-154537-tool_calling-opencode-go.json`](../backend/evals/resultados/20261223-154537-tool_calling-opencode-go.json) · fecha `2026-12-23T15:21:28+00:00` · commit `5bb40edafd4401eb5153b89b244d9a0c3bd0ee43` · banco `tool_calling` v1 · N=100 · modelos: chat=deepseek-v4.1-flash, stt=fake-determinista, tts=fake-determinista, embeddings=text-embedding-3-small · configuración: semilla=0, repeticiones=2, max_casos=—, presupuesto_max_usd=2.0, audio=fake-determinista, tope_salida_tokens=4096, upstream_base_url=https://opencode.ai/inference/go/openai/v1.
+- **Comando reproducible:** `python -m evals run --banco tool_calling --modo opencode-go --repeticiones 2 --presupuesto-max-usd 2.0 --modelo-chat deepseek-v4.1-flash --modelo-embeddings text-embedding-3-small`
 - **Qué prueba:** Chat y embeddings reales contra OpenCode Go con STT/TTS simulados de forma determinista: mide la calidad del modelo real en la tarea del banco y su latencia de red/modelo; no prueba audio real.
 
 - **Grader real**: equivalencia-tool-calling-real-v1.
@@ -93,6 +97,7 @@ Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banc
 ### Memoria — fake (determinista)
 
 - Corrida: [`20261222-001136-memoria-fake.json`](../backend/evals/resultados/20261222-001136-memoria-fake.json) · fecha `2026-12-22T00:11:36+00:00` · commit `6dde5f1466eec38786757f88c74c2d5d30c02103` · banco `memoria` v1 · N=30 · modelos: chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings · configuración: semilla=0, repeticiones=1, max_casos=—, presupuesto_max_usd=—.
+- **Comando reproducible:** `python -m evals run --banco memoria --modo fake --repeticiones 1`
 - **Qué prueba:** Verifica el contrato de Memoria (guardar, actualizar, contradecir, olvidar, aislar Perfiles y fallback sin embeddings) contra PostgreSQL con pgvector, el prompt recibido por el Proveedor falso y la API real; las respuestas están guionizadas y no mide la calidad de un modelo.
 
 | Modo | Banco | N | Aciertos | Exactitud (IC 95 %) | Inyección p50 (ms) | Inyección p95 (ms) | Contaminación | Duplicados residuales | Tokens (ent/sal) | Costo (USD) | Tasa de error |
@@ -112,6 +117,7 @@ Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banc
 ### Memoria — opencode-go (real: chat+embeddings; audio falso)
 
 - Corrida: [`20261223-160435-memoria-opencode-go.json`](../backend/evals/resultados/20261223-160435-memoria-opencode-go.json) · fecha `2026-12-23T15:45:51+00:00` · commit `5bb40edafd4401eb5153b89b244d9a0c3bd0ee43` · banco `memoria` v1 · N=30 · modelos: chat=deepseek-v4.1-flash, stt=fake-determinista, tts=fake-determinista, embeddings=text-embedding-3-small · configuración: semilla=0, repeticiones=1, max_casos=—, presupuesto_max_usd=2.0, audio=fake-determinista, tope_salida_tokens=4096, upstream_base_url=https://opencode.ai/inference/go/openai/v1.
+- **Comando reproducible:** `python -m evals run --banco memoria --modo opencode-go --repeticiones 1 --presupuesto-max-usd 2.0 --modelo-chat deepseek-v4.1-flash --modelo-embeddings text-embedding-3-small`
 - **Qué prueba:** Chat y embeddings reales contra OpenCode Go con STT/TTS simulados de forma determinista: mide la calidad del modelo real en la tarea del banco y su latencia de red/modelo; no prueba audio real.
 
 - **Grader real**: equivalencia-claves-normalizadas-v1.
@@ -140,6 +146,7 @@ Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banc
 ### Interrupción y Manos libres — fake (determinista)
 
 - Corrida: [`20261222-011407-interrupcion-fake.json`](../backend/evals/resultados/20261222-011407-interrupcion-fake.json) · fecha `2026-12-22T01:16:22.131Z` · commit `efa39946fe2bb511755cd42895b87c96ef881f55` · banco `interrupcion` v1 · N=9 · modelos: chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings · configuración: —.
+- **Comando reproducible:** `(cd frontend && npm run eval:interrupcion)` (resultado crudo `20261222-011407-interrupcion-fake.json`)
 - **Qué prueba:** VAD real en Chromium headless, cierre por silencio, interrupción con parada de audio y `cancel` por WebSocket, persistencia del Turno interrumpido y contexto del Turno siguiente con audio WAV fijo. No prueba micrófonos reales, acentos ni modelos de audio reales.
 
 | Modo | Banco | N | OK | FP VAD | FN VAD | Audio detenido | Persistido interrumpido | Contexto conservado | Detección p50/p95 (ms) | Envío p50/p95 (ms) |
@@ -162,6 +169,7 @@ Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banc
 - **Envío tras fin de voz** (`envio_fin_voz_ms`): N=9, p50=966.5 ms, p95=2037.84 ms. Por Silencio de cierre: cierre 2000 ms → N=1, p50=2037.84 ms, p95=2037.84 ms; cierre 500 ms → N=2, p50=532.47 ms, p95=571.93 ms; cierre 900 ms → N=6, p50=966.5 ms, p95=1046.06 ms.
 - **Interrupción**: 2 escenarios (1 hablando, 1 pensando); disparadas 2; audio detenido 1/1 (100.0 %); persistidas como interrumpido 2/2 (100.0 %); contexto conservado 2/2 (100.0 %).
 - **Tiempos de interrupción (ms, nearest-rank)**: `interrupcion_inicio_voz_a_parada_cliente_ms`: N=1, p50=289.9 ms, p95=289.9 ms; `interrupcion_inicio_voz_a_cancel_enviado_ms`: N=2, p50=290 ms, p95=455.46 ms; `interrupcion_inicio_voz_a_persistido_ms`: N=2, p50=323.69 ms, p95=508.74 ms; `interrupcion_escuchando_a_parada_cliente_ms`: N=1, p50=-1.8 ms, p95=-1.8 ms; `interrupcion_escuchando_a_cancel_enviado_ms`: N=2, p50=-2.2 ms, p95=-1.7 ms; `interrupcion_escuchando_a_persistido_ms`: N=2, p50=31.99 ms, p95=51.08 ms; `interrupcion_cancel_enviado_a_persistido_ms`: N=2, p50=33.69 ms, p95=53.28 ms
+- **Nota sobre tiempos negativos**: `interrupcion_escuchando_a_parada_cliente_ms` ≈ -1.8 ms e `interrupcion_escuchando_a_cancel_enviado_ms` ≈ -2.2 ms son un artefacto del anclaje RMS a tramas de 32 ms del WAV (el `stop`/`cancel` ocurre en el callback del VAD antes del commit del observador de fase en el microtask), no un tiempo físico negativo; las métricas desde el inicio de voz etiquetado (`interrupcion_inicio_voz_a_*`) son positivas. Se publican los valores crudos sin recortar.
 - En modo `fake` la respuesta del Turno siguiente es guionizada: se verifica que el prompt lleva el contexto del Turno interrumpido y que la continuación se persiste; no evalúa la calidad de un modelo.
 
 
@@ -172,6 +180,7 @@ Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banc
 ### Latencia y costo — fake (determinista)
 
 - Corrida: [`20261222-020346-latencia-fake.json`](../backend/evals/resultados/20261222-020346-latencia-fake.json) · fecha `2026-12-22T02:03:46+00:00` · commit `fb4562f293f101e922722e51576bb8335dd93113` · banco `latencia` v1 · N=120 · modelos: chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings · configuración: semilla=0, repeticiones=20, max_casos=—, presupuesto_max_usd=—, calentamiento=1.
+- **Comando reproducible:** `python -m evals run --banco latencia --modo fake --repeticiones 20`
 - **Qué prueba:** Mide el overhead propio del pipeline (STT, contexto/recuperación de Memoria, primer delta, TTS, primer audio y total) con el Proveedor falso guionizado; verifica el arnés y la instrumentación, no la latencia de un modelo real.
 
 | Modo | Condición | Banco | N | Estados | Interrupciones | Tasa de error (IC 95 %) | Primer audio p50/p95 (ms) | Total p50/p95 (ms) | Tokens (ent/sal) | Costo (USD) |
@@ -204,6 +213,7 @@ Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banc
 ### Latencia y costo — opencode-go (real: chat+embeddings; audio falso)
 
 - Corrida: [`20261223-162527-latencia-opencode-go.json`](../backend/evals/resultados/20261223-162527-latencia-opencode-go.json) · fecha `2026-12-23T16:25:33+00:00` · commit `d9a83046233c017fc88aa4a233d8d79a4335d468` · banco `latencia` v1 · N=30 · modelos: chat=deepseek-v4.1-flash, stt=fake-determinista, tts=fake-determinista, embeddings=text-embedding-3-small · configuración: semilla=0, repeticiones=5, max_casos=—, presupuesto_max_usd=0.5, calentamiento=1, audio=fake-determinista, tope_salida_tokens=4096, upstream_base_url=https://opencode.ai/inference/go/openai/v1.
+- **Comando reproducible:** `python -m evals run --banco latencia --modo opencode-go --repeticiones 5 --presupuesto-max-usd 0.5 --modelo-chat deepseek-v4.1-flash --modelo-embeddings text-embedding-3-small`
 - **Qué prueba:** Mide la latencia real del pipeline con chat y embeddings reales contra OpenCode Go (incluye red y modelo) y STT/TTS simulados de forma determinista; los escenarios normales y el de Memoria usan el modelo real, `interrumpido` envía `cancel` real al recibir el primer audio/delta y `fallido` inyecta un 500 del puente en `/v1/chat/completions`; no prueba audio real.
 
 | Modo | Condición | Banco | N | Estados | Interrupciones | Tasa de error (IC 95 %) | Primer audio p50/p95 (ms) | Total p50/p95 (ms) | Tokens (ent/sal) | Costo (USD) |
@@ -314,7 +324,7 @@ Fallos y errores de ejecución leídos de cada resultado crudo (los fallos de ex
 - **Estadística**: proporciones con IC 95 % de Wilson; latencias con percentiles nearest-rank. No se hacen tests de significancia ni comparaciones que los datos no soporten.
 - **Costo**: solo se calcula con uso reportado y una tabla de precios versionada con fecha y fuente; si falta alguno, `costo_usd` es `null` y las tablas muestran `no disponible`. En modo fake los modelos falsos no tienen tarifa. En `opencode-go` el costo real sale de `usage.opencode.list_cost` por llamada; `resumen.costo_usd` suma los Turnos medidos y `uso_proveedor.totales` incluye además el calentamiento y la precarga de Memoria no medidos.
 - **Fecha y commit**: cada corrida registra su fecha UTC y el commit del worktree; los resultados no se reescriben. Una corrida real no ejecutada se publica como pendiente con su comando y sin cifras simuladas.
-- **Privacidad**: los resultados no contienen clave, audio, texto de conversación ni contenido de Recuerdos.
+- **Privacidad**: los resultados crudos no contienen PII real, claves, cabeceras `Authorization`, audio ni vectores, pero sí incluyen los textos sintéticos de los escenarios (enunciados, guiones y expectativas), las respuestas y argumentos del modelo y los Recuerdos de prueba necesarios para auditar fallos (p. ej. `prompt_recuerdos`, `recuerdos_finales`, `turnos_persistidos`). Los logs de producción (`turn`/`turn_metrics`) y las trazas OTel no llevan contenido de conversación, Recuerdos, audio, vectores ni Clave.
 
 
 ## Reproducción

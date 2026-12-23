@@ -103,6 +103,16 @@ def test_cli_run_tracer_pasa_3_de_3_y_escribe_resultado_crudo(tmp_path: Path) ->
     assert isinstance(datos["fecha"], str) and "T" in datos["fecha"]
     assert isinstance(datos["commit"], str) and datos["commit"]
     assert set(datos["modelos"]) == {"chat", "stt", "tts", "embeddings"}
+    condiciones = datos["condiciones"]
+    assert condiciones["plataforma"] == sys.platform
+    assert condiciones["sistema_operativo"]
+    assert condiciones["python"]
+    assert condiciones["base_datos"]["host"] == "localhost"
+    assert isinstance(condiciones["base_datos"]["puerto"], int)
+    assert condiciones["base_datos"]["base"]
+    condicion_serializada = json.dumps(condiciones, ensure_ascii=False)
+    assert "vox:vox" not in condicion_serializada
+    assert "password" not in condicion_serializada.lower()
 
     banco = cargar_banco(ruta_banco)
     assert datos["banco"] == {

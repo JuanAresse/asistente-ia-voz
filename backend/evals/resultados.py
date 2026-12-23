@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
+import os
+import platform
+import sys
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from evals.esquema import resumen_banco
 from evals.estadistica import ic_wilson_redondeado, resumen_latencia
@@ -19,6 +23,50 @@ MODELOS_FAKE: dict[str, str] = {
     "tts": "fake-tts",
     "embeddings": "fake-embeddings",
 }
+
+
+def condiciones_entorno(
+    database_url: str,
+    *,
+    modo: str = "fake",
+    upstream_base_url: str | None = None,
+) -> dict[str, Any]:
+    """Condiciones de máquina, sistema operativo y base de datos (sin credenciales)."""
+    partes = urlsplit(database_url)
+    condiciones: dict[str, Any] = {
+        "plataforma": sys.platform,
+        "sistema_operativo": platform.platform(),
+        "cpu": platform.processor() or platform.machine(),
+        "nucleos": os.cpu_count(),
+        "python": platform.python_version(),
+        "entorno": "local",
+        "base_datos": {
+            "motor": "PostgreSQL con pgvector",
+            "driver": partes.scheme,
+            "host": partes.hostname,
+            "puerto": partes.port,
+            "base": partes.path.lstrip("/") or None,
+        },
+        "nota_tiempos": (
+            "Tiempos de turn_metrics medidos por el backend real en TestClient contra "
+            "PostgreSQL y Proveedor falso locales; incluyen el overhead del arnés y no "
+            "representan red externa ni un modelo real."
+        ),
+    }
+    if modo == "opencode-go":
+        condiciones["nota_tiempos"] = (
+            "Tiempos de turn_metrics medidos por el backend real en TestClient contra "
+            "PostgreSQL local y el Proveedor puente: chat y embeddings reales contra "
+            "OpenCode Go (incluyen red y modelo); STT y TTS simulados localmente de forma "
+            "determinista; incluyen el overhead del arnés y del puente."
+        )
+        condiciones["red"] = {
+            "proveedor": "OpenCode Go",
+            "upstream_base_url": upstream_base_url,
+            "chat_embeddings": "reales (red + modelo)",
+            "audio": "STT/TTS falsos deterministas locales",
+        }
+    return condiciones
 
 
 def _sumar_opcional(actual: int | None, valor: object) -> int | None:
@@ -140,6 +188,7 @@ def construir_resultado_memoria(
     presupuesto_max_usd: float | None = None,
     uso_proveedor: Mapping[str, Any] | None = None,
     configuracion_extra: Mapping[str, Any] | None = None,
+    condiciones: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Arma el resultado crudo del banco ``memoria`` con contadores y latencia de inyección."""
     por_categoria: dict[str, Any] = {}
@@ -174,6 +223,7 @@ def construir_resultado_memoria(
         "proveedor": proveedor,
         "modelos": dict(modelos or MODELOS_FAKE),
         "banco": resumen_banco(banco),
+        "condiciones": dict(condiciones) if condiciones is not None else {},
         "configuracion": configuracion,
         "resumen": resumen,
         "por_categoria": por_categoria,
@@ -202,6 +252,7 @@ def construir_resultado(
     presupuesto_max_usd: float | None = None,
     uso_proveedor: Mapping[str, Any] | None = None,
     configuracion_extra: Mapping[str, Any] | None = None,
+    condiciones: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Arma el resultado crudo versionado con resumen global, por categoría y por caso."""
     por_categoria: dict[str, Any] = {}
@@ -225,6 +276,7 @@ def construir_resultado(
         "proveedor": proveedor,
         "modelos": dict(modelos or MODELOS_FAKE),
         "banco": resumen_banco(banco),
+        "condiciones": dict(condiciones) if condiciones is not None else {},
         "configuracion": configuracion,
         "resumen": resumen_de_casos(casos),
         "por_categoria": por_categoria,

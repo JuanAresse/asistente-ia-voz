@@ -33,7 +33,7 @@ from app.logging import LOGGER_NAME
 from app.main import create_app
 from evals.esquema import nombres_herramientas_esperadas
 from evals.grader import HerramientaObservada, ObservacionTurno, evaluar_caso
-from evals.resultados import MODELOS_FAKE, construir_resultado
+from evals.resultados import MODELOS_FAKE, condiciones_entorno, construir_resultado
 from tests.fake_open_meteo import FakeOpenMeteo
 from tests.fake_provider import ChatReply, FakeProvider, ResponsesReply, UsoFake
 
@@ -865,4 +865,5 @@ def ejecutar_banco(
         commit=commit or commit_actual(),
         proveedor="fake",
         modelos=MODELOS_FAKE,
+        condiciones=condiciones_entorno(url_base_datos, modo=modo),
     )

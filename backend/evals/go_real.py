@@ -2689,7 +2689,7 @@ def ejecutar_banco_go(
     from fastapi.testclient import TestClient
 
     from evals import arnes
-    from evals.resultados import construir_resultado
+    from evals.resultados import condiciones_entorno, construir_resultado
     from tests.fake_open_meteo import FakeOpenMeteo
 
     if repeticiones < 1:
@@ -2715,6 +2715,11 @@ def ejecutar_banco_go(
     resultados_casos: list[dict[str, Any]] = []
     commit_resuelto = commit or arnes.commit_actual()
     momento = (ahora or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
+    condiciones = condiciones_entorno(
+        url_base_datos,
+        modo=MODO_GO,
+        upstream_base_url=puente.upstream_base_url,
+    )
 
     def _armar_resultado(*, parcial: bool) -> dict[str, Any]:
         uso_proveedor = resumen_uso_proveedor(
@@ -2737,6 +2742,7 @@ def ejecutar_banco_go(
                 tope_salida_tokens=TOPE_SALIDA_TOKENS_POR_DEFECTO,
                 upstream_base_url=puente.upstream_base_url,
             ),
+            condiciones=condiciones,
         )
         _agregar_literal(
             datos,
@@ -3157,7 +3163,7 @@ def ejecutar_banco_memoria_go(
     from fastapi.testclient import TestClient
 
     from evals import arnes
-    from evals.resultados import construir_resultado_memoria
+    from evals.resultados import condiciones_entorno, construir_resultado_memoria
     from tests.fake_open_meteo import FakeOpenMeteo
 
     if repeticiones < 1:
@@ -3183,6 +3189,11 @@ def ejecutar_banco_memoria_go(
     resultados_casos: list[dict[str, Any]] = []
     commit_resuelto = commit or arnes.commit_actual()
     momento = (ahora or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
+    condiciones = condiciones_entorno(
+        url_base_datos,
+        modo=MODO_GO,
+        upstream_base_url=puente.upstream_base_url,
+    )
 
     def _armar_resultado(*, parcial: bool) -> dict[str, Any]:
         uso_proveedor = resumen_uso_proveedor(
@@ -3205,6 +3216,7 @@ def ejecutar_banco_memoria_go(
                 tope_salida_tokens=TOPE_SALIDA_TOKENS_POR_DEFECTO,
                 upstream_base_url=puente.upstream_base_url,
             ),
+            condiciones=condiciones,
         )
         _agregar_literal(datos, criterio=CRITERIO_MEMORIA_REAL, regla=_REGLA_MEMORIA_REAL)
         if parcial:

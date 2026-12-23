@@ -380,6 +380,47 @@ def test_cli_tabla_resultados_falla_si_faltan_marcadores(tmp_path: Path, capsys:
     assert readme_es.read_text(encoding="utf-8") == "# Sin marcadores\n"
 
 
+def test_readmes_prosa_cifras_coinciden_con_json_crudos() -> None:
+    from evals.reporte import seleccionar_resultados
+    from evals.tabla_resultados import MARCADOR_FIN, MARCADOR_INICIO
+
+    seleccion = seleccionar_resultados(RESULTADOS_DIR)
+    tool_real = seleccion[("tool_calling", "opencode-go")]
+    memoria_real = seleccion[("memoria", "opencode-go")]
+    latencia_real = seleccion[("latencia", "opencode-go")]
+    total = sum(
+        float(seleccion[(banco, "opencode-go")]["uso_proveedor"]["totales"]["costo_usd"])
+        for banco in ("tool_calling", "memoria", "latencia")
+    )
+    resumen_tool = tool_real["resumen"]
+    resumen_mem = memoria_real["resumen"]
+    resumen_lat = latencia_real["resumen"]
+    figuras = [
+        f"{resumen_tool['aciertos']}/{resumen_tool['n']}",
+        f"{resumen_tool['aciertos_literal']}/{resumen_tool['n']}",
+        f"{resumen_mem['aciertos']}/{resumen_mem['n']}",
+        f"{resumen_mem['aciertos_literal']}/{resumen_mem['n']}",
+        f"{resumen_lat['aciertos']}/{resumen_lat['n']}",
+        f"{resumen_lat['aciertos_literal']}/{resumen_lat['n']}",
+        f"USD {total:.4f}",
+        f"USD {resumen_lat['costo_usd']:.4f}",
+        f"USD {latencia_real['uso_proveedor']['totales']['costo_usd']:.4f}",
+        f"{resumen_lat['primer_audio_ms']['p50']:.1f} ms",
+        f"{resumen_lat['primer_audio_ms']['p95']:.1f} ms",
+    ]
+    assert f"{total:.8f}" == "0.13103231"
+    for ruta in (RAIZ / "README.md", RAIZ / "README.en.md"):
+        texto = ruta.read_text(encoding="utf-8")
+        inicio = texto.index(MARCADOR_INICIO)
+        fin = texto.index(MARCADOR_FIN, inicio) + len(MARCADOR_FIN)
+        prosa = texto[:inicio] + texto[fin:]
+        for figura in figuras:
+            assert figura in prosa, f"{ruta.name}: falta la cifra {figura!r} en la prosa"
+        assert "64/100" in prosa and "22/100" in prosa
+        assert "8/30" in prosa and "2/30" in prosa
+        assert "30/30" in prosa and "14/30" in prosa
+
+
 def test_readmes_versionados_coinciden_con_la_tabla_generada() -> None:
     assert main(["tabla-resultados", "--verificar"]) == 0
     for ruta in (RAIZ / "README.md", RAIZ / "README.en.md"):
