@@ -11,7 +11,11 @@ guion (``fail_embeddings``, ``extraction_mode``, ``responses_mode``).
 
 Registra por llamada ``usage`` y ``usage.opencode`` (``billing_source``,
 ``list_cost``, ``allowance`` y tokens) sin guardar la clave ni Authorization, y
-aborta antes de exceder el presupuesto usando ``evals/precios.json``.
+aborta antes de exceder el presupuesto usando ``evals/precios.json``. Antes de
+reenviar cada llamada reserva el peor costo estimado bajo un lock (los modelos sin
+precio verificado usan una tarifa de reserva conservadora explícita que nunca se
+publica como costo); al terminar reconcilia la reserva con el costo real y, si no
+hay uso ni precio, carga la reserva como gasto para no poder eludir el tope.
 """
 
 from __future__ import annotations
@@ -53,6 +57,11 @@ MODELO_CHAT_POR_DEFECTO = "deepseek-v4.1-flash"
 MODELO_EMBEDDINGS_POR_DEFECTO = "text-embedding-3-small"
 MODELO_AUDIO_FALSO = "fake-determinista"
 PRESUPUESTO_MAX_USD_POR_DEFECTO = 2.0
+# Tarifa de reserva conservadora (USD por millon de tokens, entrada y salida) SOLO
+# para presupuestar llamadas de modelos sin precio verificado en precios.json
+# (p. ej. text-embedding-3-small): no es un precio publicado ni se usa como costo
+# real en los resultados; al conciliar sin uso ni list_cost se carga como gasto.
+RESERVA_CONSERVADORA_USD_POR_MILLON = 1.0
 TOPE_SALIDA_TOKENS_POR_DEFECTO = 4096
 PRECIOS_PATH = Path(__file__).resolve().parent / "precios.json"
 USER_AGENT_PUENTE = "vox-evals-opencode-go/1.0"
@@ -207,10 +216,6 @@ def estimar_costo_tokens(
     return round(total, 10)
 
 
-def _es_numero(valor: object) -> bool:
-    return isinstance(valor, int | float) and not isinstance(valor, bool)
-
-
 def _wav_puente(duracion_segundos: float = 0.15, tasa: int = 16000) -> bytes:
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as salida:
@@ -274,21 +279,36 @@ def _estimar_costo_llamada(
     raw: bytes,
     body: Mapping[str, Any] | None,
     tope_salida_tokens: int,
-) -> float | None:
-    """Peor costo estimado de una llamada con la tabla; None si no hay precio."""
+) -> float:
+    """Peor costo estimado de una llamada; usa la tarifa de reserva si falta precio."""
     entrada = _tokens_entrada_estimados(raw)
     if operacion == "embeddings":
-        return estimar_costo_tokens(precios, modelo, entrada=entrada, salida=0)
-    if operacion == "busqueda_web":
+        salida = 0
+    elif operacion == "busqueda_web":
         salida_bruta = body.get("max_output_tokens") if body else None
+        salida = (
+            int(salida_bruta)
+            if isinstance(salida_bruta, int)
+            and not isinstance(salida_bruta, bool)
+            and salida_bruta > 0
+            else tope_salida_tokens
+        )
     else:
         salida_bruta = body.get("max_tokens", body.get("max_completion_tokens")) if body else None
-    salida = (
-        int(salida_bruta)
-        if isinstance(salida_bruta, int) and not isinstance(salida_bruta, bool) and salida_bruta > 0
-        else tope_salida_tokens
+        salida = (
+            int(salida_bruta)
+            if isinstance(salida_bruta, int)
+            and not isinstance(salida_bruta, bool)
+            and salida_bruta > 0
+            else tope_salida_tokens
+        )
+    costo = estimar_costo_tokens(precios, modelo, entrada=entrada, salida=salida)
+    if costo is not None:
+        return costo
+    return round(
+        (entrada + salida) * RESERVA_CONSERVADORA_USD_POR_MILLON / 1_000_000,
+        10,
     )
-    return estimar_costo_tokens(precios, modelo, entrada=entrada, salida=salida)
 
 
 # ---------------------------------------------------------------------------
@@ -525,10 +545,6 @@ class _Control:
     speech_wav: bytes = field(default_factory=_wav_puente)
 
 
-def _error_http(status: int, code: str, message: str) -> tuple[int, dict[str, Any]]:
-    return status, {"error": {"message": message, "type": "invalid_request_error", "code": code}}
-
-
 class ProveedorPuenteGo:
     """Servidor local compatible OpenAI que reenvia el modelo real y simula el audio."""
 
@@ -573,6 +589,9 @@ class ProveedorPuenteGo:
         self._en_vuelo = 0
         self._gastado_usd = 0.0
         self._gastado_reportado_usd = 0.0
+        self._reservado_usd = 0.0
+        self._reservas: dict[int, float] = {}
+        self._siguiente_reserva = 0
         self._presupuesto_agotado = False
         self._motivo_aborto: str | None = None
         # Cliente HTTP persistente: reutiliza TCP/TLS entre llamadas (evita handshakes lentos).
@@ -623,6 +642,11 @@ class ProveedorPuenteGo:
     def gastado_usd(self) -> float:
         with self._lock:
             return round(self._gastado_usd, 8)
+
+    @property
+    def reservado_usd(self) -> float:
+        with self._lock:
+            return round(self._reservado_usd, 8)
 
     @property
     def presupuesto_agotado(self) -> bool:
@@ -747,6 +771,7 @@ class ProveedorPuenteGo:
         bloqueada_por_presupuesto: bool = False,
         peticion_json: Mapping[str, Any] | None = None,
         path: str | None = None,
+        reserva_id: int | None = None,
     ) -> dict[str, Any]:
         tokens_limpios: dict[str, Any] = (
             dict(tokens)
@@ -793,6 +818,10 @@ class ProveedorPuenteGo:
             "bloqueada_por_presupuesto": bloqueada_por_presupuesto,
         }
         with self._lock:
+            reserva_usd = 0.0
+            if reserva_id is not None:
+                reserva_usd = self._reservas.pop(reserva_id, 0.0)
+                self._reservado_usd = max(0.0, self._reservado_usd - reserva_usd)
             indice = len(self._llamadas)
             self._llamadas.append(entrada_llamada)
             if peticion_json is not None and path is not None:
@@ -801,8 +830,17 @@ class ProveedorPuenteGo:
                 )
             if upstream is True and lc is not None:
                 self._gastado_reportado_usd += lc
-            if upstream is True and costo is not None:
-                self._gastado_usd += costo
+            if upstream is True:
+                if costo is not None:
+                    cargo = costo
+                elif reserva_id is not None:
+                    # Sin usage ni list_cost no hay costo real publicable: se consume la
+                    # reserva conservadora como gasto para no eludir el tope.
+                    cargo = reserva_usd
+                else:
+                    cargo = None
+                if cargo is not None:
+                    self._gastado_usd += cargo
             if self._gastado_usd >= self._presupuesto_max_usd and not self._presupuesto_agotado:
                 self._presupuesto_agotado = True
                 self._motivo_aborto = (
@@ -810,6 +848,23 @@ class ProveedorPuenteGo:
                     f"(USD {self._gastado_usd:.8f} >= USD {self._presupuesto_max_usd:.2f})"
                 )
         return copy.deepcopy(entrada_llamada)
+
+    def _consumir_reserva_conservadora(self, reserva_id: int | None) -> None:
+        """Cobra la reserva si una llamada reenviada falla de forma inesperada."""
+        if reserva_id is None:
+            return
+        with self._lock:
+            reserva_usd = self._reservas.pop(reserva_id, 0.0)
+            if reserva_usd <= 0:
+                return
+            self._reservado_usd = max(0.0, self._reservado_usd - reserva_usd)
+            self._gastado_usd += reserva_usd
+            if self._gastado_usd >= self._presupuesto_max_usd and not self._presupuesto_agotado:
+                self._presupuesto_agotado = True
+                self._motivo_aborto = (
+                    "el costo acumulado reportado alcanzo el presupuesto maximo "
+                    f"(USD {self._gastado_usd:.8f} >= USD {self._presupuesto_max_usd:.2f})"
+                )
 
     def _contexto_actual(self) -> dict[str, Any]:
         with self._lock:
@@ -1018,7 +1073,7 @@ class ProveedorPuenteGo:
             cuerpo_preparado = cuerpo
         body_para_estimar = cuerpo_preparado if isinstance(cuerpo_preparado, Mapping) else cuerpo
 
-        bloqueada, motivo = self._evaluar_presupuesto(
+        bloqueada, motivo, reserva_id = self._evaluar_presupuesto(
             operacion=operacion,
             modelo=modelo,
             raw=preparado,
@@ -1056,32 +1111,42 @@ class ProveedorPuenteGo:
         headers = self._headers_upstream(sesion_entrante, exigir_sesion=exigir_sesion)
         sesion_enviada = headers.get("x-opencode-session")
         url = self._url_upstream(ruta)
-        if stream:
-            self._reenviar_streaming(
-                handler,
-                url=url,
-                headers=headers,
-                raw=preparado,
-                contexto=contexto,
-                operacion=operacion,
-                modelo=modelo,
-                sesion_enviada=sesion_enviada,
-                peticion_json=cuerpo_preparado if isinstance(cuerpo_preparado, Mapping) else None,
-                path=ruta,
-            )
-        else:
-            self._reenviar_no_streaming(
-                handler,
-                url=url,
-                headers=headers,
-                raw=preparado,
-                contexto=contexto,
-                operacion=operacion,
-                modelo=modelo,
-                sesion_enviada=sesion_enviada,
-                peticion_json=cuerpo_preparado if isinstance(cuerpo_preparado, Mapping) else None,
-                path=ruta,
-            )
+        try:
+            if stream:
+                self._reenviar_streaming(
+                    handler,
+                    url=url,
+                    headers=headers,
+                    raw=preparado,
+                    contexto=contexto,
+                    operacion=operacion,
+                    modelo=modelo,
+                    sesion_enviada=sesion_enviada,
+                    peticion_json=(
+                        cuerpo_preparado if isinstance(cuerpo_preparado, Mapping) else None
+                    ),
+                    path=ruta,
+                    reserva_id=reserva_id,
+                )
+            else:
+                self._reenviar_no_streaming(
+                    handler,
+                    url=url,
+                    headers=headers,
+                    raw=preparado,
+                    contexto=contexto,
+                    operacion=operacion,
+                    modelo=modelo,
+                    sesion_enviada=sesion_enviada,
+                    peticion_json=(
+                        cuerpo_preparado if isinstance(cuerpo_preparado, Mapping) else None
+                    ),
+                    path=ruta,
+                    reserva_id=reserva_id,
+                )
+        except Exception:
+            self._consumir_reserva_conservadora(reserva_id)
+            raise
 
     def _enviar_fallo_inyectado(
         self,
@@ -1122,7 +1187,7 @@ class ProveedorPuenteGo:
         modelo: str,
         raw: bytes,
         body: Mapping[str, Any],
-    ) -> tuple[bool, str | None]:
+    ) -> tuple[bool, str | None, int | None]:
         with self._lock:
             if self._presupuesto_agotado or self._gastado_usd >= self._presupuesto_max_usd:
                 self._presupuesto_agotado = True
@@ -1131,7 +1196,7 @@ class ProveedorPuenteGo:
                         "el costo acumulado alcanzo el presupuesto maximo "
                         f"(USD {self._gastado_usd:.8f} >= USD {self._presupuesto_max_usd:.2f})"
                     )
-                return True, self._motivo_aborto
+                return True, self._motivo_aborto, None
             estimado = _estimar_costo_llamada(
                 self._precios,
                 modelo,
@@ -1140,17 +1205,27 @@ class ProveedorPuenteGo:
                 body=body,
                 tope_salida_tokens=self._tope_salida_tokens,
             )
-            if estimado is not None and (
-                self._gastado_usd + estimado > self._presupuesto_max_usd + 1e-12
+            if (
+                self._gastado_usd + self._reservado_usd + estimado
+                > self._presupuesto_max_usd + 1e-12
             ):
                 self._presupuesto_agotado = True
+                reservas = (
+                    f" mas reservas en vuelo USD {self._reservado_usd:.8f}"
+                    if self._reservado_usd > 0
+                    else ""
+                )
                 self._motivo_aborto = (
                     f"la siguiente llamada ({operacion} {modelo}) costaria como maximo "
-                    f"USD {estimado:.8f} y el acumulado USD {self._gastado_usd:.8f} "
-                    f"excederia el presupuesto de USD {self._presupuesto_max_usd:.2f}"
+                    f"USD {estimado:.8f} y el acumulado USD {self._gastado_usd:.8f}"
+                    f"{reservas} excederia el presupuesto de USD {self._presupuesto_max_usd:.2f}"
                 )
-                return True, self._motivo_aborto
-            return False, None
+                return True, self._motivo_aborto, None
+            self._siguiente_reserva += 1
+            reserva_id = self._siguiente_reserva
+            self._reservas[reserva_id] = estimado
+            self._reservado_usd += estimado
+            return False, None, reserva_id
 
     def _reenviar_no_streaming(
         self,
@@ -1165,6 +1240,7 @@ class ProveedorPuenteGo:
         sesion_enviada: str | None,
         peticion_json: Mapping[str, Any] | None,
         path: str,
+        reserva_id: int | None = None,
     ) -> None:
         inicio = time.perf_counter()
         try:
@@ -1175,12 +1251,13 @@ class ProveedorPuenteGo:
                 contexto=contexto,
                 operacion=operacion,
                 modelo=modelo,
-                upstream=False,
+                upstream=True,
                 status=502,
                 latencia_ms=latencia,
                 stream=False,
                 error="upstream_no_disponible",
                 sesion_opencode=sesion_enviada,
+                reserva_id=reserva_id,
             )
             self._enviar_json(
                 handler,
@@ -1213,6 +1290,7 @@ class ProveedorPuenteGo:
             error=None if respuesta.status_code < 400 else f"http_{respuesta.status_code}",
             peticion_json=peticion_json,
             path=path,
+            reserva_id=reserva_id,
         )
         content_type = respuesta.headers.get("content-type", "application/json")
         self._enviar_bytes(handler, respuesta.status_code, respuesta.content, content_type)
@@ -1230,6 +1308,7 @@ class ProveedorPuenteGo:
         sesion_enviada: str | None,
         peticion_json: Mapping[str, Any] | None,
         path: str,
+        reserva_id: int | None = None,
     ) -> None:
         inicio = time.perf_counter()
         usage_std: Mapping[str, Any] | None = None
@@ -1256,6 +1335,7 @@ class ProveedorPuenteGo:
                         error=f"http_{status}",
                         peticion_json=peticion_json,
                         path=path,
+                        reserva_id=reserva_id,
                     )
                     content_type = respuesta.headers.get("content-type", "application/json")
                     self._enviar_bytes(handler, status, cuerpo_error, content_type)
@@ -1268,6 +1348,7 @@ class ProveedorPuenteGo:
                     handler.send_header("Cache-Control", "no-cache")
                     handler.end_headers()
                 except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+                    self._consumir_reserva_conservadora(reserva_id)
                     return
                 buffer = b""
                 for bloque in respuesta.iter_bytes():
@@ -1298,12 +1379,13 @@ class ProveedorPuenteGo:
                 contexto=contexto,
                 operacion=operacion,
                 modelo=modelo,
-                upstream=False,
+                upstream=True,
                 status=502,
                 latencia_ms=latencia,
                 stream=True,
                 error="upstream_no_disponible",
                 sesion_opencode=sesion_enviada,
+                reserva_id=reserva_id,
             )
             if status == 0:
                 self._enviar_json(
@@ -1329,6 +1411,7 @@ class ProveedorPuenteGo:
             error=error_tipo,
             peticion_json=peticion_json,
             path=path,
+            reserva_id=reserva_id,
         )
 
     @staticmethod
@@ -1535,14 +1618,6 @@ def claves_contenido(texto: str) -> tuple[str, ...]:
             if raiz and raiz not in claves:
                 claves.append(raiz)
     return tuple(claves)
-
-
-def _cobertura(esperadas: Sequence[str], observadas: Sequence[str]) -> float:
-    if not esperadas:
-        return 1.0 if observadas else 0.0
-    conjunto = set(observadas)
-    cubiertas = sum(1 for clave in esperadas if clave in conjunto)
-    return cubiertas / len(esperadas)
 
 
 def _umbral_claves(total: int) -> int:
