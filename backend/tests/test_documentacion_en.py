@@ -146,8 +146,10 @@ def test_readme_es_tiene_las_metricas_de_la_tabla_y_el_readme_en_su_version_ingl
         "OTel trace",
     ):
         assert etiqueta in tabla_en, f"Falta la métrica {etiqueta} en README.en.md"
-    assert "pendiente de clave OpenCode Go" in tabla_es
-    assert "pending OpenCode Go key" in tabla_en
+    assert "pendiente de clave OpenCode Go" not in tabla_es
+    assert "pending OpenCode Go key" not in tabla_en
+    assert "opencode-go (deepseek-v4.1-flash)" in tabla_es
+    assert "opencode-go (deepseek-v4.1-flash)" in tabla_en
     assert "no disponible" in tabla_es
     assert "not available" in tabla_en
 
@@ -203,6 +205,20 @@ def test_portafolio_cifras_trazables_a_los_json_crudos() -> None:
     assert resumen_lat["costo_usd"] is None
     assert "no disponible" in portafolio
 
+    latencia_real = _ultimo_resultado("*-latencia-opencode-go.json")
+    resumen_real = latencia_real["resumen"]
+    assert f"{resumen_real['aciertos']}/{resumen_real['n']}" in portafolio
+    assert f"{resumen_real['primer_audio_ms']['p50']:.1f} ms" in portafolio
+    assert f"{resumen_real['primer_audio_ms']['p95']:.1f} ms" in portafolio
+    assert f"{resumen_real['etapas_ms']['total_ms']['p50']:.1f} ms" in portafolio
+    assert f"{resumen_real['etapas_ms']['total_ms']['p95']:.1f} ms" in portafolio
+    assert f"{resumen_real['tasa_error'] * 100:.1f} %" in portafolio
+    ic_real = resumen_real["tasa_error_ic95_wilson"]
+    assert f"[{ic_real[0] * 100:.1f}, {ic_real[1] * 100:.1f}]" in portafolio
+    assert f"USD {resumen_real['costo_usd']:.4f}" in portafolio
+    assert f"{resumen_real['costo_medio_usd']:.6f} USD" in portafolio
+    assert f"USD {latencia_real['uso_proveedor']['totales']['costo_usd']:.4f}" in portafolio
+
     traza = json.loads(TRAZA_EJEMPLO.read_text(encoding="utf-8"))
     spans = sum(
         len(scope.get("spans", []))
@@ -211,6 +227,25 @@ def test_portafolio_cifras_trazables_a_los_json_crudos() -> None:
     )
     assert spans > 0
     assert f"{spans} spans" in portafolio
+
+
+def test_readmes_citan_latencia_real_y_costo_total_trazables_a_los_json() -> None:
+    tool_calling = _ultimo_resultado("*-tool_calling-opencode-go.json")
+    memoria = _ultimo_resultado("*-memoria-opencode-go.json")
+    latencia = _ultimo_resultado("*-latencia-opencode-go.json")
+    total = (
+        tool_calling["uso_proveedor"]["totales"]["costo_usd"]
+        + memoria["uso_proveedor"]["totales"]["costo_usd"]
+        + latencia["uso_proveedor"]["totales"]["costo_usd"]
+    )
+    resumen = latencia["resumen"]
+    for readme in (README_ES, README_EN):
+        texto = readme.read_text(encoding="utf-8")
+        assert f"USD {total:.4f}" in texto, readme.name
+        assert f"USD {resumen['costo_usd']:.4f}" in texto, readme.name
+        assert f"USD {latencia['uso_proveedor']['totales']['costo_usd']:.4f}" in texto, readme.name
+        assert f"{resumen['primer_audio_ms']['p50']:.1f} ms" in texto, readme.name
+        assert f"{resumen['primer_audio_ms']['p95']:.1f} ms" in texto, readme.name
 
 
 def test_readmes_no_prometen_produccion_ni_demo_activa() -> None:

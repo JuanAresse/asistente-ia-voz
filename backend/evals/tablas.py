@@ -115,9 +115,10 @@ def _tokens(stats: Mapping[str, Any]) -> str:
 def _costo(stats: Mapping[str, Any]) -> str:
     valor = stats.get("costo_usd")
     if isinstance(valor, int | float) and not isinstance(valor, bool):
-        if valor != 0 and abs(float(valor)) < 0.0001:
-            return f"{float(valor):.6f}"
-        return f"{float(valor):.4f}"
+        numero = float(valor)
+        if numero != 0 and abs(numero) < 0.0001:
+            return f"{numero:.8f}"
+        return f"{numero:.4f}"
     return "no disponible"
 
 

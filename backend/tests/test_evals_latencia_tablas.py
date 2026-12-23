@@ -132,6 +132,19 @@ def test_tabla_latencia_muestra_costo_si_existe() -> None:
     assert "| 0.0125 |" in escenarios
 
 
+def test_tabla_latencia_muestra_costo_positivo_muy_chico_sin_redondear_a_cero() -> None:
+    resultado = _resultado()
+    stats = _stats(n=5, costo=0.0000005)
+    resultado["modo"] = "opencode-go"
+    resultado["resumen"] = stats
+    resultado["por_escenario"] = {"fallido": stats}
+    resumen = tabla_resumen_latencia(resultado).splitlines()[2]
+    assert "| 0.00000050 |" in resumen
+    assert "| 0.00000000 |" not in resumen
+    escenarios = tabla_escenarios_latencia(resultado).splitlines()[2]
+    assert "| 0.00000050 |" in escenarios
+
+
 def test_tablas_markdown_despacha_latencia() -> None:
     resultado = _resultado()
     assert tablas_markdown(resultado) == (

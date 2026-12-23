@@ -521,6 +521,7 @@ class _Control:
     fail_embeddings: bool = False
     extraction_mode: str | None = None
     responses_mode: str | None = None
+    chat_mode: str | None = None
     speech_wav: bytes = field(default_factory=_wav_puente)
 
 
@@ -661,6 +662,7 @@ class ProveedorPuenteGo:
         fail_embeddings: bool = False,
         extraction_mode: object = None,
         responses_mode: object = None,
+        chat_mode: object = None,
         speech_seconds: float = 0.15,
     ) -> None:
         with self._lock:
@@ -672,6 +674,7 @@ class ProveedorPuenteGo:
                 fail_embeddings=bool(fail_embeddings),
                 extraction_mode=(str(extraction_mode) if extraction_mode is not None else None),
                 responses_mode=str(responses_mode) if responses_mode is not None else None,
+                chat_mode=str(chat_mode) if chat_mode is not None else None,
                 speech_wav=_wav_puente(max(0.05, float(speech_seconds))),
             )
 
@@ -963,6 +966,20 @@ class ProveedorPuenteGo:
                 {"error": {"message": "fallo inyectado de embeddings", "type": "server_error"}},
             )
             return
+        if ruta == "/v1/chat/completions":
+            estado_chat = _estado_error_inyectado(control.chat_mode)
+            if estado_chat is not None:
+                self._enviar_fallo_inyectado(
+                    handler,
+                    contexto=contexto,
+                    operacion=operacion,
+                    modelo=modelo,
+                    estado=estado_chat,
+                    nombre="chat_mode",
+                    peticion_json=cuerpo,
+                    path=ruta,
+                )
+                return
         if ruta == "/v1/chat/completions" and operacion == "extraccion":
             estado_iny = _estado_error_inyectado(control.extraction_mode)
             if estado_iny is not None:
@@ -3026,16 +3043,18 @@ def _agregar_literal(resultado: dict[str, Any], *, criterio: str, regla: str) ->
     resumen["aciertos_literal"] = aciertos
     resumen["exactitud_literal"] = exactitud
     resumen["ic95_wilson_literal"] = ic
-    por_categoria = resultado.get("por_categoria")
-    if isinstance(por_categoria, dict):
-        for categoria, stats in por_categoria.items():
+    for clave_grupo in ("por_categoria", "por_escenario"):
+        grupos = resultado.get(clave_grupo)
+        if not isinstance(grupos, dict):
+            continue
+        for grupo, stats in grupos.items():
             if not isinstance(stats, dict):
                 continue
-            de_cat = [caso for caso in casos_map if str(caso.get("categoria", "")) == categoria]
-            ac, ex, ic_cat = _stats(de_cat)
+            de_grupo = [caso for caso in casos_map if str(caso.get("categoria", "")) == grupo]
+            ac, ex, ic_grupo = _stats(de_grupo)
             stats["aciertos_literal"] = ac
             stats["exactitud_literal"] = ex
-            stats["ic95_wilson_literal"] = ic_cat
+            stats["ic95_wilson_literal"] = ic_grupo
     resultado["grader_real"] = {
         "criterio": criterio,
         "regla": regla,

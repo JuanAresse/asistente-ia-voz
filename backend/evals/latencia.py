@@ -21,6 +21,7 @@ import uuid
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, TypeGuard
 from urllib.parse import urlsplit
 
@@ -62,6 +63,17 @@ CATEGORIAS_LATENCIA: tuple[str, ...] = (
 TOTAL_ESCENARIOS_LATENCIA = len(CATEGORIAS_LATENCIA)
 REPETICIONES_MIN_PUBLICADAS = 20
 ETAPAS_MS: tuple[str, ...] = ("stt_ms", "contexto_ms", "primer_delta_ms", "tts_ms", "total_ms")
+CRITERIO_LATENCIA_REAL = "equivalencia-latencia-real-v1"
+_REGLA_LATENCIA_REAL = (
+    "En modo opencode-go se relajan solo las expectativas derivadas del guion fake: el "
+    "numero exacto de frases TTS no se exige (se exige al menos 1 audio emitido en los "
+    "escenarios completados y al menos 2 en varias_frases_tts, porque el texto lo decide "
+    "el modelo real) y en memoria_con_inyeccion se exige ademas "
+    "modo_recuperacion='vectorial'. Siguen estrictos el estado del Turno, las Herramientas "
+    "esperadas/ausentes, el codigo de error del Turno fallido, recuerdos_inyectados_min y "
+    "el cancel enviado en interrumpido. El resultado literal del grader original se "
+    "conserva en casos[].grader_literal y en aciertos_literal."
+)
 _ESTADOS_RESULTADO: tuple[str, ...] = ("completado", "interrumpido", "fallido", "error")
 _MODOS_ERROR_FAKE: frozenset[str] = frozenset(
     {"401", "402", "403", "429", "500", "insufficient_quota"}
@@ -390,10 +402,15 @@ def validar_banco_latencia(datos: Mapping[str, Any], *, nombre: str = "banco") -
 # ---------------------------------------------------------------------------
 
 
-def condiciones_entorno(database_url: str) -> dict[str, Any]:
+def condiciones_entorno(
+    database_url: str,
+    *,
+    modo: str = "fake",
+    upstream_base_url: str | None = None,
+) -> dict[str, Any]:
     """Condiciones de máquina, sistema operativo y base de datos (sin credenciales)."""
     partes = urlsplit(database_url)
-    return {
+    condiciones: dict[str, Any] = {
         "plataforma": sys.platform,
         "sistema_operativo": platform.platform(),
         "cpu": platform.processor() or platform.machine(),
@@ -413,6 +430,20 @@ def condiciones_entorno(database_url: str) -> dict[str, Any]:
             "representan red externa ni un modelo real."
         ),
     }
+    if modo == "opencode-go":
+        condiciones["nota_tiempos"] = (
+            "Tiempos de turn_metrics medidos por el backend real en TestClient contra "
+            "PostgreSQL local y el Proveedor puente: chat y embeddings reales contra "
+            "OpenCode Go (incluyen red y modelo); STT y TTS simulados localmente de forma "
+            "determinista; incluyen el overhead del arnés y del puente."
+        )
+        condiciones["red"] = {
+            "proveedor": "OpenCode Go",
+            "upstream_base_url": upstream_base_url,
+            "chat_embeddings": "reales (red + modelo)",
+            "audio": "STT/TTS falsos deterministas locales",
+        }
+    return condiciones
 
 
 def _numero(valor: object) -> float | None:
@@ -560,6 +591,8 @@ def construir_resultado_latencia(
     modelos: Mapping[str, str] | None = None,
     presupuesto_max_usd: float | None = None,
     tabla_precios: Mapping[str, Any] | None = None,
+    uso_proveedor: Mapping[str, Any] | None = None,
+    configuracion_extra: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Arma el resultado crudo del banco ``latencia`` (global y por escenario)."""
     por_escenario: dict[str, Any] = {}
@@ -567,7 +600,16 @@ def construir_resultado_latencia(
     for categoria in categorias:
         de_escenario = [caso for caso in casos if str(caso.get("categoria", "")) == categoria]
         por_escenario[categoria] = resumen_latencia_casos(de_escenario)
-    return {
+    configuracion: dict[str, Any] = {
+        "semilla": semilla,
+        "repeticiones": repeticiones,
+        "max_casos": max_casos,
+        "presupuesto_max_usd": presupuesto_max_usd,
+        "calentamiento": 1,
+    }
+    if configuracion_extra:
+        configuracion.update(configuracion_extra)
+    resultado: dict[str, Any] = {
         "schema_version": SCHEMA_RESULTADO_VERSION,
         "fecha": fecha,
         "commit": commit,
@@ -577,17 +619,14 @@ def construir_resultado_latencia(
         "banco": resumen_banco(banco),
         "condiciones": dict(condiciones) if condiciones is not None else {},
         "tabla_precios": dict(tabla_precios) if tabla_precios is not None else None,
-        "configuracion": {
-            "semilla": semilla,
-            "repeticiones": repeticiones,
-            "max_casos": max_casos,
-            "presupuesto_max_usd": presupuesto_max_usd,
-            "calentamiento": 1,
-        },
+        "configuracion": configuracion,
         "resumen": resumen_latencia_casos(casos),
         "por_escenario": por_escenario,
         "casos": [dict(caso) for caso in casos],
     }
+    if uso_proveedor is not None:
+        resultado["uso_proveedor"] = dict(uso_proveedor)
+    return resultado
 
 
 # ---------------------------------------------------------------------------
@@ -733,7 +772,7 @@ def _contar_extracciones_hasta(fake: FakeProvider, previas: int, *, timeout: flo
 
 
 def _evaluar_expectativas_latencia(
-    caso: Mapping[str, Any], observado: Mapping[str, Any]
+    caso: Mapping[str, Any], observado: Mapping[str, Any], *, real: bool = False
 ) -> list[str]:
     errores: list[str] = []
     esperado_bruto = caso.get("esperado")
@@ -761,10 +800,19 @@ def _evaluar_expectativas_latencia(
             f"'{observado.get('error_code')}'"
         )
     frases_esperadas = esperado.get("frases_tts")
-    if _es_entero(frases_esperadas) and observado.get("frases_tts") != frases_esperadas:
-        errores.append(
-            f"frases TTS esperadas {frases_esperadas}, observadas {observado.get('frases_tts')}"
-        )
+    if _es_entero(frases_esperadas):
+        if real:
+            minimo_frases = 2 if caso.get("categoria") == "varias_frases_tts" else 1
+            frases_observadas = _entero_o_none(observado.get("frases_tts"))
+            if frases_observadas is None or frases_observadas < minimo_frases:
+                errores.append(
+                    f"frases TTS: se esperaban al menos {minimo_frases} audios (guion fake "
+                    f"{frases_esperadas}), observados {observado.get('frases_tts')}"
+                )
+        elif observado.get("frases_tts") != frases_esperadas:
+            errores.append(
+                f"frases TTS esperadas {frases_esperadas}, observadas {observado.get('frases_tts')}"
+            )
     minimo = _entero_o_none(esperado.get("recuerdos_inyectados_min"))
     if minimo is not None:
         inyectados = _entero_o_none(observado.get("recuerdos_inyectados"))
@@ -772,6 +820,12 @@ def _evaluar_expectativas_latencia(
             errores.append(
                 f"Recuerdos inyectados {observado.get('recuerdos_inyectados')} por debajo del "
                 f"mínimo {minimo}"
+            )
+    if real and caso.get("categoria") == "memoria_con_inyeccion":
+        modo_recuperacion = observado.get("modo_recuperacion")
+        if modo_recuperacion != "vectorial":
+            errores.append(
+                f"modo de recuperación esperado 'vectorial', observado '{modo_recuperacion}'"
             )
     if esperado.get("cancelar_tras") is not None and observado.get("cancel_enviado") is not True:
         errores.append("no se envió cancel durante el Turno interrumpido")
@@ -937,6 +991,7 @@ def _ejecutar_caso_latencia(
         "error_code": error_code,
         "frases_tts": frases_tts,
         "recuerdos_inyectados": recuerdos_inyectados,
+        "modo_recuperacion": modo_recuperacion,
         "cancel_enviado": bool(turno["cancel_enviado"]),
     }
     errores = _evaluar_expectativas_latencia(caso, observado)
@@ -999,11 +1054,29 @@ def ejecutar_banco_latencia(
     presupuesto_max_usd: float | None = None,
     precios: Mapping[str, Any] | None = None,
     modelo_chat: str | None = None,
+    modelo_embeddings: str | None = None,
+    checkpoint: Path | None = None,
 ) -> dict[str, Any]:
-    """Ejecuta el banco ``latencia`` contra el backend real con el Proveedor falso."""
+    """Ejecuta el banco ``latencia`` contra el backend real (Proveedor falso o puente Go)."""
+    if modo == "opencode-go":
+        return ejecutar_banco_latencia_go(
+            banco,
+            semilla=semilla,
+            repeticiones=repeticiones,
+            max_casos=max_casos,
+            database_url=database_url,
+            ahora=ahora,
+            commit=commit,
+            timeout_proveedor=timeout_proveedor,
+            presupuesto_max_usd=presupuesto_max_usd,
+            modelo_chat=modelo_chat,
+            modelo_embeddings=modelo_embeddings,
+            checkpoint=checkpoint,
+        )
     if modo != "fake":
         raise ValueError(
-            f"Modo no soportado para el banco latencia: '{modo}'. Modo disponible: 'fake'"
+            f"Modo no soportado para el banco latencia: '{modo}'. "
+            "Modos disponibles: 'fake', 'opencode-go'"
         )
     if repeticiones < 1:
         raise ValueError("repeticiones debe ser >= 1")
@@ -1084,3 +1157,498 @@ def ejecutar_banco_latencia(
         presupuesto_max_usd=presupuesto_max_usd,
         tabla_precios=tabla_precios,
     )
+
+
+# ---------------------------------------------------------------------------
+# Modo real opencode-go: chat/embeddings reales via puente, audio falso local
+# ---------------------------------------------------------------------------
+
+
+def _transcripcion_guion(guion: Mapping[str, Any], enunciado: str) -> str:
+    transcripciones = guion.get("transcriptions")
+    if isinstance(transcripciones, list):
+        for texto in transcripciones:
+            if isinstance(texto, str):
+                return texto
+    return enunciado
+
+
+def _modo_error_chat(guion: Mapping[str, Any]) -> str | None:
+    modo = guion.get("mode")
+    if isinstance(modo, str) and modo in _MODOS_ERROR_FAKE:
+        return modo
+    por_ruta = guion.get("mode_por_ruta")
+    if isinstance(por_ruta, Mapping):
+        valor = por_ruta.get("/v1/chat/completions")
+        if isinstance(valor, str) and valor in _MODOS_ERROR_FAKE:
+            return valor
+    return None
+
+
+def _ejecutar_turno_latencia_go(
+    *,
+    caso_id: str,
+    repeticion: int,
+    turno: int | None,
+    guion: Mapping[str, Any],
+    enunciado: str,
+    perfil_id: str,
+    idioma: str,
+    zona_horaria: str,
+    client: Any,
+    puente: Any,
+    eventos_log: Sequence[Mapping[str, Any]],
+    cancelar_tras: str | None,
+) -> dict[str, Any]:
+    """Ejecuta un Turno real por WebSocket contra el Proveedor puente y captura métricas."""
+    from evals import arnes, go_real
+
+    puente.iniciar_caso(
+        caso_id=caso_id,
+        repeticion=repeticion,
+        turno=turno,
+        transcripcion=_transcripcion_guion(guion, enunciado),
+        fail_embeddings=guion.get("fail_embeddings") is True,
+        extraction_mode=guion.get("extraction_mode"),
+        responses_mode=guion.get("responses_mode"),
+        chat_mode=_modo_error_chat(guion),
+        speech_seconds=float(guion.get("speech_seconds", 0.15)),
+    )
+    extracciones_previas = puente.contar_extracciones()
+    inicio = time.perf_counter()
+    eventos: list[dict[str, Any]] = []
+    error_caso: dict[str, Any] | None = None
+    turno_id: str | None = None
+    estado_evento: str | None = None
+    codigo_error_evento: str | None = None
+    cancel_enviado = False
+    metrics_linea: dict[str, Any] | None = None
+    try:
+        with client.websocket_connect("/ws/conversation") as ws:
+            lector = arnes._LectorWS(ws)
+            ws.send_json(
+                {
+                    "type": "session.init",
+                    "perfil_id": perfil_id,
+                    "idioma": idioma,
+                    "zona_horaria": zona_horaria,
+                    "conversacion_id": None,
+                }
+            )
+            listo = lector.recibir(go_real.TIMEOUT_EVENTO_REAL_SEGUNDOS)
+            if listo.get("type") != "session.ready":
+                codigo = "sesion_rechazada"
+                if isinstance(listo.get("error"), Mapping):
+                    codigo = str(listo["error"].get("code", codigo))
+                error_caso = {"tipo": "arnes", "codigo": codigo}
+            else:
+                ws.send_json(
+                    {"type": "utterance", "mime": "audio/wav", "modo": "pulsar_para_hablar"}
+                )
+                ws.send_bytes(wav_minimo())
+                limite = time.monotonic() + go_real.TIMEOUT_TOTAL_CASO_REAL_SEGUNDOS
+                while True:
+                    restante = limite - time.monotonic()
+                    if restante <= 0:
+                        raise TimeoutError("tiempo agotado esperando el fin del Turno")
+                    evento = lector.recibir(min(go_real.TIMEOUT_EVENTO_REAL_SEGUNDOS, restante))
+                    eventos.append(evento)
+                    tipo = evento.get("type")
+                    if tipo == "turn.accepted":
+                        turno_bruto = evento.get("turno_id")
+                        turno_id = str(turno_bruto) if turno_bruto is not None else None
+                    elif not cancel_enviado and (
+                        (tipo == "assistant.audio" and cancelar_tras == "primer_audio")
+                        or (tipo == "assistant.delta" and cancelar_tras == "primer_delta")
+                    ):
+                        ws.send_json({"type": "cancel", "turno_id": turno_id})
+                        cancel_enviado = True
+                    elif tipo == "assistant.done":
+                        status = evento.get("status")
+                        estado_evento = status if isinstance(status, str) else None
+                        break
+                    elif tipo == "turn.failed":
+                        codigo_error_evento = str(evento.get("code", "desconocido"))
+                        estado_evento = "fallido"
+                        break
+                    elif tipo == "error":
+                        codigo = "error_ws"
+                        if isinstance(evento.get("error"), Mapping):
+                            codigo = str(evento["error"].get("code", codigo))
+                        error_caso = {"tipo": "arnes", "codigo": codigo}
+                        break
+            if turno_id is not None:
+                metrics_linea = arnes._esperar_turn_metrics(
+                    eventos_log,
+                    turno_id,
+                    timeout=go_real.TIMEOUT_TURN_METRICS_REAL_SEGUNDOS,
+                )
+                if metrics_linea is None and error_caso is None:
+                    error_caso = {"tipo": "arnes", "codigo": "sin_turn_metrics"}
+            if puente.presupuesto_agotado:
+                puente.verificar_presupuesto()
+            estado_metricas = (
+                metrics_linea.get("estado") if isinstance(metrics_linea, Mapping) else None
+            )
+            if error_caso is None and estado_metricas in {"completado", "interrumpido"}:
+                go_real._esperar_extraccion_go(puente, extracciones_previas)
+                go_real._esperar_quiescencia_memoria_go(client, puente, {"A": perfil_id})
+    except go_real.PresupuestoExcedidoError:
+        raise
+    except Exception as exc:
+        error_caso = {
+            "tipo": "arnes",
+            "codigo": "excepcion",
+            "detalle": f"{type(exc).__name__}: {str(exc)[:200]}",
+        }
+    fin = time.perf_counter()
+    if puente.presupuesto_agotado:
+        puente.verificar_presupuesto()
+    return {
+        "eventos": eventos,
+        "estado_evento": estado_evento,
+        "codigo_error_evento": codigo_error_evento,
+        "cancel_enviado": cancel_enviado,
+        "error": error_caso,
+        "turno_id": turno_id,
+        "metrics": metrics_linea,
+        "inicio": inicio,
+        "fin": fin,
+    }
+
+
+def _resultado_caso_error_go(
+    *,
+    caso: Mapping[str, Any],
+    repeticion: int,
+    error: Mapping[str, Any],
+    duracion_ms: float,
+    tokens: Mapping[str, Any],
+    costo: float | None,
+) -> dict[str, Any]:
+    resultado = _resultado_caso_error(
+        caso=caso,
+        repeticion=repeticion,
+        error=error,
+        duracion_ms=duracion_ms,
+    )
+    resultado["tokens"] = dict(tokens)
+    resultado["costo_usd"] = costo
+    resultado["grader_literal"] = None
+    resultado["criterio_grader"] = CRITERIO_LATENCIA_REAL
+    return resultado
+
+
+def _ejecutar_caso_latencia_go(
+    *,
+    caso: Mapping[str, Any],
+    repeticion: int,
+    client: Any,
+    puente: Any,
+    eventos_log: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    from evals import go_real
+
+    perfil_id = str(uuid.uuid4())
+    idioma = str(caso.get("idioma", "es"))
+    zona_horaria = str(caso.get("zona_horaria", "Europe/Madrid"))
+    enunciado = str(caso.get("enunciado", ""))
+    guion_bruto = caso.get("guion_fake")
+    guion: Mapping[str, Any] = guion_bruto if isinstance(guion_bruto, Mapping) else {}
+    categoria = str(caso.get("categoria", ""))
+    caso_id = str(caso.get("id", ""))
+    esperado_bruto = caso.get("esperado")
+    esperado: Mapping[str, Any] = esperado_bruto if isinstance(esperado_bruto, Mapping) else {}
+
+    error_caso: dict[str, Any] | None = None
+    if categoria == "memoria_con_inyeccion":
+        precarga_bruta = caso.get("precarga")
+        precarga: Mapping[str, Any] = precarga_bruta if isinstance(precarga_bruta, Mapping) else {}
+        guion_precarga_bruto = precarga.get("guion_fake")
+        guion_precarga: Mapping[str, Any] = (
+            guion_precarga_bruto if isinstance(guion_precarga_bruto, Mapping) else {}
+        )
+        turno_precarga = _ejecutar_turno_latencia_go(
+            caso_id=caso_id,
+            repeticion=repeticion,
+            turno=0,
+            guion=guion_precarga,
+            enunciado=str(precarga.get("enunciado", "recuerda que vivo en Rosario")),
+            perfil_id=perfil_id,
+            idioma=idioma,
+            zona_horaria=zona_horaria,
+            client=client,
+            puente=puente,
+            eventos_log=eventos_log,
+            cancelar_tras=None,
+        )
+        metrics_precarga = turno_precarga["metrics"]
+        estado_precarga = (
+            metrics_precarga.get("estado")
+            if isinstance(metrics_precarga, Mapping)
+            else turno_precarga["estado_evento"]
+        )
+        if turno_precarga["error"] is not None or estado_precarga != "completado":
+            error_caso = {"tipo": "arnes", "codigo": "precarga_fallida"}
+        else:
+            respuesta = client.get("/api/memories", headers={"X-Vox-Profile": perfil_id})
+            if respuesta.status_code != 200 or not respuesta.json():
+                error_caso = {"tipo": "arnes", "codigo": "precarga_sin_recuerdo"}
+    if puente.presupuesto_agotado:
+        puente.verificar_presupuesto()
+    marca = puente.marcar()
+    cancelar_tras = esperado.get("cancelar_tras")
+    turno = None
+    if error_caso is None:
+        turno = _ejecutar_turno_latencia_go(
+            caso_id=caso_id,
+            repeticion=repeticion,
+            turno=1,
+            guion=guion,
+            enunciado=enunciado,
+            perfil_id=perfil_id,
+            idioma=idioma,
+            zona_horaria=zona_horaria,
+            client=client,
+            puente=puente,
+            eventos_log=eventos_log,
+            cancelar_tras=cancelar_tras if isinstance(cancelar_tras, str) else None,
+        )
+        if turno["error"] is not None:
+            error_caso = dict(turno["error"])
+        elif not isinstance(turno["metrics"], Mapping):
+            error_caso = {"tipo": "arnes", "codigo": "sin_turn_metrics"}
+    if puente.presupuesto_agotado:
+        puente.verificar_presupuesto()
+
+    llamadas = puente.llamadas_desde(marca)
+    tokens = go_real.agregar_tokens(llamadas)
+    costo = go_real.agregar_costo(llamadas)
+    if error_caso is not None or turno is None:
+        duracion = round((turno["fin"] - turno["inicio"]) * 1000, 2) if turno is not None else 0.0
+        return _resultado_caso_error_go(
+            caso=caso,
+            repeticion=repeticion,
+            error=error_caso or {"tipo": "arnes", "codigo": "desconocido"},
+            duracion_ms=duracion,
+            tokens=tokens,
+            costo=costo,
+        )
+
+    metrics_linea = turno["metrics"]
+    assert isinstance(metrics_linea, Mapping)
+    metrics_resumen = _resumen_turn_metrics(metrics_linea)
+    estado_bruto = metrics_linea.get("estado") or turno["estado_evento"]
+    estado = estado_bruto if isinstance(estado_bruto, str) else "error"
+    error_code = metrics_linea.get("error_code") or turno["codigo_error_evento"]
+    if not isinstance(error_code, str):
+        error_code = None
+    eventos = turno["eventos"]
+    herramientas_llamadas = [
+        str(evento.get("tool", ""))
+        for evento in eventos
+        if evento.get("type") == "tool.activity" and evento.get("phase") == "start"
+    ]
+    frases_tts = sum(1 for evento in eventos if evento.get("type") == "assistant.audio")
+    recuerdos_brutos = metrics_linea.get("recuerdos_inyectados")
+    recuerdos_inyectados = (
+        recuerdos_brutos
+        if isinstance(recuerdos_brutos, int) and not isinstance(recuerdos_brutos, bool)
+        else None
+    )
+    modo_bruto = metrics_linea.get("modo_recuperacion")
+    modo_recuperacion = modo_bruto if isinstance(modo_bruto, str) else None
+
+    stt_ms = _numero(metrics_linea.get("stt_ms"))
+    contexto_ms = _numero(metrics_linea.get("contexto_ms"))
+    primer_delta_ms = _numero(metrics_linea.get("primer_delta_ms"))
+    tts_ms = _numero(metrics_linea.get("tts_ms"))
+    primer_audio_ms = _numero(metrics_linea.get("primer_audio_ms"))
+    total_ms = _numero(metrics_linea.get("total_ms"))
+    latencia_ms = (
+        round(total_ms, 2)
+        if total_ms is not None
+        else round((turno["fin"] - turno["inicio"]) * 1000, 2)
+    )
+
+    observado = {
+        "estado": estado,
+        "herramientas_llamadas": herramientas_llamadas,
+        "error_code": error_code,
+        "frases_tts": frases_tts,
+        "recuerdos_inyectados": recuerdos_inyectados,
+        "modo_recuperacion": modo_recuperacion,
+        "cancel_enviado": bool(turno["cancel_enviado"]),
+    }
+    errores_literal = _evaluar_expectativas_latencia(caso, observado)
+    errores = _evaluar_expectativas_latencia(caso, observado, real=True)
+    error = (
+        {"tipo": "proveedor", "codigo": error_code or "desconocido"}
+        if estado == "fallido"
+        else None
+    )
+    return {
+        "id": caso_id,
+        "categoria": categoria,
+        "repeticion": repeticion,
+        "passed": not errores,
+        "estado": estado,
+        "error": error,
+        "errores": errores,
+        "grader_literal": {
+            "passed": not errores_literal,
+            "errores": errores_literal,
+        },
+        "criterio_grader": CRITERIO_LATENCIA_REAL,
+        "error_code": error_code,
+        "herramientas_llamadas": herramientas_llamadas,
+        "frases_tts": frases_tts,
+        "interrumpido": estado == "interrumpido",
+        "cancel_enviado": bool(turno["cancel_enviado"]),
+        "recuerdos_inyectados": recuerdos_inyectados,
+        "modo_recuperacion": modo_recuperacion,
+        "latencia_ms": latencia_ms,
+        "stt_ms": stt_ms,
+        "contexto_ms": contexto_ms,
+        "primer_delta_ms": primer_delta_ms,
+        "tts_ms": tts_ms,
+        "primer_audio_ms": primer_audio_ms,
+        "total_ms": total_ms,
+        "tokens": tokens,
+        "costo_usd": costo,
+        "turn_metrics": metrics_resumen,
+    }
+
+
+def ejecutar_banco_latencia_go(
+    banco: Mapping[str, Any],
+    *,
+    semilla: int = 0,
+    repeticiones: int = 1,
+    max_casos: int | None = None,
+    database_url: str | None = None,
+    ahora: datetime | None = None,
+    commit: str | None = None,
+    timeout_proveedor: float = PROVIDER_TIMEOUT_SEGUNDOS,
+    presupuesto_max_usd: float | None = None,
+    modelo_chat: str | None = None,
+    modelo_embeddings: str | None = None,
+    checkpoint: Path | None = None,
+) -> dict[str, Any]:
+    """Ejecuta el banco ``latencia`` en modo real contra OpenCode Go via Proveedor puente."""
+    from fastapi.testclient import TestClient
+
+    from evals import arnes, go_real
+    from tests.fake_open_meteo import FakeOpenMeteo
+
+    if repeticiones < 1:
+        raise ValueError("repeticiones debe ser >= 1")
+    if max_casos is not None and max_casos < 1:
+        raise ValueError("max_casos debe ser >= 1")
+    casos_banco = banco.get("casos")
+    if not isinstance(casos_banco, list):
+        raise ValueError("El banco no tiene una lista 'casos'")
+    seleccion = [caso for caso in casos_banco[:max_casos] if isinstance(caso, Mapping)]
+    presupuesto, chat, embeddings = go_real._resolver_parametros_reales(
+        presupuesto_max_usd=presupuesto_max_usd,
+        modelo_chat=modelo_chat,
+        modelo_embeddings=modelo_embeddings,
+    )
+    clave = go_real.leer_clave_opencode_go()
+    url_base_datos = (
+        database_url or os.environ.get("DATABASE_URL") or arnes.DATABASE_URL_POR_DEFECTO
+    )
+    modelos = go_real._modelos_go(chat, embeddings)
+    puente = go_real.ProveedorPuenteGo(clave=clave, presupuesto_max_usd=presupuesto)
+    open_meteo = FakeOpenMeteo()
+    resultados_casos: list[dict[str, Any]] = []
+    commit_resuelto = commit or arnes.commit_actual()
+    momento = (ahora or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
+    condiciones = condiciones_entorno(
+        url_base_datos,
+        modo=go_real.MODO_GO,
+        upstream_base_url=puente.upstream_base_url,
+    )
+    precios = go_real.cargar_precios()
+    tabla_precios = {
+        "fecha": precios.get("fecha"),
+        "fuente": precios.get("fuente"),
+        "moneda": precios.get("moneda"),
+        "unidad": precios.get("unidad"),
+        "modelo_chat": chat,
+        "base_calculo": (
+            "usage.opencode.list_cost (OpenCode Go); la tabla de precios se usa para "
+            "estimar el peor costo antes de cada llamada del presupuesto"
+        ),
+    }
+
+    def _armar_resultado(*, parcial: bool) -> dict[str, Any]:
+        uso_proveedor = go_real.resumen_uso_proveedor(
+            puente.llamadas_todas(), presupuesto_max_usd=presupuesto
+        )
+        datos = construir_resultado_latencia(
+            banco=banco,
+            modo=go_real.MODO_GO,
+            semilla=semilla,
+            repeticiones=repeticiones,
+            max_casos=max_casos,
+            casos=resultados_casos,
+            fecha=momento,
+            commit=commit_resuelto,
+            condiciones=condiciones,
+            proveedor=go_real.PROVEEDOR_GO,
+            modelos=modelos,
+            presupuesto_max_usd=presupuesto,
+            tabla_precios=tabla_precios,
+            uso_proveedor=uso_proveedor,
+            configuracion_extra=go_real._config_real(
+                tope_salida_tokens=go_real.TOPE_SALIDA_TOKENS_POR_DEFECTO,
+                upstream_base_url=puente.upstream_base_url,
+            ),
+        )
+        go_real._agregar_literal(
+            datos,
+            criterio=CRITERIO_LATENCIA_REAL,
+            regla=_REGLA_LATENCIA_REAL,
+        )
+        if parcial:
+            datos["parcial"] = True
+        return datos
+
+    try:
+        settings = go_real._settings_go(
+            database_url=url_base_datos,
+            puente=puente,
+            open_meteo=open_meteo,
+            modelos=modelos,
+            timeout_proveedor=max(timeout_proveedor, go_real.PROVIDER_TIMEOUT_REAL_SEGUNDOS),
+        )
+        from app.main import create_app
+
+        application = create_app(settings)
+        with TestClient(application) as client, arnes.capturar_logs_vox() as eventos_log:
+            _ejecutar_caso_latencia_go(
+                caso=CALENTAMIENTO_CASO,
+                repeticion=0,
+                client=client,
+                puente=puente,
+                eventos_log=eventos_log,
+            )
+            for caso in seleccion:
+                for repeticion in range(repeticiones):
+                    resultados_casos.append(
+                        _ejecutar_caso_latencia_go(
+                            caso=caso,
+                            repeticion=repeticion,
+                            client=client,
+                            puente=puente,
+                            eventos_log=eventos_log,
+                        )
+                    )
+                    puente.verificar_presupuesto()
+                    go_real._escribir_checkpoint(checkpoint, _armar_resultado(parcial=True))
+    finally:
+        puente.close()
+        open_meteo.close()
+
+    return _armar_resultado(parcial=False)
