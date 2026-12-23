@@ -141,6 +141,67 @@ def _configuracion_texto(configuracion: object) -> str:
 
 _SIN_CONDICIONES = "no registrada en el crudo (corrida anterior al campo)"
 
+# Corridas versionadas anteriores al campo `condiciones`: la nota histórica con las
+# condiciones conocidas de la sesión solo se emite si el conjunto seleccionado contiene
+# exactamente estos archivos con estos commits (más la corrida real de latencia de la
+# misma sesión). Con otro directorio de resultados no se atribuyen SO/DB ajenos.
+_HISTORICOS_SIN_CONDICIONES: dict[tuple[str, str], tuple[str, str]] = {
+    ("tool_calling", "fake"): (
+        "20261222-002011-tool_calling-fake.json",
+        "86b463125f0a595ccabe19759c4405659a42bb6e",
+    ),
+    ("tool_calling", "opencode-go"): (
+        "20261223-154537-tool_calling-opencode-go.json",
+        "5bb40edafd4401eb5153b89b244d9a0c3bd0ee43",
+    ),
+    ("memoria", "fake"): (
+        "20261222-001136-memoria-fake.json",
+        "6dde5f1466eec38786757f88c74c2d5d30c02103",
+    ),
+    ("memoria", "opencode-go"): (
+        "20261223-160435-memoria-opencode-go.json",
+        "5bb40edafd4401eb5153b89b244d9a0c3bd0ee43",
+    ),
+}
+_LATENCIA_REAL_HISTORICA = (
+    "20261223-162527-latencia-opencode-go.json",
+    "d9a83046233c017fc88aa4a233d8d79a4335d468",
+)
+
+
+def _nota_condiciones_historicas(
+    seleccionados: Mapping[tuple[str, str], tuple[Path, dict[str, Any]]],
+) -> list[str]:
+    """Nota histórica solo si están exactamente los JSON versionados sin `condiciones`."""
+    for clave, (archivo, commit) in _HISTORICOS_SIN_CONDICIONES.items():
+        entrada = seleccionados.get(clave)
+        if entrada is None:
+            return []
+        ruta, resultado = entrada
+        if ruta.name != archivo or str(resultado.get("commit", "")) != commit:
+            return []
+        if resultado.get("condiciones"):
+            return []
+    latencia = seleccionados.get(("latencia", "opencode-go"))
+    if latencia is None:
+        return []
+    ruta_latencia, resultado_latencia = latencia
+    archivo_latencia, commit_latencia = _LATENCIA_REAL_HISTORICA
+    if (
+        ruta_latencia.name != archivo_latencia
+        or str(resultado_latencia.get("commit", "")) != commit_latencia
+    ):
+        return []
+    return [
+        "Condiciones conocidas de la sesión de ejecución local de las corridas antiguas "
+        "de `tool_calling` y `memoria` (no grabadas en sus JSON): Windows 11 10.0.26300 "
+        "x64, AMD64 Family 23 Model 104 (16 hilos), Python 3.13.0 y PostgreSQL con "
+        "pgvector en `localhost:5433` (base de pruebas local); coinciden con las "
+        "condiciones registradas por la corrida real de `latencia` de la misma sesión, "
+        "pero no están grabadas en esos dos JSON.",
+        "",
+    ]
+
 
 def _maquina_so(condiciones: object) -> str:
     if not isinstance(condiciones, Mapping) or not condiciones:
@@ -250,18 +311,12 @@ def _seccion_condiciones(
         "Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banco "
         "y modo). Los campos se leen del propio JSON; las corridas nuevas registran "
         "`condiciones` (SO/plataforma, CPU/núcleos, versión de Python y host de base de "
-        "datos sin credenciales) además de fecha, commit, modelos, N y presupuesto. Las "
-        "corridas versionadas anteriores al campo (`tool_calling` y `memoria`) no lo "
-        "grabaron: se muestra «no registrada en el crudo (corrida anterior al campo)» sin "
-        "inventar ni completar el dato.",
+        "datos sin credenciales) además de fecha, commit, modelos, N y presupuesto. Los "
+        "resultados que no traen `condiciones` (p. ej. los JSON versionados anteriores al "
+        "campo de `tool_calling` y `memoria`) se muestran como «no registrada en el crudo "
+        "(corrida anterior al campo)» sin inventar ni completar el dato.",
         "",
-        "Condiciones conocidas de la sesión de ejecución local de las corridas antiguas "
-        "de `tool_calling` y `memoria` (no grabadas en sus JSON): Windows 11 10.0.26300 "
-        "x64, AMD64 Family 23 Model 104 (16 hilos), Python 3.13.0 y PostgreSQL con "
-        "pgvector en `localhost:5433` (base de pruebas local); coinciden con las "
-        "condiciones registradas por la corrida real de `latencia` de la misma sesión, "
-        "pero no están grabadas en esos dos JSON.",
-        "",
+        *_nota_condiciones_historicas(seleccionados),
         "| Suite | Modo | Fecha (UTC) | Commit | Modelos | N | Configuración | Máquina / SO "
         "| Base de datos |",
         "|---|---|---|---|---|---:|---|---|---|",
@@ -536,15 +591,26 @@ def _lectura_interrupcion(resultado: Mapping[str, Any]) -> list[str]:
             f"`{clave}`: {_bloque_tiempo(datos_tiempos[clave])}" for clave in restantes
         )
         lineas.append(f"- **Tiempos de interrupción (ms, nearest-rank)**: {detalle_tiempos}")
-    lineas.append(
-        "- **Nota sobre tiempos negativos**: `interrupcion_escuchando_a_parada_cliente_ms` "
-        "≈ -1.8 ms e `interrupcion_escuchando_a_cancel_enviado_ms` ≈ -2.2 ms son un "
-        "artefacto del anclaje RMS a tramas de 32 ms del WAV (el `stop`/`cancel` ocurre "
-        "en el callback del VAD antes del commit del observador de fase en el microtask), "
-        "no un tiempo físico negativo; las métricas desde el inicio de voz etiquetado "
-        "(`interrupcion_inicio_voz_a_*`) son positivas. Se publican los valores crudos sin "
-        "recortar."
-    )
+    negativos: list[str] = []
+    for clave in (
+        "interrupcion_escuchando_a_parada_cliente_ms",
+        "interrupcion_escuchando_a_cancel_enviado_ms",
+    ):
+        bloque = datos_tiempos.get(clave)
+        if not isinstance(bloque, Mapping):
+            continue
+        p50 = bloque.get("p50")
+        if isinstance(p50, int | float) and not isinstance(p50, bool) and p50 < 0:
+            negativos.append(f"`{clave}` = {p50:g} ms")
+    if negativos:
+        lineas.append(
+            f"- **Nota sobre tiempos negativos**: {'; '.join(negativos)} son un artefacto "
+            "del anclaje RMS a tramas de 32 ms del WAV (el `stop`/`cancel` ocurre en el "
+            "callback del VAD antes del commit del observador de fase en el microtask), no "
+            "un tiempo físico negativo; las métricas desde el inicio de voz etiquetado "
+            "(`interrupcion_inicio_voz_a_*`) son positivas. Se publican los valores crudos "
+            "sin recortar."
+        )
     lineas.append(
         "- En modo `fake` la respuesta del Turno siguiente es guionizada: se verifica que el "
         "prompt lleva el contexto del Turno interrumpido y que la continuación se persiste; "
