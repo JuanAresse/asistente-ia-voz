@@ -390,7 +390,7 @@ El JSON crudo guarda además `condiciones`, `resumen` completo (VAD, interrupci�
   - Tiempo a primer audio: N=25 (sin los 5 `fallido`), p50 4985.32, p95 10137.89.
   - `stt_ms`: N=30, p50 467.99, p95 541.63; `contexto_ms`: N=30, p50 1145.59, p95 1312.46; `primer_delta_ms`: N=25, p50 2703.29, p95 7776.23; `tts_ms`: N=25, p50 465.97, p95 480.22; `total_ms`: N=30, p50 5704.57, p95 10626.99.
   - Por escenario (primer audio p50/p95 y total p50/p95, ms): `sin_herramienta` 4469.1/4797.6 y 5904.7/6216.3; `una_herramienta` 6223.5/7307.7 y 6718.2/7808.6; `varias_frases_tts` 4734.4/39098.9 y 7024.5/41005.6; `interrumpido` 5351.8/10137.9 y 5516.4/10627.0; `memoria_con_inyeccion` 4661.1/5614.6 y 5012.2/6111.4; `fallido` sin primer audio y total 2125.2/2964.6. La tabla completa está en [`docs/evaluacion-voz.md`](../../docs/evaluacion-voz.md) y se obtiene con `python -m evals tablas evals/resultados/20261223-162527-latencia-opencode-go.json`.
-- **Límites de la corrida**: N=5 por escenario (p95 con N=5 es el máximo observado o casi; no es una cola estable, y `varias_frases_tts` tiene un p95 de 39,1 s por una llamada lenta puntual al modelo); incluye la red y el modelo del proveedor en chat/embeddings, pero STT/TTS son falsos locales (no mide audio real ni latencia de audio); `interrumpido` corta tras el primer audio (1 frase TTS); `fallido` no mide chat ni TTS; el costo de `resumen` excluye calentamiento y precarga (están en `uso_proveedor.totales`); el calentamiento es 1 Turno no medido. La corrida de audio real (`opencode-console`) queda pendiente de créditos.
+- **Límites de la corrida**: N=5 por escenario (p95 con N=5 es el máximo observado o casi; no es una cola estable, y `varias_frases_tts` tiene un p95 de 39,1 s por una llamada lenta puntual al modelo); incluye la red y el modelo del proveedor en chat/embeddings, pero STT/TTS son falsos locales (no mide audio real ni latencia de audio); `interrumpido` corta tras el primer audio (1 frase TTS); `fallido` no mide chat ni TTS; el costo de `resumen` excluye calentamiento y precarga (están en `uso_proveedor.totales`); el calentamiento es 1 Turno no medido. El modo de audio real (`opencode-console`) es un modo previsto pendiente de créditos y no implementado en Fase B (ticket 14).
 
 ## Resultado crudo JSON
 
@@ -450,7 +450,7 @@ Un archivo por corrida en `evals/resultados/<YYYYMMDD-HHMMSS>-<banco>-<modo>.jso
 }
 ```
 
-*(valores reales de la corrida `20261222-002011-tool_calling-fake.json`; el ejemplo muestra el resumen, una categoría y el primer caso)*
+*(valores reales de la corrida `20261222-002011-tool_calling-fake.json`, anterior al campo `condiciones`; el ejemplo muestra el resumen, una categoría y el primer caso). Los resultados nuevos agregan `condiciones` (plataforma/SO, CPU, núcleos, Python y host/puerto/base de base de datos sin credenciales; en modo real, proveedor/upstream); los JSON versionados antes del campo no se reescriben ni se completan y el reporte muestra «no registrada en el crudo (corrida anterior al campo)».*
 
 Significado de los campos por caso:
 
@@ -622,7 +622,7 @@ El grader literal del banco `memoria` compara contenidos exactos del guion; el m
 
 ### Resultados reales
 
-Corridas reales con OpenCode Go ejecutadas desde el worktree del ticket 06 (`commit 5bb40edafd4401eb5153b89b244d9a0c3bd0ee43`, fecha UTC en cada JSON, semilla 0, `--presupuesto-max-usd 2.0`, audio `fake-determinista` local, chat `deepseek-v4.1-flash` y embeddings `text-embedding-3-small`). La clave real solo vivió en el proceso del puente; los JSON crudos se escanean para comprobar que no aparecen la clave, `Authorization`, `Bearer` ni la clave ficticia del puente.
+Corridas reales con OpenCode Go ejecutadas desde el worktree del ticket 06 (semilla 0, fecha UTC en cada JSON, audio `fake-determinista` local, chat `deepseek-v4.1-flash` y embeddings `text-embedding-3-small`): `tool_calling` y `memoria` sobre el commit `5bb40edafd4401eb5153b89b244d9a0c3bd0ee43` con `--presupuesto-max-usd 2.0`, y `latencia` sobre el commit `d9a83046233c017fc88aa4a233d8d79a4335d468` con `--presupuesto-max-usd 0.5`. La clave real solo vivió en el proceso del puente; los JSON crudos se escanean para comprobar que no aparecen la clave, `Authorization`, `Bearer` ni la clave ficticia del puente.
 
 | Corrida | Archivo | Fecha (UTC) | Modo / N | Equivalencia | Grader literal | Costo real (`list_cost`) | Tasa de error |
 |---|---|---|---|---:|---:|---:|---:|
