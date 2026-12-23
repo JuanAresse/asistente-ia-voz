@@ -212,6 +212,7 @@ Antes de activar, el stack de producción se verifica en local sin credenciales 
 
 - [Funcionalidades (detalle)](docs/funcionalidades.md) · [Configuración, entorno y estructura](docs/configuracion.md)
 - [Evaluación de voz: método, tablas, hashes y límites](docs/evaluacion-voz.md) · [Arnés de evals](backend/evals/README.md)
+- [Write-up (borrador, sin publicar): Cómo medí barge-in y latencia en mi asistente de voz](docs/writeup-evals-voz.md)
 - [Observabilidad: trazas OTel GenAI y traza de ejemplo](docs/observabilidad.md)
 - [Guía de despliegue y checklist de activación](docs/deploy.md)
 - [Descripción para CV/LinkedIn](docs/portafolio.md) · [Guion y subtítulos del vídeo](docs/demo/guion.md)

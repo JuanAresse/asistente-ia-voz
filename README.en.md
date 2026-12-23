@@ -212,6 +212,7 @@ Before activation, the production stack can be verified locally without real cre
 
 - [Features (detail, Spanish)](docs/funcionalidades.md) · [Configuration, environment and structure (Spanish)](docs/configuracion.md)
 - [Voice evaluation: method, tables, hashes and limits (Spanish)](docs/evaluacion-voz.md) · [Evals harness (Spanish)](backend/evals/README.md)
+- [Write-up draft (unpublished): How I measured barge-in and latency in my voice assistant (Spanish)](docs/writeup-evals-voz.md)
 - [Observability: OTel GenAI traces and example trace (Spanish)](docs/observabilidad.md)
 - [Deployment guide and activation checklist (Spanish)](docs/deploy.md)
 - [CV/LinkedIn description (Spanish)](docs/portafolio.md) · [Video script and subtitles (Spanish)](docs/demo/guion.md)
