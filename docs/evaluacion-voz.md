@@ -37,6 +37,7 @@ Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banc
 | memoria v1 | opencode-go (real: chat+embeddings; audio falso) | 2026-12-23T15:45:51+00:00 | `5bb40edafd4401eb5153b89b244d9a0c3bd0ee43` | chat=deepseek-v4.1-flash, stt=fake-determinista, tts=fake-determinista, embeddings=text-embedding-3-small | 30 | semilla=0, repeticiones=1, max_casos=—, presupuesto_max_usd=2.0, audio=fake-determinista, tope_salida_tokens=4096, upstream_base_url=https://opencode.ai/inference/go/openai/v1 | no registrada en el resultado crudo | no registrada en el resultado crudo |
 | interrupcion v1 | fake (determinista) | 2026-12-22T01:16:22.131Z | `efa39946fe2bb511755cd42895b87c96ef881f55` | chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings | 9 | — | Windows_NT 10.0.26300 x64; AMD Ryzen 7 5700U with Radeon Graphics; 16 hilos; 37.8 GB RAM; Chromium headless 161.0.8219.4 (Playwright); Node v22.12.0 | no registrada en el resultado crudo |
 | latencia v1 | fake (determinista) | 2026-12-22T02:03:46+00:00 | `fb4562f293f101e922722e51576bb8335dd93113` | chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings | 120 | semilla=0, repeticiones=20, max_casos=—, presupuesto_max_usd=—, calentamiento=1 | Windows-11-10.0.26300-SP0; AMD64 Family 23 Model 104 Stepping 1, AuthenticAMD; 16 hilos; Python 3.13.0 | PostgreSQL con pgvector (localhost:5433/vox_t07) |
+| latencia v1 | opencode-go (real: chat+embeddings; audio falso) | 2026-12-23T16:25:33+00:00 | `d9a83046233c017fc88aa4a233d8d79a4335d468` | chat=deepseek-v4.1-flash, stt=fake-determinista, tts=fake-determinista, embeddings=text-embedding-3-small | 30 | semilla=0, repeticiones=5, max_casos=—, presupuesto_max_usd=0.5, calentamiento=1, audio=fake-determinista, tope_salida_tokens=4096, upstream_base_url=https://opencode.ai/inference/go/openai/v1 | Windows-11-10.0.26300-SP0; AMD64 Family 23 Model 104 Stepping 1, AuthenticAMD; 16 hilos; Python 3.13.0; red: OpenCode Go, https://opencode.ai/inference/go/openai/v1, reales (red + modelo), STT/TTS falsos deterministas locales | PostgreSQL con pgvector (localhost:5433/vox_t07) |
 
 ## Tool calling
 
@@ -198,13 +199,40 @@ Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banc
 - **`total_ms`**: N=120, p50=2680.64 ms, p95=3570.56 ms.
 - **Tokens**: entrada=1220, salida=700, total=1920.
 - **Costo**: no disponible (sin tabla de precios verificada para los modelos de esta corrida o sin uso reportado; no se estiman tarifas aproximadas).
-- **Escenarios con Turnos fallidos**: `fallido`. El escenario `fallido` inyecta un fallo del Proveedor por diseño: sus Turnos cuentan en la tasa de error y no son fallos del arnés.
+- **Escenarios con Turnos fallidos**: `fallido`. El escenario `fallido` inyecta un fallo del Proveedor por diseño (Proveedor falso en `fake`; el puente responde 500 en `/v1/chat/completions` en `opencode-go`): sus Turnos cuentan en la tasa de error y no son fallos del arnés.
 
-### Latencia y costo — corrida real
+### Latencia y costo — opencode-go (real: chat+embeddings; audio falso)
 
-**Estado:** pendiente de la corrida real (ticket 06). El modo `opencode-go` (chat y embeddings reales contra OpenCode Go con audio simulado determinista) y la corrida real con presupuesto se agregan en el ticket 06; cuando exista el resultado `backend/evals/resultados/*-latencia-opencode-go.json`, regenerar este informe con `python -m evals reporte`.
+- Corrida: [`20261223-162527-latencia-opencode-go.json`](../backend/evals/resultados/20261223-162527-latencia-opencode-go.json) · fecha `2026-12-23T16:25:33+00:00` · commit `d9a83046233c017fc88aa4a233d8d79a4335d468` · banco `latencia` v1 · N=30 · modelos: chat=deepseek-v4.1-flash, stt=fake-determinista, tts=fake-determinista, embeddings=text-embedding-3-small · configuración: semilla=0, repeticiones=5, max_casos=—, presupuesto_max_usd=0.5, calentamiento=1, audio=fake-determinista, tope_salida_tokens=4096, upstream_base_url=https://opencode.ai/inference/go/openai/v1.
+- **Qué prueba:** Mide la latencia real del pipeline con chat y embeddings reales contra OpenCode Go (incluye red y modelo) y STT/TTS simulados de forma determinista; los escenarios normales y el de Memoria usan el modelo real, `interrumpido` envía `cancel` real al recibir el primer audio/delta y `fallido` inyecta un 500 del puente en `/v1/chat/completions`; no prueba audio real.
 
-Comando reproducible (con tope de presupuesto): `python -m evals run --banco latencia --modo opencode-go --repeticiones 5 --presupuesto-max-usd 0.5`.
+| Modo | Condición | Banco | N | Estados | Interrupciones | Tasa de error (IC 95 %) | Primer audio p50/p95 (ms) | Total p50/p95 (ms) | Tokens (ent/sal) | Costo (USD) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| opencode-go (real: chat+embeddings; audio falso) | LLM/embeddings reales; audio simulado | latencia v1 | 30 | completado 20, interrumpido 5, fallido 5 | 5 | 16.7 % [7.3, 33.6] | 4985.3 / 10137.9 | 5704.6 / 10627.0 | 84177/11650 | 0.0169 |
+
+| Escenario | N | Estados | Primer audio p50/p95 (ms) | STT p50/p95 (ms) | Contexto p50/p95 (ms) | Primer delta p50/p95 (ms) | TTS p50/p95 (ms) | Total p50/p95 (ms) | Tasa de error (IC 95 %) | Costo (USD) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| fallido | 5 | fallido 5 | — / — | 468.4 / 482.5 | 1149.0 / 1990.5 | — / — | — / — | 2125.2 / 2964.6 | 100.0 % [56.6, 100.0] | 0.00000050 |
+| interrumpido | 5 | interrumpido 5 | 5351.8 / 10137.9 | 474.1 / 494.8 | 1206.3 / 1263.1 | 2897.8 / 7776.2 | 459.9 / 480.2 | 5516.4 / 10627.0 | 0.0 % [0.0, 43.5] | 0.0075 |
+| memoria_con_inyeccion | 5 | completado 5 | 4661.1 / 5614.6 | 464.6 / 541.6 | 1256.5 / 1304.8 | 2599.7 / 3334.2 | 467.1 / 481.1 | 5012.2 / 6111.4 | 0.0 % [0.0, 43.5] | 0.0021 |
+| sin_herramienta | 5 | completado 5 | 4469.1 / 4797.6 | 467.1 / 474.6 | 1098.6 / 1312.5 | 2391.6 / 2826.4 | 465.7 / 471.4 | 5904.7 / 6216.3 | 0.0 % [0.0, 43.5] | 0.0023 |
+| una_herramienta | 5 | completado 5 | 6223.5 / 7307.7 | 467.9 / 468.8 | 1250.9 / 1292.1 | 4127.0 / 4994.5 | 466.0 / 475.9 | 6718.2 / 7808.6 | 0.0 % [0.0, 43.5] | 0.0020 |
+| varias_frases_tts | 5 | completado 5 | 4734.4 / 39098.9 | 465.2 / 589.0 | 1095.2 / 1262.5 | 2506.9 / 37057.6 | 465.9 / 468.2 | 7024.5 / 41005.6 | 0.0 % [0.0, 43.5] | 0.0029 |
+
+**Lectura derivada del JSON.**
+
+- **Condición**: Modo `opencode-go`: chat y embeddings reales contra OpenCode Go (incluye red y modelo); STT/TTS simulados de forma determinista (audio falso local); `interrumpido` envía `cancel` real al recibir el primer `assistant.audio`/delta y `fallido` inyecta un 500 del puente en `/v1/chat/completions`.
+- **Intentos y estados**: N=30; completado 20, interrumpido 5, fallido 5; tasa de error 16.7 % (IC 95 % [7.3, 33.6]); interrupciones 5; calentamiento: 1 Turno(s) no medido(s).
+- **Tiempo a primer audio**: N=25, p50=4985.32 ms, p95=10137.89 ms.
+- **`stt_ms`**: N=30, p50=467.99 ms, p95=541.63 ms.
+- **`contexto_ms`**: N=30, p50=1145.59 ms, p95=1312.46 ms.
+- **`primer_delta_ms`**: N=25, p50=2703.29 ms, p95=7776.23 ms.
+- **`tts_ms`**: N=25, p50=465.97 ms, p95=480.22 ms.
+- **`total_ms`**: N=30, p50=5704.57 ms, p95=10626.99 ms.
+- **Tokens**: entrada=84177, salida=11650, total=95827.
+- **Costo**: total 0.0169 USD; medio por Turno 0.000563 USD. Tabla de precios: fecha 2026-12-21, fuente docs/opencode-go.md del hub portafolio-ai (precios de lista del catalogo OpenCode Go verificados 2026-12-21), modelo deepseek-v4.1-flash. Base de cálculo: usage.opencode.list_cost (OpenCode Go); la tabla de precios se usa para estimar el peor costo antes de cada llamada del presupuesto.
+- **Uso del Proveedor (`usage.opencode`)**: 239 llamadas (118 upstream, 121 locales); `list_cost_usd`=0.0204609, `costo_usd`=0.0204609, `billing_source`=go-plus. El costo de `resumen` suma los Turnos medidos; `uso_proveedor.totales` incluye además el calentamiento y la precarga de Memoria no medidos.
+- **Escenarios con Turnos fallidos**: `fallido`. El escenario `fallido` inyecta un fallo del Proveedor por diseño (Proveedor falso en `fake`; el puente responde 500 en `/v1/chat/completions` en `opencode-go`): sus Turnos cuentan en la tasa de error y no son fallos del arnés.
 
 
 ## Qué prueba y qué NO prueba cada modo
@@ -270,7 +298,10 @@ Fallos y errores de ejecución leídos de cada resultado crudo (los fallos de ex
   - … y 2 caso(s) más en el JSON crudo.
 - `interrupcion` v1 — fake (determinista): sin fallos (9/9 escenarios OK).
 - `latencia` v1 — fake (determinista): tasa de error 16.7 % (20/120 Turnos fallidos; IC 95 % [11.1, 24.4]); errores del arnés: 0.
-  - Escenarios con Turnos fallidos: `fallido` (fallo del Proveedor inyectado por diseño en `fallido`; cuenta en la tasa de error y no es un fallo del arnés).
+  - Escenarios con Turnos fallidos: `fallido` (fallo del Proveedor inyectado por diseño en `fallido`: el Proveedor falso responde 500 en `/v1/chat/completions`; cuenta en la tasa de error y no es un fallo del arnés).
+  - Sin fallos de expectativa ni errores del arnés.
+- `latencia` v1 — opencode-go (real: chat+embeddings; audio falso): tasa de error 16.7 % (5/30 Turnos fallidos; IC 95 % [7.3, 33.6]); errores del arnés: 0.
+  - Escenarios con Turnos fallidos: `fallido` (fallo del Proveedor inyectado por diseño en `fallido`: el puente responde 500 en `/v1/chat/completions`; cuenta en la tasa de error y no es un fallo del arnés).
   - Sin fallos de expectativa ni errores del arnés.
 
 
@@ -279,9 +310,9 @@ Fallos y errores de ejecución leídos de cada resultado crudo (los fallos de ex
 - **Fake vs real**: en modo `fake` el Proveedor falso emite las llamadas y respuestas guionizadas: verifica el arnés, el contrato WebSocket/REST, el grader y la persistencia, pero **no** mide la calidad de un modelo, ni red externa, ni STT/TTS reales. `opencode-go` = LLM/embeddings reales con audio simulado determinista; `opencode-console` = audio real pendiente de créditos OpenCode Console.
 - **Audio simulado vs real**: la eval de Interrupción usa WAV sintetizados (voces SAPI locales y ruido pseudoaleatorio) reproducidos por el micrófono falso de Chromium; no cubre micrófonos reales, acentos, ruido de sala ni modelos de audio reales.
 - **Overhead propio vs red**: las latencias fake incluyen el overhead del `TestClient`, PostgreSQL y el Proveedor falso locales; no representan latencia de producción ni de un modelo real. Las corridas reales incluyen la red y el modelo del proveedor, pero no red de audio mientras STT/TTS sean simulados.
-- **Tamaños de muestra**: tool_calling (fake) N=50; tool_calling (opencode-go) N=100; memoria (fake) N=30; memoria (opencode-go) N=30; interrupcion (fake) N=9; latencia (fake) N=120. En Interrupción las métricas de tiempos tienen entre 1 y 9 muestras, así que p95 con N<5 es el máximo observado y no una cola estable.
+- **Tamaños de muestra**: tool_calling (fake) N=50; tool_calling (opencode-go) N=100; memoria (fake) N=30; memoria (opencode-go) N=30; interrupcion (fake) N=9; latencia (fake) N=120; latencia (opencode-go) N=30. En Interrupción las métricas de tiempos tienen entre 1 y 9 muestras, así que p95 con N<5 es el máximo observado y no una cola estable. En Latencia `opencode-go` hay 5 repeticiones por escenario: los p95 por escenario se calculan con esa muestra chica (con N<5 son el máximo observado) y los tiempos incluyen la red y el modelo del proveedor con audio simulado.
 - **Estadística**: proporciones con IC 95 % de Wilson; latencias con percentiles nearest-rank. No se hacen tests de significancia ni comparaciones que los datos no soporten.
-- **Costo**: solo se calcula con uso reportado y una tabla de precios versionada con fecha y fuente; si falta alguno, `costo_usd` es `null` y las tablas muestran `no disponible`. En modo fake los modelos falsos no tienen tarifa.
+- **Costo**: solo se calcula con uso reportado y una tabla de precios versionada con fecha y fuente; si falta alguno, `costo_usd` es `null` y las tablas muestran `no disponible`. En modo fake los modelos falsos no tienen tarifa. En `opencode-go` el costo real sale de `usage.opencode.list_cost` por llamada; `resumen.costo_usd` suma los Turnos medidos y `uso_proveedor.totales` incluye además el calentamiento y la precarga de Memoria no medidos.
 - **Fecha y commit**: cada corrida registra su fecha UTC y el commit del worktree; los resultados no se reescriben. Una corrida real no ejecutada se publica como pendiente con su comando y sin cifras simuladas.
 - **Privacidad**: los resultados no contienen clave, audio, texto de conversación ni contenido de Recuerdos.
 
