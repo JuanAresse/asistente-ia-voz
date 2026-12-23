@@ -686,7 +686,7 @@ def _ejecutar_turno_latencia(
                     "idioma": idioma,
                     "zona_horaria": zona_horaria,
                     "conversacion_id": None,
-                    "proveedor": _config_proveedor(guion),
+                    "proveedor": _config_proveedor(guion, fake),
                 }
             )
             listo = lector.recibir(TIMEOUT_EVENTO_SEGUNDOS)

@@ -469,6 +469,38 @@ def test_arnes_verifica_herramientas_ofrecidas_en_buscar_web_desactivada(
     assert datos["resumen"]["aciertos"] == 1
 
 
+def test_config_proveedor_aplica_capacidades_declaradas_del_guion() -> None:
+    from types import SimpleNamespace
+
+    from evals import arnes
+
+    fake = SimpleNamespace(base_url="http://127.0.0.1:8787/v1")
+    guion = {
+        "proveedor": {
+            "usar_busqueda_web_nativa": False,
+            "capacidades_declaradas": {"stt": True, "embeddings": False, "otra": "no"},
+        }
+    }
+    config = arnes._config_proveedor(guion, fake)  # type: ignore[arg-type]
+    assert config["preset"] == "custom"
+    assert config["base_url"] == "http://127.0.0.1:8787/v1"
+    assert config["capacidades_declaradas"] == {
+        "stt": True,
+        "tts": False,
+        "embeddings": False,
+    }
+    assert config["usar_busqueda_web_nativa"] is False
+
+    base = arnes._config_proveedor({})
+    assert base["preset"] == "openai"
+    assert base["base_url"] is None
+    assert base["capacidades_declaradas"] == {
+        "stt": False,
+        "tts": False,
+        "embeddings": False,
+    }
+
+
 def test_guardar_resultado_por_defecto_usa_nombre_estable(tmp_path: Path) -> None:
     resultado: dict[str, Any] = {
         "schema_version": 1,

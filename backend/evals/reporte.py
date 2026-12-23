@@ -23,7 +23,7 @@ ORDEN_MODOS: tuple[str, ...] = ("fake", "opencode-go", "opencode-console")
 _ETIQUETAS_MODO = {
     "fake": "fake (determinista)",
     "opencode-go": "opencode-go (real: chat+embeddings; audio falso)",
-    "opencode-console": "opencode-console (real: audio real)",
+    "opencode-console": "opencode-console (previsto: audio real, no implementado)",
 }
 _TITULOS_SUITE = {
     "tool_calling": "Tool calling",
@@ -330,8 +330,9 @@ def _que_prueba_suite(banco_id: str, modo: str, resultado: Mapping[str, Any]) ->
         )
     if modo == "opencode-console":
         return (
-            "Corrida real completa (audio, chat, embeddings y búsqueda web) cuando hay "
-            "créditos OpenCode Console; incluye STT/TTS reales."
+            "Modo previsto para audio real (STT/TTS), chat, embeddings y búsqueda web con "
+            "OpenCode Console cuando haya créditos; pendiente de créditos y no implementado "
+            "en Fase B (ticket 14), por lo que no hay corridas versionadas."
         )
     return "Corrida en modo personalizado; ver el resultado crudo."
 
@@ -760,9 +761,10 @@ def _seccion_modos(seleccionados: Mapping[tuple[str, str], dict[str, Any]]) -> l
         "Herramientas, Memoria, latencia del LLM y red del proveedor); STT/TTS simulados "
         "de forma determinista. | STT/TTS reales, red de audio y calidad de la voz; "
         "depende de la clave y del presupuesto de la corrida. |",
-        "| `opencode-console` | Audio real (STT/TTS), chat, embeddings y búsqueda web "
-        "cuando el propietario cargue créditos. | Comparación entre proveedores o modelos "
-        "(fuera de alcance); no disponible sin créditos. |",
+        "| `opencode-console` (previsto, no implementado) | Audio real (STT/TTS), chat, "
+        "embeddings y búsqueda web cuando el propietario cargue créditos. | Comparación "
+        "entre proveedores o modelos (fuera de alcance); pendiente de créditos OpenCode "
+        "Console y no implementado en Fase B (ticket 14). |",
         "",
     ]
     if not hay_go:
@@ -784,10 +786,11 @@ def _seccion_modos(seleccionados: Mapping[tuple[str, str], dict[str, Any]]) -> l
     if not hay_console:
         lineas.extend(
             [
-                "**Audio real (OpenCode Console):** pendiente de créditos OpenCode "
-                "Console. Comando reproducible cuando estén disponibles: "
-                "`python -m evals run --banco tool_calling --modo opencode-console` "
-                "(y el resto de bancos con `--modo opencode-console`).",
+                "**Audio real (OpenCode Console, modo previsto `opencode-console`):** "
+                "pendiente de créditos OpenCode Console y no implementado en Fase B (ticket "
+                "14). El CLI reconoce `--modo opencode-console` y devuelve código 1 con un "
+                "mensaje claro sin tocar la base ni la red; no es todavía un comando "
+                "ejecutable de corrida.",
                 "",
             ]
         )
@@ -959,8 +962,8 @@ def _seccion_limites(seleccionados: Mapping[tuple[str, str], dict[str, Any]]) ->
         "respuestas guionizadas: verifica el arnés, el contrato WebSocket/REST, el grader y "
         "la persistencia, pero **no** mide la calidad de un modelo, ni red externa, ni "
         "STT/TTS reales. `opencode-go` = LLM/embeddings reales con audio simulado "
-        "determinista; `opencode-console` = audio real pendiente de créditos OpenCode "
-        "Console.",
+        "determinista; `opencode-console` = modo previsto de audio real pendiente de "
+        "créditos OpenCode Console (no implementado en Fase B, ticket 14).",
         "- **Audio simulado vs real**: la eval de Interrupción usa WAV sintetizados "
         "(voces SAPI locales y ruido pseudoaleatorio) reproducidos por el micrófono falso "
         "de Chromium; no cubre micrófonos reales, acentos, ruido de sala ni modelos de "
@@ -1024,7 +1027,7 @@ def _seccion_reproduccion(latencia_fake_n: int) -> list[str]:
         "npm run eval:interrupcion",
         "```",
         "",
-        "Corridas reales opcionales (requieren `OPENCODE_API_KEY` o créditos; consumen "
+        "Corridas reales opcionales (requieren `OPENCODE_API_KEY`; consumen "
         "presupuesto y leen el tope de `--presupuesto-max-usd`):",
         "",
         "```bash",
@@ -1032,8 +1035,11 @@ def _seccion_reproduccion(latencia_fake_n: int) -> list[str]:
         "python -m evals run --banco memoria --modo opencode-go --presupuesto-max-usd 0.5",
         "python -m evals run --banco latencia --modo opencode-go --repeticiones 5 "
         "--presupuesto-max-usd 0.5",
-        "python -m evals run --banco tool_calling --modo opencode-console",
         "```",
+        "",
+        "El modo previsto `opencode-console` (audio real con OpenCode Console) está pendiente "
+        "de créditos y no implementado en Fase B (ticket 14): `--modo opencode-console` se "
+        "acepta en el CLI pero devuelve código 1 con un mensaje claro sin ejecutar corrida.",
         "",
     ]
 
@@ -1120,7 +1126,8 @@ def generar_reporte(
         "de precios versionada; si falta, `no disponible`.",
         "- **Modos**: `fake` (determinista, Proveedor falso, sin red externa), "
         "`opencode-go` (chat y embeddings reales contra OpenCode Go; STT/TTS simulados de "
-        "forma determinista) y `opencode-console` (audio real, pendiente de créditos).",
+        "forma determinista) y `opencode-console` (previsto: audio real, pendiente de "
+        "créditos y no implementado en Fase B, ticket 14).",
         "",
         *_seccion_bancos(con_rutas, bancos_dir),
         "",

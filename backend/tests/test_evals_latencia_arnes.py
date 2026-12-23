@@ -356,6 +356,23 @@ def test_cli_run_latencia_no_guardar_no_escribe_archivo(
     assert "Resultado guardado" not in capsys.readouterr().out
 
 
+def test_cli_run_latencia_opencode_console_pendiente_sin_tocar_db_y_codigo_1(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("OPENCODE_API_KEY", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://invalido:invalido@127.0.0.1:1/x")
+    codigo = main(["run", "--banco", "latencia", "--modo", "opencode-console"])
+    assert codigo == 1
+    capturado = capsys.readouterr()
+    assert "modo opencode-console (audio real con OpenCode Console) pendiente de créditos" in (
+        capturado.err
+    )
+    assert "no implementado en Fase B (ticket 14)" in capturado.err
+    assert "Traceback" not in capturado.err
+    assert "Resultado guardado" not in capturado.out
+
+
 def test_cli_run_latencia_rechaza_modo_no_soportado(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
-        main(["run", "--banco", "latencia", "--modo", "opencode-console"])
+        main(["run", "--banco", "latencia", "--modo", "modo-inexistente"])
+    assert "--modo" in capsys.readouterr().err

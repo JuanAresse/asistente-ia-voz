@@ -12,7 +12,7 @@ Un asistente de voz no se evalúa con afirmaciones cualitativas: importa cuánto
 - **Arnés de navegador** (Playwright + Chromium headless): reproduce WAV etiquetados por el micrófono falso contra la app compilada, el backend real y el Proveedor falso para Interrupción y Manos libres.
 - **Bancos versionados** con manifiesto SHA-256 canónico y validador offline; graders deterministas sin juez LLM; resultados crudos JSON versionados en `backend/evals/resultados/`.
 - **Estadística**: proporciones con IC 95 % de Wilson (`z = 1.959963984540054`); latencias con p50/p95 nearest-rank (`rango = ceil(p/100 · n)`); tasa de error = Turnos fallidos / intentos (las interrupciones son estado propio, no error). Costo solo con uso reportado y tabla de precios versionada; si falta, `no disponible`.
-- **Modos**: `fake` (determinista, Proveedor falso, sin red externa), `opencode-go` (chat y embeddings reales contra OpenCode Go; STT/TTS simulados de forma determinista) y `opencode-console` (audio real, pendiente de créditos).
+- **Modos**: `fake` (determinista, Proveedor falso, sin red externa), `opencode-go` (chat y embeddings reales contra OpenCode Go; STT/TTS simulados de forma determinista) y `opencode-console` (previsto: audio real, pendiente de créditos y no implementado en Fase B, ticket 14).
 
 ## Bancos
 
@@ -241,9 +241,9 @@ Cada fila corresponde a la corrida cruda seleccionada (la más reciente por banc
 |---|---|---|
 | `fake` (determinista) | Arnés, contrato WebSocket/REST, ejecución de Herramientas, persistencia, grader determinista, métricas por etapa, interrupción/VAD con WAV etiquetados y overhead propio del pipeline sin red. | Calidad de un modelo, red externa, STT/TTS reales y latencia de un LLM real; el costo de modelos falsos no está disponible. |
 | `opencode-go` | Chat y embeddings reales contra OpenCode Go (selección de Herramientas, Memoria, latencia del LLM y red del proveedor); STT/TTS simulados de forma determinista. | STT/TTS reales, red de audio y calidad de la voz; depende de la clave y del presupuesto de la corrida. |
-| `opencode-console` | Audio real (STT/TTS), chat, embeddings y búsqueda web cuando el propietario cargue créditos. | Comparación entre proveedores o modelos (fuera de alcance); no disponible sin créditos. |
+| `opencode-console` (previsto, no implementado) | Audio real (STT/TTS), chat, embeddings y búsqueda web cuando el propietario cargue créditos. | Comparación entre proveedores o modelos (fuera de alcance); pendiente de créditos OpenCode Console y no implementado en Fase B (ticket 14). |
 
-**Audio real (OpenCode Console):** pendiente de créditos OpenCode Console. Comando reproducible cuando estén disponibles: `python -m evals run --banco tool_calling --modo opencode-console` (y el resto de bancos con `--modo opencode-console`).
+**Audio real (OpenCode Console, modo previsto `opencode-console`):** pendiente de créditos OpenCode Console y no implementado en Fase B (ticket 14). El CLI reconoce `--modo opencode-console` y devuelve código 1 con un mensaje claro sin tocar la base ni la red; no es todavía un comando ejecutable de corrida.
 
 
 ## Análisis de fallos
@@ -307,7 +307,7 @@ Fallos y errores de ejecución leídos de cada resultado crudo (los fallos de ex
 
 ## Límites
 
-- **Fake vs real**: en modo `fake` el Proveedor falso emite las llamadas y respuestas guionizadas: verifica el arnés, el contrato WebSocket/REST, el grader y la persistencia, pero **no** mide la calidad de un modelo, ni red externa, ni STT/TTS reales. `opencode-go` = LLM/embeddings reales con audio simulado determinista; `opencode-console` = audio real pendiente de créditos OpenCode Console.
+- **Fake vs real**: en modo `fake` el Proveedor falso emite las llamadas y respuestas guionizadas: verifica el arnés, el contrato WebSocket/REST, el grader y la persistencia, pero **no** mide la calidad de un modelo, ni red externa, ni STT/TTS reales. `opencode-go` = LLM/embeddings reales con audio simulado determinista; `opencode-console` = modo previsto de audio real pendiente de créditos OpenCode Console (no implementado en Fase B, ticket 14).
 - **Audio simulado vs real**: la eval de Interrupción usa WAV sintetizados (voces SAPI locales y ruido pseudoaleatorio) reproducidos por el micrófono falso de Chromium; no cubre micrófonos reales, acentos, ruido de sala ni modelos de audio reales.
 - **Overhead propio vs red**: las latencias fake incluyen el overhead del `TestClient`, PostgreSQL y el Proveedor falso locales; no representan latencia de producción ni de un modelo real. Las corridas reales incluyen la red y el modelo del proveedor, pero no red de audio mientras STT/TTS sean simulados.
 - **Tamaños de muestra**: tool_calling (fake) N=50; tool_calling (opencode-go) N=100; memoria (fake) N=30; memoria (opencode-go) N=30; interrupcion (fake) N=9; latencia (fake) N=120; latencia (opencode-go) N=30. En Interrupción las métricas de tiempos tienen entre 1 y 9 muestras, así que p95 con N<5 es el máximo observado y no una cola estable. En Latencia `opencode-go` hay 5 repeticiones por escenario: los p95 por escenario se calculan con esa muestra chica (con N<5 son el máximo observado) y los tiempos incluyen la red y el modelo del proveedor con audio simulado.
@@ -338,11 +338,12 @@ cd frontend
 npm run eval:interrupcion
 ```
 
-Corridas reales opcionales (requieren `OPENCODE_API_KEY` o créditos; consumen presupuesto y leen el tope de `--presupuesto-max-usd`):
+Corridas reales opcionales (requieren `OPENCODE_API_KEY`; consumen presupuesto y leen el tope de `--presupuesto-max-usd`):
 
 ```bash
 python -m evals run --banco tool_calling --modo opencode-go --presupuesto-max-usd 0.5
 python -m evals run --banco memoria --modo opencode-go --presupuesto-max-usd 0.5
 python -m evals run --banco latencia --modo opencode-go --repeticiones 5 --presupuesto-max-usd 0.5
-python -m evals run --banco tool_calling --modo opencode-console
 ```
+
+El modo previsto `opencode-console` (audio real con OpenCode Console) está pendiente de créditos y no implementado en Fase B (ticket 14): `--modo opencode-console` se acepta en el CLI pero devuelve código 1 con un mensaje claro sin ejecutar corrida.

@@ -300,7 +300,7 @@ def _preparar_fake(fake: FakeProvider, guion: Mapping[str, Any], enunciado: str)
     )
 
 
-def _config_proveedor(guion: Mapping[str, Any]) -> dict[str, Any]:
+def _config_proveedor(guion: Mapping[str, Any], fake: FakeProvider | None = None) -> dict[str, Any]:
     config: dict[str, Any] = {
         "preset": "openai",
         "base_url": None,
@@ -331,6 +331,17 @@ def _config_proveedor(guion: Mapping[str, Any]) -> dict[str, Any]:
                 **config["voces"],
                 **{str(clave): str(valor) for clave, valor in voces.items()},
             }
+        capacidades = overrides.get("capacidades_declaradas")
+        if isinstance(capacidades, Mapping):
+            declaradas: dict[str, bool] = {"stt": False, "tts": False, "embeddings": False}
+            for clave in ("stt", "tts", "embeddings"):
+                valor = capacidades.get(clave)
+                if isinstance(valor, bool):
+                    declaradas[clave] = valor
+            config["preset"] = "custom"
+            if fake is not None:
+                config["base_url"] = fake.base_url
+            config["capacidades_declaradas"] = declaradas
     return config
 
 
@@ -590,7 +601,7 @@ def _ejecutar_caso(
                     "idioma": idioma,
                     "zona_horaria": zona_horaria,
                     "conversacion_id": None,
-                    "proveedor": _config_proveedor(guion),
+                    "proveedor": _config_proveedor(guion, fake),
                 }
             )
             listo = lector.recibir(TIMEOUT_EVENTO_SEGUNDOS)

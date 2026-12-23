@@ -266,6 +266,13 @@ def _imprimir_resumen(resultado: Mapping[str, Any], banco: Mapping[str, Any]) ->
 
 
 def _comando_run(args: argparse.Namespace) -> int:
+    if args.modo == "opencode-console":
+        print(
+            "ERROR: modo opencode-console (audio real con OpenCode Console) pendiente de "
+            "créditos; no implementado en Fase B (ticket 14)",
+            file=sys.stderr,
+        )
+        return 1
     ruta = resolver_ruta_banco(args.banco)
     errores = validar_archivo(ruta)
     if errores:
@@ -473,11 +480,13 @@ def construir_parser() -> argparse.ArgumentParser:
     )
     run.add_argument(
         "--modo",
-        choices=["fake", "opencode-go"],
+        choices=["fake", "opencode-go", "opencode-console"],
         default="fake",
         help=(
-            "Modo de corrida: fake (Proveedor falso, sin red) u opencode-go "
-            "(chat y embeddings reales de OpenCode Go, audio falso determinista)"
+            "Modo de corrida: fake (Proveedor falso, sin red), opencode-go "
+            "(chat y embeddings reales de OpenCode Go, audio falso determinista) u "
+            "opencode-console (previsto: audio real con OpenCode Console, pendiente de "
+            "créditos; no implementado, devuelve código 1)"
         ),
     )
     run.add_argument(
