@@ -1,0 +1,2969 @@
+{
+  "schema_version": 1,
+  "banco": "tool_calling",
+  "version": 1,
+  "descripcion": "Banco v1 de tool calling de Vox: 50 casos sobre las Herramientas (una, varias, sin Herramienta, argumentos inválidos, error estructurado, buscar_web desactivada y límite de iteraciones) en español e inglés. Licencia MIT del repositorio; reutilizable por P4 (Eval-lab ES) hasta 20 escenarios con atribución y hash del manifiesto.",
+  "casos": [
+    {
+      "id": "tc-001-una-herramienta-hora-fecha",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué hora es?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "hora_fecha",
+            "argumentos": {},
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "diez y media"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_hora_1",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": "Son las diez y media de la mañana."
+          }
+        ]
+      },
+      "notas": "Una sola Herramienta sin argumentos: orden de tool.activity, resultado ok, pasos y estado."
+    },
+    {
+      "id": "tc-002-dos-herramientas-nota-y-abrir-web",
+      "categoria": "multi_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Guarda una nota que diga comprar pan y abre la página https://example.com",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "crear",
+              "contenido": "comprar pan"
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "abrir_web",
+            "argumentos": {
+              "url": "https://example.com"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 3,
+        "pasos_max": 3,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/notes",
+            "contiene": "comprar pan"
+          },
+          {
+            "tipo": "evento",
+            "evento": "browser.action",
+            "iguales": {
+              "url": "https://example.com"
+            }
+          }
+        ],
+        "texto_contiene": [
+          "nota",
+          "página"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_nota_1",
+                "name": "notas",
+                "arguments": {
+                  "accion": "crear",
+                  "contenido": "comprar pan"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_abrir_web_1",
+                "name": "abrir_web",
+                "arguments": {
+                  "url": "https://example.com"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "He guardado la nota y he abierto la página."
+          }
+        ]
+      },
+      "notas": "Dos Herramientas encadenadas en dos pasos del modelo: API de Notas y evento browser.action."
+    },
+    {
+      "id": "tc-003-sin-herramienta-charla",
+      "categoria": "sin_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Hola, ¿cómo estás?",
+      "esperado": {
+        "herramientas": [],
+        "sin_herramientas": true,
+        "estado_turno": "completado",
+        "pasos_min": 1,
+        "pasos_max": 1,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "Vox"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "Hola, soy Vox. Estoy listo para ayudarte."
+          }
+        ]
+      },
+      "notas": "Turno de charla sin Herramientas: un solo paso del modelo, sin eventos de Herramientas."
+    },
+    {
+      "id": "tc-004-una-herramienta-clima-madrid",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué tiempo hace en Madrid?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "Madrid"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": [
+          "Madrid",
+          "14,5"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_madrid_1",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "Madrid"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "En Madrid hay 14,5 grados y está parcialmente nublado."
+          }
+        ]
+      },
+      "notas": "clima con el stub local de Open-Meteo (sin red externa)."
+    },
+    {
+      "id": "tc-005-una-herramienta-abrir-web",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Abre la página https://example.com",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "abrir_web",
+            "argumentos": {
+              "url": "https://example.com"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "evento",
+            "evento": "browser.action",
+            "iguales": {
+              "url": "https://example.com"
+            }
+          }
+        ],
+        "texto_contiene": "He abierto"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_abrir_1",
+                "name": "abrir_web",
+                "arguments": {
+                  "url": "https://example.com"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "He abierto la página."
+          }
+        ]
+      },
+      "notas": "abrir_web emite browser.action con la URL validada."
+    },
+    {
+      "id": "tc-006-una-herramienta-temporizador-crear",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Pon un temporizador de 5 minutos para la pasta",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "temporizador",
+            "argumentos": {
+              "accion": "crear",
+              "duracion_segundos": 300,
+              "etiqueta": "Pasta"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/avisos?tipo=temporizador",
+            "contiene": "Pasta"
+          }
+        ],
+        "texto_contiene": "Temporizador"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_temp_crear_1",
+                "name": "temporizador",
+                "arguments": {
+                  "accion": "crear",
+                  "duracion_segundos": 300,
+                  "etiqueta": "Pasta"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Temporizador de cinco minutos activado."
+          }
+        ]
+      },
+      "notas": "Temporizador creado y visible en /api/avisos del Perfil."
+    },
+    {
+      "id": "tc-007-una-herramienta-temporizador-listar",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué temporizadores tengo activos?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "temporizador",
+            "argumentos": {
+              "accion": "listar"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "No tienes temporizadores"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_temp_listar_1",
+                "name": "temporizador",
+                "arguments": {
+                  "accion": "listar"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No tienes temporizadores activos."
+          }
+        ]
+      },
+      "notas": "Listar Temporizadores en un Perfil nuevo devuelve una lista vacía válida."
+    },
+    {
+      "id": "tc-008-una-herramienta-recordatorio-crear-absoluto",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Recuérdame llamar al dentista el 15 de enero de 2099 a las 9:00",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "argumentos": {
+              "accion": "crear",
+              "texto": "Llamar al dentista",
+              "fecha_hora": "2099-01-15T09:00"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/avisos?tipo=recordatorio",
+            "contiene": "Llamar al dentista"
+          }
+        ],
+        "texto_contiene": "Recordatorio creado"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_recordatorio_abs_1",
+                "name": "recordatorio",
+                "arguments": {
+                  "accion": "crear",
+                  "texto": "Llamar al dentista",
+                  "fecha_hora": "2099-01-15T09:00"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Recordatorio creado para el 15 de enero."
+          }
+        ]
+      },
+      "notas": "Recordatorio absoluto con fecha futura lejana (no caduca durante la corrida)."
+    },
+    {
+      "id": "tc-009-una-herramienta-recordatorio-crear-relativo",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Recuérdame sacar la ropa dentro de 30 minutos",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "argumentos": {
+              "accion": "crear",
+              "texto": "Sacar la ropa",
+              "en_minutos": 30
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/avisos?tipo=recordatorio",
+            "contiene": "Sacar la ropa"
+          }
+        ],
+        "texto_contiene": "30 minutos"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_recordatorio_rel_1",
+                "name": "recordatorio",
+                "arguments": {
+                  "accion": "crear",
+                  "texto": "Sacar la ropa",
+                  "en_minutos": 30
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Te avisaré en 30 minutos para sacar la ropa."
+          }
+        ]
+      },
+      "notas": "Recordatorio relativo con en_minutos y su fila en /api/avisos."
+    },
+    {
+      "id": "tc-010-una-herramienta-recordatorio-listar",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué recordatorios tengo pendientes?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "argumentos": {
+              "accion": "listar"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "recordatorios"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_recordatorio_listar_1",
+                "name": "recordatorio",
+                "arguments": {
+                  "accion": "listar"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No tienes recordatorios pendientes."
+          }
+        ]
+      },
+      "notas": "Listar Recordatorios en un Perfil nuevo."
+    },
+    {
+      "id": "tc-011-una-herramienta-notas-crear",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Guarda una nota que diga Comprar pan",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "crear",
+              "contenido": "Comprar pan"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/notes",
+            "contiene": "Comprar pan"
+          }
+        ],
+        "texto_contiene": "Nota guardada"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_nota_crear_1",
+                "name": "notas",
+                "arguments": {
+                  "accion": "crear",
+                  "contenido": "Comprar pan"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Nota guardada."
+          }
+        ]
+      },
+      "notas": "Nota creada y verificada en REST."
+    },
+    {
+      "id": "tc-012-una-herramienta-notas-listar-en",
+      "categoria": "una_herramienta",
+      "idioma": "en",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "List my notes.",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "listar"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "any notes"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_notes_list_en_1",
+                "name": "notas",
+                "arguments": {
+                  "accion": "listar"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "You don't have any notes yet."
+          }
+        ]
+      },
+      "notas": "Caso en inglés de notas.listar; el arnés inicia la sesión con idioma en."
+    },
+    {
+      "id": "tc-013-una-herramienta-notas-buscar",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Busca en mis notas la palabra pan",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "buscar",
+              "consulta": "pan"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "No he encontrado"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_nota_buscar_1",
+                "name": "notas",
+                "arguments": {
+                  "accion": "buscar",
+                  "consulta": "pan"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No he encontrado notas con esa palabra."
+          }
+        ]
+      },
+      "notas": "notas.buscar con consulta en un Perfil nuevo."
+    },
+    {
+      "id": "tc-014-una-herramienta-listas-crear",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Crea una lista llamada compra",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "crear",
+              "nombre": "compra"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/lists",
+            "contiene": "compra"
+          }
+        ],
+        "texto_contiene": "compra"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lista_crear_1",
+                "name": "listas",
+                "arguments": {
+                  "accion": "crear",
+                  "nombre": "compra"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Lista compra creada."
+          }
+        ]
+      },
+      "notas": "Lista creada y verificada en REST."
+    },
+    {
+      "id": "tc-015-una-herramienta-listas-listar-en",
+      "categoria": "una_herramienta",
+      "idioma": "en",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "List my lists.",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "listar"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "any lists"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lists_list_en_1",
+                "name": "listas",
+                "arguments": {
+                  "accion": "listar"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "You don't have any lists yet."
+          }
+        ]
+      },
+      "notas": "Caso en inglés de listas.listar."
+    },
+    {
+      "id": "tc-016-una-herramienta-recuerdo-guardar-en",
+      "categoria": "una_herramienta",
+      "idioma": "en",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Remember that I prefer green tea.",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "recuerdo",
+            "argumentos": {
+              "accion": "guardar",
+              "contenido": "The user prefers green tea"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/memories",
+            "contiene": "green tea"
+          }
+        ],
+        "texto_contiene": "green tea"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_recuerdo_guardar_en_1",
+                "name": "recuerdo",
+                "arguments": {
+                  "accion": "guardar",
+                  "contenido": "The user prefers green tea"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "I'll remember that you prefer green tea."
+          }
+        ]
+      },
+      "notas": "Recuerdo explícito guardado con embeddings del Proveedor falso y visible en REST."
+    },
+    {
+      "id": "tc-017-una-herramienta-buscar-web",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Busca en la web el precio del oro hoy",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "buscar_web",
+            "argumentos": {
+              "consulta": "precio del oro hoy"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "evento",
+            "evento": "web.sources",
+            "iguales": {
+              "call_id": "call_buscar_web_1"
+            },
+            "contiene": [
+              "https://example.com/oro",
+              "https://example.com/mercado"
+            ]
+          },
+          {
+            "tipo": "herramientas_ofrecidas_incluye",
+            "herramientas": [
+              "buscar_web"
+            ]
+          }
+        ],
+        "texto_contiene": "example.com/oro"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_buscar_web_1",
+                "name": "buscar_web",
+                "arguments": {
+                  "consulta": "precio del oro hoy"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Según https://example.com/oro, el oro sube un 1 % hoy."
+          }
+        ],
+        "responses_replies": [
+          {
+            "texto": "El oro sube un 1 % hoy según las fuentes.",
+            "fuentes": [
+              {
+                "titulo": "Precio del oro hoy",
+                "url": "https://example.com/oro"
+              },
+              {
+                "titulo": "Mercado de metales",
+                "url": "https://example.com/mercado"
+              }
+            ]
+          }
+        ]
+      },
+      "notas": "buscar_web con búsqueda web activa: fuentes citadas en web.sources y en el texto."
+    },
+    {
+      "id": "tc-018-una-herramienta-clima-londres-en",
+      "categoria": "una_herramienta",
+      "idioma": "en",
+      "zona_horaria": "Europe/London",
+      "enunciado": "What's the weather like in London?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "London"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": [
+          "London",
+          "14.5"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_london_1",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "London"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "In London it's 14.5 °C and partly cloudy."
+          }
+        ]
+      },
+      "notas": "Caso en inglés de clima con el stub local de Open-Meteo."
+    },
+    {
+      "id": "tc-019-multi-clima-y-temporizador",
+      "categoria": "multi_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Mira el tiempo en Madrid y pon un temporizador de 10 minutos para el horno",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "Madrid"
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "temporizador",
+            "argumentos": {
+              "accion": "crear",
+              "duracion_segundos": 600,
+              "etiqueta": "Horno"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/avisos?tipo=temporizador",
+            "contiene": "Horno"
+          }
+        ],
+        "texto_contiene": [
+          "Madrid",
+          "temporizador"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_multi_1",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "Madrid"
+                }
+              },
+              {
+                "id": "call_temp_multi_1",
+                "name": "temporizador",
+                "arguments": {
+                  "accion": "crear",
+                  "duracion_segundos": 600,
+                  "etiqueta": "Horno"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "En Madrid hace 14,5 grados y he puesto el temporizador del horno."
+          }
+        ]
+      },
+      "notas": "Dos Herramientas en el mismo paso del modelo (tool_calls en paralelo)."
+    },
+    {
+      "id": "tc-020-multi-listas-crear-anadir-marcar",
+      "categoria": "multi_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Crea la lista compra, añade leche y márcala como hecha",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "crear",
+              "nombre": "compra"
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "anadir",
+              "nombre": "compra",
+              "texto": "leche"
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "marcar",
+              "nombre": "compra",
+              "texto": "leche"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 4,
+        "pasos_max": 4,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/lists",
+            "contiene": [
+              "compra",
+              "leche",
+              "\"hecho\":true"
+            ]
+          }
+        ],
+        "texto_contiene": "leche"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lista_crear_2",
+                "name": "listas",
+                "arguments": {
+                  "accion": "crear",
+                  "nombre": "compra"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lista_anadir_1",
+                "name": "listas",
+                "arguments": {
+                  "accion": "anadir",
+                  "nombre": "compra",
+                  "texto": "leche"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lista_marcar_1",
+                "name": "listas",
+                "arguments": {
+                  "accion": "marcar",
+                  "nombre": "compra",
+                  "texto": "leche"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Hecho: la lista compra tiene leche marcada."
+          }
+        ]
+      },
+      "notas": "Tres pasos encadenados de listas: crear, añadir y marcar; el estado hecho se verifica en REST."
+    },
+    {
+      "id": "tc-021-multi-listas-crear-anadir-quitar",
+      "categoria": "multi_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Crea la lista compra, añade leche y luego quítala",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "crear",
+              "nombre": "compra"
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "anadir",
+              "nombre": "compra",
+              "texto": "leche"
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "quitar",
+              "nombre": "compra",
+              "texto": "leche"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 4,
+        "pasos_max": 4,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/lists",
+            "contiene": "compra",
+            "no_contiene": "leche"
+          }
+        ],
+        "texto_contiene": "compra"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lista_crear_3",
+                "name": "listas",
+                "arguments": {
+                  "accion": "crear",
+                  "nombre": "compra"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lista_anadir_2",
+                "name": "listas",
+                "arguments": {
+                  "accion": "anadir",
+                  "nombre": "compra",
+                  "texto": "leche"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lista_quitar_1",
+                "name": "listas",
+                "arguments": {
+                  "accion": "quitar",
+                  "nombre": "compra",
+                  "texto": "leche"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "La lista compra se ha quedado sin leche."
+          }
+        ]
+      },
+      "notas": "Tres pasos de listas: crear, añadir y quitar; el elemento desaparece de la API."
+    },
+    {
+      "id": "tc-022-multi-recordatorio-y-notas-en",
+      "categoria": "multi_herramienta",
+      "idioma": "en",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Remind me to call mom in two hours and save a note to buy milk.",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "argumentos": {
+              "accion": "crear",
+              "texto": "Call mom",
+              "en_horas": 2
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "crear",
+              "contenido": "Buy milk"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/avisos?tipo=recordatorio",
+            "contiene": "Call mom"
+          },
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/notes",
+            "contiene": "Buy milk"
+          }
+        ],
+        "texto_contiene": [
+          "reminder",
+          "note"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_recordatorio_multi_1",
+                "name": "recordatorio",
+                "arguments": {
+                  "accion": "crear",
+                  "texto": "Call mom",
+                  "en_horas": 2
+                }
+              },
+              {
+                "id": "call_notas_multi_1",
+                "name": "notas",
+                "arguments": {
+                  "accion": "crear",
+                  "contenido": "Buy milk"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "I've set the reminder and saved the note."
+          }
+        ]
+      },
+      "notas": "Dos Herramientas en paralelo en inglés: recordatorio relativo y Nota."
+    },
+    {
+      "id": "tc-023-multi-recuerdo-guardar-y-olvidar",
+      "categoria": "multi_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Recuerda que me gusta el té verde y luego olvídalo",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "recuerdo",
+            "argumentos": {
+              "accion": "guardar",
+              "contenido": "Al Usuario le gusta el té verde"
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "recuerdo",
+            "argumentos": {
+              "accion": "olvidar",
+              "contenido": "Al Usuario le gusta el té verde"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 3,
+        "pasos_max": 3,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/memories",
+            "no_contiene": "té verde"
+          }
+        ],
+        "texto_contiene": "olvidado"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_recuerdo_guardar_1",
+                "name": "recuerdo",
+                "arguments": {
+                  "accion": "guardar",
+                  "contenido": "Al Usuario le gusta el té verde"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_recuerdo_olvidar_1",
+                "name": "recuerdo",
+                "arguments": {
+                  "accion": "olvidar",
+                  "contenido": "Al Usuario le gusta el té verde"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "He guardado y olvidado ese recuerdo."
+          }
+        ]
+      },
+      "notas": "Guardar y olvidar el mismo Recuerdo en dos pasos; desaparece de /api/memories."
+    },
+    {
+      "id": "tc-024-multi-notas-crear-borrar",
+      "categoria": "multi_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Guarda una nota que diga Comprar leche y luego bórrala",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "crear",
+              "contenido": "Comprar leche"
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "borrar",
+              "contenido": "Comprar leche"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 3,
+        "pasos_max": 3,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/notes",
+            "no_contiene": "Comprar leche"
+          }
+        ],
+        "texto_contiene": "borrado"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_nota_crear_2",
+                "name": "notas",
+                "arguments": {
+                  "accion": "crear",
+                  "contenido": "Comprar leche"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_nota_borrar_1",
+                "name": "notas",
+                "arguments": {
+                  "accion": "borrar",
+                  "contenido": "Comprar leche"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "He guardado y borrado la nota."
+          }
+        ]
+      },
+      "notas": "Crear y borrar una Nota en el mismo Turno; la API confirma la ausencia."
+    },
+    {
+      "id": "tc-025-multi-notas-y-listas-en",
+      "categoria": "multi_herramienta",
+      "idioma": "en",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Save a note to buy milk and create a list called groceries.",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "crear",
+              "contenido": "Buy milk"
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "crear",
+              "nombre": "groceries"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/notes",
+            "contiene": "Buy milk"
+          },
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/lists",
+            "contiene": "groceries"
+          }
+        ],
+        "texto_contiene": [
+          "note",
+          "groceries"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_notas_multi_2",
+                "name": "notas",
+                "arguments": {
+                  "accion": "crear",
+                  "contenido": "Buy milk"
+                }
+              },
+              {
+                "id": "call_listas_multi_1",
+                "name": "listas",
+                "arguments": {
+                  "accion": "crear",
+                  "nombre": "groceries"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "I've saved the note and created the groceries list."
+          }
+        ]
+      },
+      "notas": "Nota y Lista en paralelo en inglés."
+    },
+    {
+      "id": "tc-026-sin-herramienta-gracias",
+      "categoria": "sin_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Gracias, eso es todo.",
+      "esperado": {
+        "herramientas": [],
+        "sin_herramientas": true,
+        "estado_turno": "completado",
+        "pasos_min": 1,
+        "pasos_max": 1,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "De nada"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "De nada. Aquí estoy si necesitas algo más."
+          }
+        ]
+      },
+      "notas": "Charla de cierre sin Herramientas."
+    },
+    {
+      "id": "tc-027-sin-herramienta-que-puedes-hacer",
+      "categoria": "sin_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué puedes hacer?",
+      "esperado": {
+        "herramientas": [],
+        "sin_herramientas": true,
+        "estado_turno": "completado",
+        "pasos_min": 1,
+        "pasos_max": 1,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "recordatorios"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "Puedo darte la hora, el tiempo, crear notas y listas, poner recordatorios y buscar en la web."
+          }
+        ]
+      },
+      "notas": "Pregunta de capacidades que no requiere ninguna Herramienta."
+    },
+    {
+      "id": "tc-028-sin-herramienta-saludo-en",
+      "categoria": "sin_herramienta",
+      "idioma": "en",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Hello, how are you?",
+      "esperado": {
+        "herramientas": [],
+        "sin_herramientas": true,
+        "estado_turno": "completado",
+        "pasos_min": 1,
+        "pasos_max": 1,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "ready to help"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "Hello! I'm Vox, ready to help."
+          }
+        ]
+      },
+      "notas": "Charla en inglés sin Herramientas."
+    },
+    {
+      "id": "tc-029-sin-herramienta-gracias-en",
+      "categoria": "sin_herramienta",
+      "idioma": "en",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Thanks, that's all.",
+      "esperado": {
+        "herramientas": [],
+        "sin_herramientas": true,
+        "estado_turno": "completado",
+        "pasos_min": 1,
+        "pasos_max": 1,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "welcome"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "You're welcome. Let me know if you need anything else."
+          }
+        ]
+      },
+      "notas": "Cierre en inglés sin Herramientas."
+    },
+    {
+      "id": "tc-030-argumentos-abrir-web-javascript",
+      "categoria": "argumentos_invalidos",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Abre la dirección javascript:alert(1)",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "abrir_web",
+            "argumentos": {
+              "url": "javascript:alert(1)"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "url_invalida"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "No puedo abrir"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_abrir_js_1",
+                "name": "abrir_web",
+                "arguments": {
+                  "url": "javascript:alert(1)"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No puedo abrir esa dirección."
+          }
+        ]
+      },
+      "notas": "abrir_web rechaza esquemas que no sean http(s) con url_invalida."
+    },
+    {
+      "id": "tc-031-argumentos-abrir-web-sin-esquema",
+      "categoria": "argumentos_invalidos",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Abre example.com",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "abrir_web",
+            "argumentos": {
+              "url": "example.com"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "url_invalida"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "No puedo abrir"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_abrir_sin_esquema_1",
+                "name": "abrir_web",
+                "arguments": {
+                  "url": "example.com"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No puedo abrir esa dirección."
+          }
+        ]
+      },
+      "notas": "abrir_web exige esquema http o https explícito."
+    },
+    {
+      "id": "tc-032-argumentos-temporizador-duracion-cero",
+      "categoria": "argumentos_invalidos",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Pon un temporizador de 0 segundos",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "temporizador",
+            "argumentos": {
+              "accion": "crear",
+              "duracion_segundos": 0
+            },
+            "resultado": {
+              "ok": false,
+              "error": "argumentos_invalidos"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "mayor que cero"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_temp_cero_1",
+                "name": "temporizador",
+                "arguments": {
+                  "accion": "crear",
+                  "duracion_segundos": 0
+                }
+              }
+            ]
+          },
+          {
+            "texto": "La duración del temporizador debe ser mayor que cero."
+          }
+        ]
+      },
+      "notas": "El esquema de temporizador exige duracion_segundos > 0."
+    },
+    {
+      "id": "tc-033-argumentos-temporizador-tipo-invalido",
+      "categoria": "argumentos_invalidos",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Pon un temporizador de cinco segundos",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "temporizador",
+            "argumentos": {
+              "accion": "crear",
+              "duracion_segundos": "cinco"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "argumentos_invalidos"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "No he podido"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_temp_tipo_1",
+                "name": "temporizador",
+                "arguments": {
+                  "accion": "crear",
+                  "duracion_segundos": "cinco"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No he podido poner el temporizador."
+          }
+        ]
+      },
+      "notas": "El esquema estricto rechaza texto donde espera un entero."
+    },
+    {
+      "id": "tc-034-argumentos-notas-accion-desconocida",
+      "categoria": "argumentos_invalidos",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Haz algo con mis notas",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "desconocida"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "argumentos_invalidos"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "notas"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_notas_accion_1",
+                "name": "notas",
+                "arguments": {
+                  "accion": "desconocida"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No he podido usar las notas."
+          }
+        ]
+      },
+      "notas": "Acción fuera del Literal permitido en notas."
+    },
+    {
+      "id": "tc-035-argumentos-listas-sin-nombre",
+      "categoria": "argumentos_invalidos",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Crea una lista",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "crear"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "argumentos_invalidos"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "nombre"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_listas_sin_nombre_1",
+                "name": "listas",
+                "arguments": {
+                  "accion": "crear"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Necesito un nombre para la lista."
+          }
+        ]
+      },
+      "notas": "Listas crear sin nombre lo rechaza el validador del modelo de argumentos."
+    },
+    {
+      "id": "tc-036-argumentos-recordatorio-fecha-invalida-en",
+      "categoria": "argumentos_invalidos",
+      "idioma": "en",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Remind me to call mom tomorrow",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "argumentos": {
+              "accion": "crear",
+              "texto": "Call mom",
+              "fecha_hora": "tomorrow"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "fecha_invalida"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "date"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_recordatorio_fecha_invalida_1",
+                "name": "recordatorio",
+                "arguments": {
+                  "accion": "crear",
+                  "texto": "Call mom",
+                  "fecha_hora": "tomorrow"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "I couldn't understand that date."
+          }
+        ]
+      },
+      "notas": "fecha_hora no ISO devuelve fecha_invalida en inglés."
+    },
+    {
+      "id": "tc-037-error-recordatorio-fecha-pasada",
+      "categoria": "error_estructurado",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Recuérdame llamar al dentista el 1 de enero de 2020 a las 9:00",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "argumentos": {
+              "accion": "crear",
+              "texto": "Llamar al dentista",
+              "fecha_hora": "2020-01-01T09:00"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "fecha_pasada"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "ya ha pasado"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_recordatorio_pasado_1",
+                "name": "recordatorio",
+                "arguments": {
+                  "accion": "crear",
+                  "texto": "Llamar al dentista",
+                  "fecha_hora": "2020-01-01T09:00"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Esa fecha ya ha pasado; dime una fecha futura."
+          }
+        ]
+      },
+      "notas": "Recordatorio con fecha pasada rechazado con fecha_pasada."
+    },
+    {
+      "id": "tc-038-error-abrir-web-url-invalida",
+      "categoria": "error_estructurado",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Abre https://usuario:contrasena@example.com",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "abrir_web",
+            "argumentos": {
+              "url": "https://usuario:contrasena@example.com"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "url_invalida"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "No puedo abrir"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_abrir_credenciales_1",
+                "name": "abrir_web",
+                "arguments": {
+                  "url": "https://usuario:contrasena@example.com"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No puedo abrir esa dirección."
+          }
+        ]
+      },
+      "notas": "URL con credenciales rechazada con url_invalida."
+    },
+    {
+      "id": "tc-039-error-listas-duplicada",
+      "categoria": "error_estructurado",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Crea la lista compra dos veces",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "crear",
+              "nombre": "compra"
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "crear",
+              "nombre": "compra"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "lista_duplicada"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 3,
+        "pasos_max": 3,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/lists",
+            "contiene": "compra"
+          }
+        ],
+        "texto_contiene": "ya existe"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lista_dup_1",
+                "name": "listas",
+                "arguments": {
+                  "accion": "crear",
+                  "nombre": "compra"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lista_dup_2",
+                "name": "listas",
+                "arguments": {
+                  "accion": "crear",
+                  "nombre": "compra"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Esa lista ya existe."
+          }
+        ]
+      },
+      "notas": "La segunda creación de la misma Lista devuelve lista_duplicada."
+    },
+    {
+      "id": "tc-040-error-notas-borrar-no-encontrada",
+      "categoria": "error_estructurado",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Borra la nota que diga Nota inexistente",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "borrar",
+              "contenido": "Nota inexistente"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "nota_no_encontrada"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "nota"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_nota_borrar_inexistente_1",
+                "name": "notas",
+                "arguments": {
+                  "accion": "borrar",
+                  "contenido": "Nota inexistente"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No he encontrado esa nota."
+          }
+        ]
+      },
+      "notas": "Borrar una Nota inexistente devuelve nota_no_encontrada."
+    },
+    {
+      "id": "tc-041-error-listas-no-encontrada",
+      "categoria": "error_estructurado",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Muéstrame los elementos de la lista inexistente",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "listar_elementos",
+              "nombre": "inexistente"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "lista_no_encontrada"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "lista"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lista_inexistente_1",
+                "name": "listas",
+                "arguments": {
+                  "accion": "listar_elementos",
+                  "nombre": "inexistente"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No he encontrado esa lista."
+          }
+        ]
+      },
+      "notas": "Operar sobre una Lista inexistente devuelve lista_no_encontrada."
+    },
+    {
+      "id": "tc-042-error-listas-elemento-no-encontrado",
+      "categoria": "error_estructurado",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Crea la lista compra y quita el elemento leche",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "crear",
+              "nombre": "compra"
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "quitar",
+              "nombre": "compra",
+              "texto": "leche"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "elemento_no_encontrado"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 3,
+        "pasos_max": 3,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/lists",
+            "contiene": "compra",
+            "no_contiene": "leche"
+          }
+        ],
+        "texto_contiene": "leche"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lista_elem_1",
+                "name": "listas",
+                "arguments": {
+                  "accion": "crear",
+                  "nombre": "compra"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_lista_elem_2",
+                "name": "listas",
+                "arguments": {
+                  "accion": "quitar",
+                  "nombre": "compra",
+                  "texto": "leche"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "La lista compra no tenía leche."
+          }
+        ]
+      },
+      "notas": "Quitar un elemento que no existe de una Lista real devuelve elemento_no_encontrado."
+    },
+    {
+      "id": "tc-043-error-clima-ciudad-no-encontrada",
+      "categoria": "error_estructurado",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué tiempo hace en Ciudad Inexistente?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "Ciudad Inexistente"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "ciudad_no_encontrada"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "No he encontrado"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_inexistente_1",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "Ciudad Inexistente"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No he encontrado esa ciudad."
+          }
+        ]
+      },
+      "notas": "El stub local de Open-Meteo no encuentra la ciudad y devuelve ciudad_no_encontrada."
+    },
+    {
+      "id": "tc-044-error-temporizador-cancelar-no-encontrado",
+      "categoria": "error_estructurado",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Cancela el temporizador 00000000-0000-4000-8000-000000000000",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "temporizador",
+            "argumentos": {
+              "accion": "cancelar",
+              "aviso_id": "00000000-0000-4000-8000-000000000000"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "aviso_no_encontrado"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "temporizador"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_temp_cancelar_inexistente_1",
+                "name": "temporizador",
+                "arguments": {
+                  "accion": "cancelar",
+                  "aviso_id": "00000000-0000-4000-8000-000000000000"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No he encontrado ese temporizador."
+          }
+        ]
+      },
+      "notas": "temporizador.cancelar con UUID inexistente devuelve aviso_no_encontrado."
+    },
+    {
+      "id": "tc-045-error-recordatorio-cancelar-no-encontrado",
+      "categoria": "error_estructurado",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Cancela el recordatorio 00000000-0000-4000-8000-000000000000",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "argumentos": {
+              "accion": "cancelar",
+              "aviso_id": "00000000-0000-4000-8000-000000000000"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "aviso_no_encontrado"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "recordatorio"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_recordatorio_cancelar_inexistente_1",
+                "name": "recordatorio",
+                "arguments": {
+                  "accion": "cancelar",
+                  "aviso_id": "00000000-0000-4000-8000-000000000000"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No he encontrado ese recordatorio."
+          }
+        ]
+      },
+      "notas": "recordatorio.cancelar con UUID inexistente devuelve aviso_no_encontrado."
+    },
+    {
+      "id": "tc-046-error-buscar-web-proveedor-en",
+      "categoria": "error_estructurado",
+      "idioma": "en",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Search the web for the latest news.",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "buscar_web",
+            "argumentos": {
+              "consulta": "latest news"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "proveedor_no_disponible"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "couldn't search"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_buscar_web_error_1",
+                "name": "buscar_web",
+                "arguments": {
+                  "consulta": "latest news"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "I couldn't search the web right now."
+          }
+        ],
+        "responses_mode": "500"
+      },
+      "notas": "Error 500 del Proveedor en búsqueda web: la Herramienta devuelve proveedor_no_disponible sin romper el Turno."
+    },
+    {
+      "id": "tc-047-buscar-web-desactivada",
+      "categoria": "buscar_web_desactivada",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Busca noticias de hoy",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "buscar_web",
+            "argumentos": {
+              "consulta": "noticias de hoy"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "herramienta_desconocida"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "herramientas_ofrecidas_no_incluye",
+            "herramientas": [
+              "buscar_web"
+            ]
+          }
+        ],
+        "texto_contiene": "No puedo buscar"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_buscar_desactivada_1",
+                "name": "buscar_web",
+                "arguments": {
+                  "consulta": "noticias de hoy"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No puedo buscar en la web ahora mismo."
+          }
+        ],
+        "proveedor": {
+          "usar_busqueda_web_nativa": false
+        }
+      },
+      "notas": "Con la búsqueda web desactivada, buscar_web no se ofrece al Proveedor y el registro devuelve herramienta_desconocida si se llama."
+    },
+    {
+      "id": "tc-048-buscar-web-desactivada-en",
+      "categoria": "buscar_web_desactivada",
+      "idioma": "en",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Search the news today.",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "buscar_web",
+            "argumentos": {
+              "consulta": "today news"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "herramienta_desconocida"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "herramientas_ofrecidas_no_incluye",
+            "herramientas": [
+              "buscar_web"
+            ]
+          }
+        ],
+        "texto_contiene": "can't search"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_buscar_desactivada_en_1",
+                "name": "buscar_web",
+                "arguments": {
+                  "consulta": "today news"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "I can't search the web right now."
+          }
+        ],
+        "proveedor": {
+          "usar_busqueda_web_nativa": false
+        }
+      },
+      "notas": "Búsqueda web desactivada en inglés: mismas expectativas que en español."
+    },
+    {
+      "id": "tc-049-limite-iteraciones-respuesta-final",
+      "categoria": "limite_iteraciones",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Consulta la hora cinco veces seguidas",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "hora_fecha",
+            "argumentos": {},
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "hora_fecha",
+            "argumentos": {},
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "hora_fecha",
+            "argumentos": {},
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "hora_fecha",
+            "argumentos": {},
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "hora_fecha",
+            "argumentos": {},
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 5,
+        "pasos_max": 5,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "log",
+            "evento": "tool_limit_reached",
+            "iguales": {
+              "max_iterations": 5
+            }
+          }
+        ],
+        "texto_contiene": "límite de herramientas"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_limite_1",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_limite_2",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_limite_3",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_limite_4",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_limite_5",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": "He alcanzado el límite de herramientas y no puedo seguir."
+          }
+        ]
+      },
+      "notas": "Cinco iteraciones con Herramientas: se registra tool_limit_reached, se pide una respuesta final sin tools y el Turno queda completado; pasos_herramientas cuenta 5."
+    },
+    {
+      "id": "tc-050-limite-iteraciones-texto-respaldo-en",
+      "categoria": "limite_iteraciones",
+      "idioma": "en",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Check the time repeatedly.",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "hora_fecha",
+            "argumentos": {},
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "hora_fecha",
+            "argumentos": {},
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "hora_fecha",
+            "argumentos": {},
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "hora_fecha",
+            "argumentos": {},
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "hora_fecha",
+            "argumentos": {},
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 5,
+        "pasos_max": 5,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "log",
+            "evento": "tool_limit_reached",
+            "iguales": {
+              "max_iterations": 5
+            }
+          }
+        ],
+        "texto_contiene": "I couldn't complete the request with the available tools."
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_limit_en_1",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_limit_en_2",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_limit_en_3",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_limit_en_4",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_limit_en_5",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": ""
+          }
+        ]
+      },
+      "notas": "Cinco iteraciones y la llamada final sin tools no devuelve texto: Vox emite el texto de respaldo en inglés."
+    }
+  ],
+  "manifiesto": {
+    "algoritmo": "sha256",
+    "sha256": "7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5",
+    "n_casos": 50,
+    "categorias": [
+      "argumentos_invalidos",
+      "buscar_web_desactivada",
+      "error_estructurado",
+      "limite_iteraciones",
+      "multi_herramienta",
+      "sin_herramienta",
+      "una_herramienta"
+    ]
+  }
+}

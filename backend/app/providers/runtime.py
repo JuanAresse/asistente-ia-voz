@@ -1,6 +1,6 @@
 """Adaptadores de ejecución del Proveedor: STT, chat con streaming y TTS."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Any, Literal, cast
 from urllib.parse import urlsplit
@@ -23,6 +23,17 @@ from openai.types.responses.response_function_web_search import ActionSearch
 from openai.types.responses.response_output_text import AnnotationURLCitation
 
 from app.config import Settings
+from app.observability.metricas import MedidorUso, OperacionUso, UsoTokens
+from app.observability.trazas import (
+    OPERACION_CHAT,
+    OPERACION_EMBEDDINGS,
+    SPAN_STT,
+    SPAN_TTS,
+    TRAZAS_NOOP,
+    SpanVox,
+    Trazas,
+    nombre_proveedor_genai,
+)
 from app.providers.config import (
     CapacidadesProveedor,
     CodigoErrorProveedor,
@@ -133,19 +144,39 @@ async def transcribir(
     mime: str,
     idioma: str,
     timeout_seconds: float = 60.0,
+    metricas: MedidorUso | None = None,
+    trazas: Trazas | None = None,
 ) -> str:
+    trazas_activas = trazas if trazas is not None else TRAZAS_NOOP
     client = _cliente(proveedor, timeout_seconds)
-    try:
-        respuesta = await client.audio.transcriptions.create(
-            model=proveedor.modelos.stt,
-            file=(f"turno.{_extension_para(mime)}", audio, mime),
-            language=idioma,
-        )
-    except Exception as exc:
-        raise error_proveedor_desde_excepcion(exc) from exc
-    finally:
-        await client.close()
-    return (respuesta.text or "").strip()
+    with trazas_activas.abrir_span(
+        SPAN_STT,
+        atributos={
+            "vox.stt.modelo": proveedor.modelos.stt,
+            "vox.stt.mime": mime,
+            "vox.stt.audio_bytes": len(audio),
+            "vox.stt.idioma": idioma,
+        },
+        tipo="cliente",
+    ) as span:
+        try:
+            try:
+                respuesta = await client.audio.transcriptions.create(
+                    model=proveedor.modelos.stt,
+                    file=(f"turno.{_extension_para(mime)}", audio, mime),
+                    language=idioma,
+                )
+            except Exception as exc:
+                error = error_proveedor_desde_excepcion(exc)
+                span.marcar_error(error.code)
+                raise error from exc
+            finally:
+                await client.close()
+        finally:
+            span.poner_duracion("vox.stt.duracion_ms")
+        if metricas is not None:
+            metricas.sumar_uso("stt", UsoTokens.desde(getattr(respuesta, "usage", None)))
+        return (respuesta.text or "").strip()
 
 
 @dataclass(frozen=True)
@@ -167,16 +198,76 @@ class LlamadaHerramienta:
 EventoChat = DeltaTexto | LlamadaHerramienta
 
 
+def _atributos_llm(
+    proveedor: ProveedorResuelto,
+    *,
+    operacion: str,
+    conversacion_id: str | None,
+    streaming: bool = False,
+    tipo_salida: str | None = None,
+) -> dict[str, Any]:
+    atributos: dict[str, Any] = {
+        "gen_ai.operation.name": OPERACION_CHAT,
+        "gen_ai.provider.name": nombre_proveedor_genai(proveedor.modelos.chat, proveedor.base_url),
+        "gen_ai.request.model": proveedor.modelos.chat,
+        "gen_ai.conversation.id": conversacion_id,
+        "vox.llm.operacion": operacion,
+    }
+    if streaming:
+        atributos["gen_ai.request.stream"] = True
+    if tipo_salida is not None:
+        atributos["gen_ai.output.type"] = tipo_salida
+    return atributos
+
+
+def _texto_no_vacio(valor: object) -> str | None:
+    return valor if isinstance(valor, str) and valor.strip() else None
+
+
+def _poner_respuesta_llm(
+    span: SpanVox,
+    *,
+    uso: UsoTokens | None,
+    modelo_respuesta: object,
+    finish_reason: object,
+) -> None:
+    span.poner_si("gen_ai.response.model", _texto_no_vacio(modelo_respuesta))
+    if isinstance(finish_reason, str) and finish_reason:
+        span.poner("gen_ai.response.finish_reasons", [finish_reason])
+    if uso is not None:
+        span.poner_si("gen_ai.usage.input_tokens", uso.entrada_tokens)
+        span.poner_si("gen_ai.usage.output_tokens", uso.salida_tokens)
+
+
 async def stream_chat_eventos(
     proveedor: ProveedorResuelto,
     mensajes: list[dict[str, Any]],
     *,
     herramientas: list[dict[str, Any]] | None = None,
     timeout_seconds: float = 90.0,
-) -> AsyncIterator[EventoChat]:
+    metricas: MedidorUso | None = None,
+    trazas: Trazas | None = None,
+    conversacion_id: str | None = None,
+) -> AsyncGenerator[EventoChat, None]:
     """Un paso de chat en streaming: emite texto y, al final, las llamadas a Herramientas."""
+    trazas_activas = trazas if trazas is not None else TRAZAS_NOOP
     client = _cliente(proveedor, timeout_seconds)
+    # El span no se hace actual: el generador se suspende en cada delta y los spans
+    # de TTS que origine el llamador deben colgar del Turno, no de la llamada al LLM.
+    span = trazas_activas.iniciar_span(
+        f"chat {proveedor.modelos.chat}",
+        atributos=_atributos_llm(
+            proveedor,
+            operacion="chat",
+            conversacion_id=conversacion_id,
+            streaming=True,
+        ),
+        tipo="cliente",
+    )
     parciales: dict[int, dict[str, str]] = {}
+    uso: UsoTokens | None = None
+    modelo_respuesta: str | None = None
+    finish_reason: str | None = None
     try:
         stream: AsyncStream[ChatCompletionChunk]
         if herramientas:
@@ -184,6 +275,7 @@ async def stream_chat_eventos(
                 model=proveedor.modelos.chat,
                 messages=cast(list[ChatCompletionMessageParam], mensajes),
                 stream=True,
+                stream_options={"include_usage": True},
                 tools=cast(list[ChatCompletionToolParam], herramientas),
                 tool_choice="auto",
             )
@@ -192,11 +284,19 @@ async def stream_chat_eventos(
                 model=proveedor.modelos.chat,
                 messages=cast(list[ChatCompletionMessageParam], mensajes),
                 stream=True,
+                stream_options={"include_usage": True},
             )
         async for chunk in stream:
+            if chunk.usage is not None:
+                uso = UsoTokens.desde(chunk.usage) or uso
+            if chunk.model:
+                modelo_respuesta = chunk.model
             if not chunk.choices:
                 continue
-            delta = chunk.choices[0].delta
+            eleccion = chunk.choices[0]
+            if eleccion.finish_reason:
+                finish_reason = eleccion.finish_reason
+            delta = eleccion.delta
             if delta.content:
                 yield DeltaTexto(delta.content)
             for llamada in delta.tool_calls or []:
@@ -218,8 +318,19 @@ async def stream_chat_eventos(
                 argumentos=datos["argumentos"],
             )
     except Exception as exc:
-        raise error_proveedor_desde_excepcion(exc) from exc
+        error = error_proveedor_desde_excepcion(exc)
+        span.marcar_error(error.code)
+        raise error from exc
     finally:
+        _poner_respuesta_llm(
+            span,
+            uso=uso,
+            modelo_respuesta=modelo_respuesta,
+            finish_reason=finish_reason,
+        )
+        span.terminar()
+        if metricas is not None:
+            metricas.sumar_uso("chat", uso)
         await client.close()
 
 
@@ -419,21 +530,47 @@ async def completar_chat(
     mensajes: list[dict[str, str]],
     *,
     timeout_seconds: float = 60.0,
+    metricas: MedidorUso | None = None,
+    operacion: OperacionUso = "chat",
+    trazas: Trazas | None = None,
+    conversacion_id: str | None = None,
 ) -> str:
     """Llamada de chat sin streaming (p. ej. para el resumen rodante)."""
+    trazas_activas = trazas if trazas is not None else TRAZAS_NOOP
     client = _cliente(proveedor, timeout_seconds)
-    try:
-        respuesta = await client.chat.completions.create(
-            model=proveedor.modelos.chat,
-            messages=mensajes,  # type: ignore[arg-type]
+    with trazas_activas.abrir_span(
+        f"chat {proveedor.modelos.chat}",
+        atributos=_atributos_llm(
+            proveedor,
+            operacion=operacion,
+            conversacion_id=conversacion_id,
+        ),
+        tipo="cliente",
+    ) as span:
+        try:
+            respuesta = await client.chat.completions.create(
+                model=proveedor.modelos.chat,
+                messages=mensajes,  # type: ignore[arg-type]
+            )
+        except Exception as exc:
+            error = error_proveedor_desde_excepcion(exc)
+            span.marcar_error(error.code)
+            raise error from exc
+        finally:
+            await client.close()
+        uso = UsoTokens.desde(respuesta.usage)
+        if metricas is not None:
+            metricas.sumar_uso(operacion, uso)
+        finish_reason = respuesta.choices[0].finish_reason if respuesta.choices else None
+        _poner_respuesta_llm(
+            span,
+            uso=uso,
+            modelo_respuesta=getattr(respuesta, "model", None),
+            finish_reason=finish_reason,
         )
-    except Exception as exc:
-        raise error_proveedor_desde_excepcion(exc) from exc
-    finally:
-        await client.close()
-    if not respuesta.choices:
-        return ""
-    return (respuesta.choices[0].message.content or "").strip()
+        if not respuesta.choices:
+            return ""
+        return (respuesta.choices[0].message.content or "").strip()
 
 
 async def completar_chat_estructurado(
@@ -443,8 +580,13 @@ async def completar_chat_estructurado(
     nombre_esquema: str,
     esquema: dict[str, Any],
     timeout_seconds: float = 60.0,
+    metricas: MedidorUso | None = None,
+    operacion: OperacionUso = "chat",
+    trazas: Trazas | None = None,
+    conversacion_id: str | None = None,
 ) -> str:
     """Chat sin streaming con salida JSON estructurada (`response_format` json_schema)."""
+    trazas_activas = trazas if trazas is not None else TRAZAS_NOOP
     client = _cliente(proveedor, timeout_seconds)
     formato: Any = {
         "type": "json_schema",
@@ -454,19 +596,41 @@ async def completar_chat_estructurado(
             "schema": esquema,
         },
     }
-    try:
-        respuesta = await client.chat.completions.create(
-            model=proveedor.modelos.chat,
-            messages=mensajes,  # type: ignore[arg-type]
-            response_format=formato,
+    with trazas_activas.abrir_span(
+        f"chat {proveedor.modelos.chat}",
+        atributos=_atributos_llm(
+            proveedor,
+            operacion=operacion,
+            conversacion_id=conversacion_id,
+            tipo_salida="json",
+        ),
+        tipo="cliente",
+    ) as span:
+        try:
+            respuesta = await client.chat.completions.create(
+                model=proveedor.modelos.chat,
+                messages=mensajes,  # type: ignore[arg-type]
+                response_format=formato,
+            )
+        except Exception as exc:
+            error = error_proveedor_desde_excepcion(exc)
+            span.marcar_error(error.code)
+            raise error from exc
+        finally:
+            await client.close()
+        uso = UsoTokens.desde(respuesta.usage)
+        if metricas is not None:
+            metricas.sumar_uso(operacion, uso)
+        finish_reason = respuesta.choices[0].finish_reason if respuesta.choices else None
+        _poner_respuesta_llm(
+            span,
+            uso=uso,
+            modelo_respuesta=getattr(respuesta, "model", None),
+            finish_reason=finish_reason,
         )
-    except Exception as exc:
-        raise error_proveedor_desde_excepcion(exc) from exc
-    finally:
-        await client.close()
-    if not respuesta.choices:
-        return ""
-    return (respuesta.choices[0].message.content or "").strip()
+        if not respuesta.choices:
+            return ""
+        return (respuesta.choices[0].message.content or "").strip()
 
 
 async def crear_embeddings(
@@ -474,25 +638,56 @@ async def crear_embeddings(
     textos: list[str],
     *,
     timeout_seconds: float = 60.0,
+    metricas: MedidorUso | None = None,
+    trazas: Trazas | None = None,
+    proposito: str | None = None,
 ) -> list[list[float]]:
-    """Obtiene embeddings para una lista de textos con el modelo configurado."""
+    """Obtiene embeddings para una lista de textos con el modelo configurado.
+
+    Exporta un span `gen_ai.client.embeddings` (`embeddings {modelo}`, kind CLIENT)
+    con modelo, dimensión, número de entradas y tokens de entrada cuando el Proveedor
+    los reporta; nunca registra los textos ni los vectores.
+    """
     if not textos:
         return []
+    trazas_activas = trazas if trazas is not None else TRAZAS_NOOP
+    atributos: dict[str, Any] = {
+        "gen_ai.operation.name": OPERACION_EMBEDDINGS,
+        "gen_ai.provider.name": nombre_proveedor_genai(proveedor.modelos.chat, proveedor.base_url),
+        "gen_ai.request.model": proveedor.modelos.embeddings,
+        "gen_ai.embeddings.dimension.count": proveedor.dimensiones_embeddings,
+        "vox.embeddings.entradas": len(textos),
+        "vox.embeddings.proposito": proposito,
+    }
     client = _cliente(proveedor, timeout_seconds)
-    try:
-        respuesta = await client.embeddings.create(
-            model=proveedor.modelos.embeddings,
-            input=textos,
-            dimensions=proveedor.dimensiones_embeddings,
-        )
-    except Exception as exc:
-        raise error_proveedor_desde_excepcion(exc) from exc
-    finally:
-        await client.close()
-    datos = sorted(respuesta.data, key=lambda item: item.index)
-    if len(datos) != len(textos):
-        raise ProveedorError("peticion_invalida")
-    return [[float(valor) for valor in item.embedding] for item in datos]
+    with trazas_activas.abrir_span(
+        f"embeddings {proveedor.modelos.embeddings}", atributos=atributos, tipo="cliente"
+    ) as span:
+        try:
+            try:
+                respuesta = await client.embeddings.create(
+                    model=proveedor.modelos.embeddings,
+                    input=textos,
+                    dimensions=proveedor.dimensiones_embeddings,
+                )
+            except Exception as exc:
+                error = error_proveedor_desde_excepcion(exc)
+                span.marcar_error(error.code)
+                raise error from exc
+            finally:
+                await client.close()
+            uso = UsoTokens.desde(getattr(respuesta, "usage", None))
+            if uso is not None:
+                span.poner_si("gen_ai.usage.input_tokens", uso.entrada_tokens)
+            if metricas is not None:
+                metricas.sumar_uso("embeddings", uso)
+            datos = sorted(respuesta.data, key=lambda item: item.index)
+            if len(datos) != len(textos):
+                span.marcar_error("peticion_invalida")
+                raise ProveedorError("peticion_invalida")
+            return [[float(valor) for valor in item.embedding] for item in datos]
+        finally:
+            span.poner_duracion("vox.embeddings.duracion_ms")
 
 
 async def sintetizar(
@@ -501,18 +696,39 @@ async def sintetizar(
     texto: str,
     idioma: str,
     timeout_seconds: float = 60.0,
+    metricas: MedidorUso | None = None,
+    trazas: Trazas | None = None,
 ) -> bytes:
     voz = proveedor.voces.es if idioma == "es" else proveedor.voces.en
+    trazas_activas = trazas if trazas is not None else TRAZAS_NOOP
     client = _cliente(proveedor, timeout_seconds)
-    try:
-        respuesta = await client.audio.speech.create(
-            model=proveedor.modelos.tts,
-            voice=voz,
-            input=texto,
-            response_format="wav",
-        )
-    except Exception as exc:
-        raise error_proveedor_desde_excepcion(exc) from exc
-    finally:
-        await client.close()
-    return respuesta.content
+    with trazas_activas.abrir_span(
+        SPAN_TTS,
+        atributos={
+            "vox.tts.modelo": proveedor.modelos.tts,
+            "vox.tts.voz": voz,
+            "vox.tts.idioma": idioma,
+            "vox.tts.caracteres": len(texto),
+        },
+        tipo="cliente",
+    ) as span:
+        try:
+            try:
+                respuesta = await client.audio.speech.create(
+                    model=proveedor.modelos.tts,
+                    voice=voz,
+                    input=texto,
+                    response_format="wav",
+                )
+            except Exception as exc:
+                error = error_proveedor_desde_excepcion(exc)
+                span.marcar_error(error.code)
+                raise error from exc
+            finally:
+                await client.close()
+        finally:
+            span.poner_duracion("vox.tts.duracion_ms")
+        span.poner("vox.tts.audio_bytes", len(respuesta.content))
+        if metricas is not None:
+            metricas.sumar_uso("tts", UsoTokens.desde(getattr(respuesta, "usage", None)))
+        return respuesta.content

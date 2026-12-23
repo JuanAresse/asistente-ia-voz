@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "fecha": "2026-12-21",
+  "fuente": "docs/opencode-go.md del hub portafolio-ai (precios de lista del catalogo OpenCode Go verificados 2026-12-21)",
+  "moneda": "USD",
+  "unidad": "usd_por_millon_tokens",
+  "modelos": {
+    "deepseek-v4.1-flash": {
+      "entrada_usd_por_millon": 0.15,
+      "salida_usd_por_millon": 0.6
+    },
+    "text-embedding-3-small": {
+      "entrada_usd_por_millon": null,
+      "salida_usd_por_millon": null,
+      "nota": "Precio por token no verificado en docs/opencode-go.md: no disponible; se usa usage.opencode.list_cost cuando el Proveedor lo reporta"
+    }
+  }
+}

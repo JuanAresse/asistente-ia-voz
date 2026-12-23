@@ -8,6 +8,8 @@ from app.providers.config import normalizar_base_url
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 WebSearchProvider = Literal["openai", "opencode", "none"]
+OtelProtocolo = Literal["http/protobuf"]
+OtelCapturaContenido = Literal["NO_CONTENT"]
 
 
 class Settings(BaseSettings):
@@ -56,6 +58,15 @@ class Settings(BaseSettings):
     rate_limit_ws_connections: int = Field(default=60, ge=0, le=100_000)
     rate_limit_turns: int = Field(default=120, ge=0, le=100_000)
 
+    # Trazas OpenTelemetry opt-in (extra [otel]); sin endpoint OTLP son no-op.
+    # Privacidad: la captura de contenido GenAI no está implementada; solo NO_CONTENT.
+    otel_service_name: str = "vox-backend"
+    otel_exporter_otlp_endpoint: str | None = None
+    otel_exporter_otlp_traces_endpoint: str | None = None
+    otel_exporter_otlp_protocol: OtelProtocolo = "http/protobuf"
+    otel_sdk_disabled: bool = False
+    otel_instrumentation_genai_capture_content: OtelCapturaContenido = "NO_CONTENT"
+
     @field_validator("database_url")
     @classmethod
     def _database_url_must_be_async_postgres(cls, value: str) -> str:
@@ -91,6 +102,40 @@ class Settings(BaseSettings):
     @classmethod
     def _opencode_web_search_url_must_be_http_url(cls, value: str) -> str:
         return normalizar_base_url(value)
+
+    @field_validator(
+        "otel_exporter_otlp_endpoint", "otel_exporter_otlp_traces_endpoint", mode="before"
+    )
+    @classmethod
+    def _otel_endpoints_must_be_http_urls(cls, value: object) -> str | None:
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("El endpoint OTLP debe empezar por http:// o https://")
+        limpia = value.strip()
+        if not limpia:
+            return None
+        if not limpia.startswith(("http://", "https://")):
+            raise ValueError("El endpoint OTLP debe empezar por http:// o https://")
+        return limpia
+
+    @field_validator("otel_service_name")
+    @classmethod
+    def _otel_service_name_must_not_be_empty(cls, value: str) -> str:
+        limpio = value.strip()
+        if not limpio:
+            raise ValueError("OTEL_SERVICE_NAME no puede estar vacío")
+        return limpio
+
+    @field_validator("otel_exporter_otlp_protocol", mode="before")
+    @classmethod
+    def _otel_protocol_must_be_http_protobuf(cls, value: object) -> object:
+        if isinstance(value, str):
+            normalizado = value.strip().lower()
+            if normalizado != "http/protobuf":
+                raise ValueError("OTEL_EXPORTER_OTLP_PROTOCOL solo admite http/protobuf")
+            return normalizado
+        return value
 
     @property
     def cors_origins_list(self) -> list[str]:

@@ -12,7 +12,7 @@ import time
 from http.server import BaseHTTPRequestHandler
 from typing import Any
 
-from tests.fake_provider import ChatReply, FakeProvider, ResponsesReply, _wav_de_prueba
+from tests.fake_provider import ChatReply, FakeProvider, ResponsesReply, UsoFake, _wav_de_prueba
 
 
 def _chat_reply_desde_guion(datos: dict[str, Any]) -> ChatReply:
@@ -52,7 +52,35 @@ class E2EProvider(FakeProvider):
         if ruta == "/__script":
             self._guionizar(handler, raw)
             return
+        if ruta == "/__peticiones":
+            self._peticiones(handler, raw)
+            return
         super()._handle(handler, raw)
+
+    def _peticiones(self, handler: BaseHTTPRequestHandler, raw: bytes) -> None:
+        try:
+            datos: object = json.loads(raw.decode("utf-8")) if raw else {}
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._send_json(handler, 400, {"error": "JSON no válido"})
+            return
+        if not isinstance(datos, dict):
+            self._send_json(handler, 400, {"error": "Se esperaba un objeto JSON"})
+            return
+        ruta = datos.get("ruta")
+        filtro = ruta if isinstance(ruta, str) and ruta else None
+        with self._lock:
+            peticiones = [
+                {
+                    "method": peticion.get("method"),
+                    "path": peticion.get("path"),
+                    "json": peticion.get("json"),
+                }
+                for peticion in self.requests
+                if filtro is None or peticion.get("path") == filtro
+            ]
+            if datos.get("vaciar") is True:
+                self.requests.clear()
+        self._send_json(handler, 200, {"peticiones": peticiones})
 
     def _guionizar(self, handler: BaseHTTPRequestHandler, raw: bytes) -> None:
         try:
@@ -107,12 +135,31 @@ class E2EProvider(FakeProvider):
                 if isinstance(vector, list)
             }
             self.fail_embeddings = bool(datos.get("fail_embeddings", False))
+            if "usage" in datos:
+                uso = datos.get("usage")
+                if isinstance(uso, dict):
+                    total = uso.get("total_tokens")
+                    self.usage = UsoFake(
+                        entrada_tokens=int(uso.get("entrada_tokens", 11)),
+                        salida_tokens=int(uso.get("salida_tokens", 7)),
+                        total_tokens=int(total) if total is not None else None,
+                    )
+                elif uso is None:
+                    self.usage = None
+            if "transcription_usage" in datos:
+                crudo = datos.get("transcription_usage")
+                self.transcription_usage = (
+                    {str(clave): int(valor) for clave, valor in crudo.items()}
+                    if isinstance(crudo, dict)
+                    else None
+                )
         self._send_json(handler, 200, {"ok": True})
 
 
 def main() -> None:
+    host = os.environ.get("FAKE_PROVIDER_HOST", "127.0.0.1")
     puerto = int(os.environ.get("FAKE_PROVIDER_PORT", "8787"))
-    proveedor = E2EProvider(port=puerto)
+    proveedor = E2EProvider(port=puerto, host=host)
     print(f"Proveedor falso escuchando en {proveedor.base_url}", flush=True)
     try:
         while True:

@@ -1,0 +1,855 @@
+{
+  "schema_version": 1,
+  "fecha": "2026-12-22T01:16:22.131Z",
+  "commit": "efa39946fe2bb511755cd42895b87c96ef881f55",
+  "modo": "fake",
+  "proveedor": "fake",
+  "modelos": {
+    "chat": "fake-model",
+    "stt": "fake-stt",
+    "tts": "fake-tts",
+    "embeddings": "fake-embeddings"
+  },
+  "banco": {
+    "id": "interrupcion",
+    "version": 1,
+    "sha256": "896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c",
+    "n": 9
+  },
+  "condiciones": {
+    "navegador": "Chromium headless 161.0.8219.4 (Playwright)",
+    "modo_grafico": "headless",
+    "plataforma": "win32",
+    "sistema_operativo": "Windows_NT 10.0.26300 x64",
+    "cpu": "AMD Ryzen 7 5700U with Radeon Graphics         ",
+    "nucleos": 16,
+    "memoria_gb": 37.8,
+    "node": "v22.12.0",
+    "entorno": "local",
+    "url_app": "http://127.0.0.1:4173",
+    "proveedor_falso": "http://127.0.0.1:8787",
+    "audio": "WAV 22 050 Hz mono 16 bit reproducido por el micrófono falso de Chromium con --use-file-for-fake-audio-capture=<wav>%noloop",
+    "anclaje_tiempos": "Tiempos en ms sobre la línea de tiempo del WAV. Las tramas PCM de 16 kHz (32 ms) capturadas por el AudioWorklet se alinean con los tramos de voz etiquetados maximizando F1 de la máscara activa (RMS >= 0,01); un evento en tiempo de página T se mapea a offset + tramas_entregadas(T) * 32 ms con interpolación lineal entre tramas. Resolución de trama 32 ms; el arranque del pipeline de captura puede perder ~200-300 ms iniciales del WAV, absorbidos por el anclaje.",
+    "nota_tiempos": "Cotas del entorno headless: incluyen el overhead del navegador, React, el worker ONNX de Silero VAD, el backend y el Proveedor falso locales; no representan un dispositivo móvil ni red real.",
+    "tolerancia_cierre_ms": 200,
+    "nota_respuesta_contexto": "En modo fake la respuesta del Turno siguiente es guionizada; 'usa el contexto' se verifica como: el prompt enviado al Proveedor falso contiene el Turno interrumpido (mensajes de Usuario y texto alcanzado) y la respuesta guionizada se persiste como Turno siguiente en la misma Conversación."
+  },
+  "resumen": {
+    "n": 9,
+    "passed": 9,
+    "fallidos": 0,
+    "porcentaje_passed": 1,
+    "vad": {
+      "n_escenarios_sin_voz": 2,
+      "falsos_positivos": 0,
+      "activaciones_en_sin_voz": 0,
+      "envios_en_sin_voz": 0,
+      "activaciones_voz_valida_esperadas": 9,
+      "activaciones_voz_valida_detectadas": 9,
+      "tasa_deteccion_voz_valida": 1,
+      "falsos_negativos_voz_valida": 0,
+      "falsos_negativos_documentados": 1,
+      "falsos_negativos": 1
+    },
+    "interrupcion": {
+      "n": 2,
+      "n_hablando": 1,
+      "n_pensando": 1,
+      "interrupciones_disparadas": 2,
+      "interrupciones_con_audio_sonando": 1,
+      "audio_detenido": 1,
+      "porcentaje_audio_detenido": 1,
+      "persistidas_interrumpido": 2,
+      "porcentaje_persistido_interrumpido": 1,
+      "contexto_conservado": 2,
+      "porcentaje_contexto_conservado": 1
+    },
+    "tiempos_ms": {
+      "deteccion_inicio_ms": {
+        "n": 9,
+        "p50": 630.6,
+        "p95": 961.86
+      },
+      "envio_fin_voz_ms": {
+        "n": 9,
+        "p50": 966.5,
+        "p95": 2037.84
+      },
+      "envio_fin_voz_por_silencio_cierre_ms": {
+        "500": {
+          "n": 2,
+          "p50": 532.47,
+          "p95": 571.93
+        },
+        "900": {
+          "n": 6,
+          "p50": 966.5,
+          "p95": 1046.06
+        },
+        "2000": {
+          "n": 1,
+          "p50": 2037.84,
+          "p95": 2037.84
+        }
+      },
+      "interrupcion_inicio_voz_a_parada_cliente_ms": {
+        "n": 1,
+        "p50": 289.9,
+        "p95": 289.9
+      },
+      "interrupcion_inicio_voz_a_cancel_enviado_ms": {
+        "n": 2,
+        "p50": 290,
+        "p95": 455.46
+      },
+      "interrupcion_inicio_voz_a_persistido_ms": {
+        "n": 2,
+        "p50": 323.69,
+        "p95": 508.74
+      },
+      "interrupcion_escuchando_a_parada_cliente_ms": {
+        "n": 1,
+        "p50": -1.8,
+        "p95": -1.8
+      },
+      "interrupcion_escuchando_a_cancel_enviado_ms": {
+        "n": 2,
+        "p50": -2.2,
+        "p95": -1.7
+      },
+      "interrupcion_escuchando_a_persistido_ms": {
+        "n": 2,
+        "p50": 31.99,
+        "p95": 51.08
+      },
+      "interrupcion_cancel_enviado_a_persistido_ms": {
+        "n": 2,
+        "p50": 33.69,
+        "p95": 53.28
+      }
+    },
+    "por_categoria": {
+      "manos_libres": {
+        "n": 3,
+        "passed": 3
+      },
+      "sin_voz": {
+        "n": 2,
+        "passed": 2
+      },
+      "voz_corta": {
+        "n": 1,
+        "passed": 1
+      },
+      "voz_en_ingles": {
+        "n": 1,
+        "passed": 1
+      },
+      "interrupcion_hablando": {
+        "n": 1,
+        "passed": 1
+      },
+      "interrupcion_pensando": {
+        "n": 1,
+        "passed": 1
+      }
+    }
+  },
+  "por_categoria": {
+    "manos_libres": {
+      "n": 3,
+      "passed": 3
+    },
+    "sin_voz": {
+      "n": 2,
+      "passed": 2
+    },
+    "voz_corta": {
+      "n": 1,
+      "passed": 1
+    },
+    "voz_en_ingles": {
+      "n": 1,
+      "passed": 1
+    },
+    "interrupcion_hablando": {
+      "n": 1,
+      "passed": 1
+    },
+    "interrupcion_pensando": {
+      "n": 1,
+      "passed": 1
+    }
+  },
+  "escenarios": [
+    {
+      "id": "int-001-manos-libres-cierre-900",
+      "categoria": "manos_libres",
+      "enunciado": "Manos libres con Silencio de cierre de 900 ms: detecta la voz, espera el cierre y envía un Turno.",
+      "fixture": "manos-libres",
+      "silencio_cierre_ms": 900,
+      "passed": true,
+      "errores": [],
+      "observado": {
+        "activaciones_vad": 1,
+        "envios": 1,
+        "turnos_completados": 1,
+        "turnos_interrumpidos": 0,
+        "anclaje": {
+          "offset_ms": 32,
+          "f1": 0.9558,
+          "frames": 229
+        },
+        "fases": [
+          {
+            "t_wav_ms": 32,
+            "texto": "En espera"
+          },
+          {
+            "t_wav_ms": 1383.8,
+            "texto": "Escuchando"
+          },
+          {
+            "t_wav_ms": 4105.5,
+            "texto": "Pensando"
+          },
+          {
+            "t_wav_ms": 6883.32,
+            "texto": "Hablando"
+          },
+          {
+            "t_wav_ms": 7041.39,
+            "texto": "En espera"
+          }
+        ],
+        "deteccion_inicio_ms": [
+          675.8
+        ],
+        "envios_detalle": [
+          {
+            "t_wav_ms": 4102.4,
+            "fin_voz_ms": 3163,
+            "error_ms": 939.4
+          }
+        ],
+        "turnos_persistidos": [
+          {
+            "id": "b0bbfcfc-3aee-4599-b040-a11c7b5215de",
+            "orden": 1,
+            "estado": "completado",
+            "texto_usuario": "hola manos libres",
+            "texto_asistente": "Hola desde manos libres."
+          }
+        ],
+        "conversacion_idioma": "es",
+        "ultimo_turno_persistido": {
+          "texto_usuario": "hola manos libres",
+          "texto_asistente": "Hola desde manos libres.",
+          "estado": "completado"
+        }
+      },
+      "metricas": {
+        "deteccion_inicio_ms": [
+          675.8
+        ],
+        "envio_fin_voz_ms": [
+          939.4
+        ]
+      }
+    },
+    {
+      "id": "int-002-manos-libres-cierre-500",
+      "categoria": "manos_libres",
+      "enunciado": "Manos libres con Silencio de cierre de 500 ms: la pausa interna (~599 ms) parte el audio en dos envíos.",
+      "fixture": "manos-libres",
+      "silencio_cierre_ms": 500,
+      "passed": true,
+      "errores": [],
+      "observado": {
+        "activaciones_vad": 2,
+        "envios": 2,
+        "turnos_completados": 1,
+        "turnos_interrumpidos": 1,
+        "anclaje": {
+          "offset_ms": 74,
+          "f1": 0.9744,
+          "frames": 204
+        },
+        "fases": [
+          {
+            "t_wav_ms": 74,
+            "texto": "En espera"
+          },
+          {
+            "t_wav_ms": 1513.9,
+            "texto": "Escuchando"
+          },
+          {
+            "t_wav_ms": 1781.45,
+            "texto": "Pensando"
+          },
+          {
+            "t_wav_ms": 2126.11,
+            "texto": "Escuchando"
+          },
+          {
+            "t_wav_ms": 3699.04,
+            "texto": "Pensando"
+          },
+          {
+            "t_wav_ms": 6155.84,
+            "texto": "Hablando"
+          },
+          {
+            "t_wav_ms": 6304.47,
+            "texto": "En espera"
+          }
+        ],
+        "deteccion_inicio_ms": [
+          805.9,
+          320.11
+        ],
+        "envios_detalle": [
+          {
+            "t_wav_ms": 1778.93,
+            "fin_voz_ms": 1207,
+            "error_ms": 571.93
+          },
+          {
+            "t_wav_ms": 3695.47,
+            "fin_voz_ms": 3163,
+            "error_ms": 532.47
+          }
+        ],
+        "turnos_persistidos": [
+          {
+            "id": "a5cbe6b5-0ec1-468b-85c5-318ef7d4f68b",
+            "orden": 1,
+            "estado": "interrumpido",
+            "texto_usuario": "",
+            "texto_asistente": ""
+          },
+          {
+            "id": "835b8d86-5e68-49d0-a952-09a00b6fb50f",
+            "orden": 2,
+            "estado": "completado",
+            "texto_usuario": "hola manos libres",
+            "texto_asistente": "Hola desde manos libres."
+          }
+        ],
+        "conversacion_idioma": "es",
+        "ultimo_turno_persistido": {
+          "texto_usuario": "hola manos libres",
+          "texto_asistente": "Hola desde manos libres.",
+          "estado": "completado"
+        }
+      },
+      "metricas": {
+        "deteccion_inicio_ms": [
+          805.9,
+          320.11
+        ],
+        "envio_fin_voz_ms": [
+          571.93,
+          532.47
+        ]
+      }
+    },
+    {
+      "id": "int-003-manos-libres-cierre-2000",
+      "categoria": "manos_libres",
+      "enunciado": "Manos libres con Silencio de cierre de 2000 ms: detecta la voz, espera el cierre largo y envía un Turno.",
+      "fixture": "manos-libres",
+      "silencio_cierre_ms": 2000,
+      "passed": true,
+      "errores": [],
+      "observado": {
+        "activaciones_vad": 1,
+        "envios": 1,
+        "turnos_completados": 1,
+        "turnos_interrumpidos": 0,
+        "anclaje": {
+          "offset_ms": 42,
+          "f1": 0.9744,
+          "frames": 254
+        },
+        "fases": [
+          {
+            "t_wav_ms": 42,
+            "texto": "En espera"
+          },
+          {
+            "t_wav_ms": 1298.99,
+            "texto": "Escuchando"
+          },
+          {
+            "t_wav_ms": 5204.3,
+            "texto": "Pensando"
+          },
+          {
+            "t_wav_ms": 7665.91,
+            "texto": "Hablando"
+          },
+          {
+            "t_wav_ms": 7841.25,
+            "texto": "En espera"
+          }
+        ],
+        "deteccion_inicio_ms": [
+          590.99
+        ],
+        "envios_detalle": [
+          {
+            "t_wav_ms": 5200.84,
+            "fin_voz_ms": 3163,
+            "error_ms": 2037.84
+          }
+        ],
+        "turnos_persistidos": [
+          {
+            "id": "db4f5a80-9006-45f5-b398-f979105ab286",
+            "orden": 1,
+            "estado": "completado",
+            "texto_usuario": "hola manos libres",
+            "texto_asistente": "Hola desde manos libres."
+          }
+        ],
+        "conversacion_idioma": "es",
+        "ultimo_turno_persistido": {
+          "texto_usuario": "hola manos libres",
+          "texto_asistente": "Hola desde manos libres.",
+          "estado": "completado"
+        }
+      },
+      "metricas": {
+        "deteccion_inicio_ms": [
+          590.99
+        ],
+        "envio_fin_voz_ms": [
+          2037.84
+        ]
+      }
+    },
+    {
+      "id": "int-004-sin-voz-silencio-puro",
+      "categoria": "sin_voz",
+      "enunciado": "Silencio digital puro de 3,0 s: el VAD no debe activarse ni enviar Turnos (posible falso positivo).",
+      "fixture": "silencio",
+      "silencio_cierre_ms": 900,
+      "passed": true,
+      "errores": [],
+      "observado": {
+        "activaciones_vad": 0,
+        "envios": 0,
+        "turnos_completados": 0,
+        "turnos_interrumpidos": 0,
+        "anclaje": {
+          "offset_ms": 0,
+          "f1": null,
+          "frames": 135
+        },
+        "fases": [
+          {
+            "t_wav_ms": 0,
+            "texto": "En espera"
+          }
+        ],
+        "deteccion_inicio_ms": [],
+        "envios_detalle": [],
+        "turnos_persistidos": [],
+        "conversacion_idioma": null
+      },
+      "metricas": {
+        "deteccion_inicio_ms": [],
+        "envio_fin_voz_ms": []
+      }
+    },
+    {
+      "id": "int-005-sin-voz-ruido",
+      "categoria": "sin_voz",
+      "enunciado": "Ruido blanco pseudoaleatorio de 3,5 s sin voz: el VAD no debe activarse ni enviar Turnos (posible falso positivo).",
+      "fixture": "ruido",
+      "silencio_cierre_ms": 900,
+      "passed": true,
+      "errores": [],
+      "observado": {
+        "activaciones_vad": 0,
+        "envios": 0,
+        "turnos_completados": 0,
+        "turnos_interrumpidos": 0,
+        "anclaje": {
+          "offset_ms": 0,
+          "f1": null,
+          "frames": 151
+        },
+        "fases": [
+          {
+            "t_wav_ms": 0,
+            "texto": "En espera"
+          }
+        ],
+        "deteccion_inicio_ms": [],
+        "envios_detalle": [],
+        "turnos_persistidos": [],
+        "conversacion_idioma": null
+      },
+      "metricas": {
+        "deteccion_inicio_ms": [],
+        "envio_fin_voz_ms": []
+      }
+    },
+    {
+      "id": "int-006-voz-corta-fn-documentado",
+      "categoria": "voz_corta",
+      "enunciado": "Voz corta ('sí', ~170 ms) por debajo del habla mínima de 250 ms: se espera un falso negativo documentado.",
+      "fixture": "voz-corta",
+      "silencio_cierre_ms": 900,
+      "passed": true,
+      "errores": [],
+      "observado": {
+        "activaciones_vad": 0,
+        "envios": 0,
+        "turnos_completados": 0,
+        "turnos_interrumpidos": 0,
+        "anclaje": {
+          "offset_ms": 31,
+          "f1": 1,
+          "frames": 136
+        },
+        "fases": [
+          {
+            "t_wav_ms": 31,
+            "texto": "En espera"
+          }
+        ],
+        "deteccion_inicio_ms": [],
+        "envios_detalle": [],
+        "turnos_persistidos": [],
+        "conversacion_idioma": null,
+        "fn_documentado": true
+      },
+      "metricas": {
+        "deteccion_inicio_ms": [],
+        "envio_fin_voz_ms": []
+      }
+    },
+    {
+      "id": "int-007-voz-en-ingles",
+      "categoria": "voz_en_ingles",
+      "enunciado": "Manos libres con voz sintetizada en inglés: detecta, transcribe y responde en inglés tras el Silencio de cierre de 900 ms.",
+      "fixture": "voz-ingles",
+      "silencio_cierre_ms": 900,
+      "passed": true,
+      "errores": [],
+      "observado": {
+        "activaciones_vad": 1,
+        "envios": 1,
+        "turnos_completados": 1,
+        "turnos_interrumpidos": 0,
+        "anclaje": {
+          "offset_ms": 28,
+          "f1": 0.9691,
+          "frames": 185
+        },
+        "fases": [
+          {
+            "t_wav_ms": 28,
+            "texto": "En espera"
+          },
+          {
+            "t_wav_ms": 1390.86,
+            "texto": "Escuchando"
+          },
+          {
+            "t_wav_ms": 3367.1,
+            "texto": "Pensando"
+          },
+          {
+            "t_wav_ms": 5520.27,
+            "texto": "Hablando"
+          },
+          {
+            "t_wav_ms": 5682.58,
+            "texto": "En espera"
+          }
+        ],
+        "deteccion_inicio_ms": [
+          961.86
+        ],
+        "envios_detalle": [
+          {
+            "t_wav_ms": 3363.1,
+            "fin_voz_ms": 2385,
+            "error_ms": 978.1
+          }
+        ],
+        "turnos_persistidos": [
+          {
+            "id": "455ab88a-b7ff-4c61-a9ca-fa753a0e7730",
+            "orden": 1,
+            "estado": "completado",
+            "texto_usuario": "hello vox what time is it",
+            "texto_asistente": "It is ten in the morning."
+          }
+        ],
+        "conversacion_idioma": "en",
+        "ultimo_turno_persistido": {
+          "texto_usuario": "hello vox what time is it",
+          "texto_asistente": "It is ten in the morning.",
+          "estado": "completado"
+        }
+      },
+      "metricas": {
+        "deteccion_inicio_ms": [
+          961.86
+        ],
+        "envio_fin_voz_ms": [
+          978.1
+        ]
+      }
+    },
+    {
+      "id": "int-008-interrupcion-hablando",
+      "categoria": "interrupcion_hablando",
+      "enunciado": "Interrupción durante 'hablando': el segundo tramo de voz corta el TTS largo, persiste el Turno como interrumpido y el Turno siguiente conserva el contexto.",
+      "fixture": "interrupcion",
+      "silencio_cierre_ms": 900,
+      "passed": true,
+      "errores": [],
+      "observado": {
+        "activaciones_vad": 2,
+        "envios": 2,
+        "turnos_completados": 1,
+        "turnos_interrumpidos": 1,
+        "anclaje": {
+          "offset_ms": 15,
+          "f1": 0.9438,
+          "frames": 376
+        },
+        "fases": [
+          {
+            "t_wav_ms": 15,
+            "texto": "En espera"
+          },
+          {
+            "t_wav_ms": 1139.6,
+            "texto": "Escuchando"
+          },
+          {
+            "t_wav_ms": 2071.67,
+            "texto": "Pensando"
+          },
+          {
+            "t_wav_ms": 5588.8,
+            "texto": "Hablando"
+          },
+          {
+            "t_wav_ms": 7794.7,
+            "texto": "Escuchando"
+          },
+          {
+            "t_wav_ms": 9402.22,
+            "texto": "Pensando"
+          },
+          {
+            "t_wav_ms": 11695,
+            "texto": "Hablando"
+          }
+        ],
+        "deteccion_inicio_ms": [
+          630.6,
+          291.7
+        ],
+        "envios_detalle": [
+          {
+            "t_wav_ms": 2068.98,
+            "fin_voz_ms": 1048,
+            "error_ms": 1020.98
+          },
+          {
+            "t_wav_ms": 9397.5,
+            "fin_voz_ms": 8431,
+            "error_ms": 966.5
+          }
+        ],
+        "turnos_persistidos": [
+          {
+            "id": "65fd6267-533c-409a-995c-4453a7be8937",
+            "orden": 1,
+            "estado": "interrumpido",
+            "texto_usuario": "hola vox",
+            "texto_asistente": "Hola, soy Vox. Estoy aqui para ayudarte "
+          },
+          {
+            "id": "56f29fed-e50e-4bdf-8529-fb58a1670cf1",
+            "orden": 2,
+            "estado": "completado",
+            "texto_usuario": "espera un momento",
+            "texto_asistente": "Te escucho, dime."
+          }
+        ],
+        "conversacion_idioma": "es",
+        "fase_interrupcion_observada": "Hablando",
+        "texto_alcanzado": "Hola, soy Vox. Estoy aqui para ayudarte ",
+        "audio_iniciado": true,
+        "reanudaciones_tras_parada": 0,
+        "audio_detenido": true,
+        "persistido_interrumpido": true,
+        "prompt_turno2": {
+          "contiene_turno_interrumpido": true,
+          "fragmentos_previos_ok": true,
+          "mensajes_previos": [
+            {
+              "role": "user",
+              "content": "hola vox"
+            },
+            {
+              "role": "assistant",
+              "content": "Hola, soy Vox. Estoy aqui para ayudarte "
+            }
+          ]
+        },
+        "contexto_conservado": true,
+        "tiempos_interrupcion_ms": {
+          "inicio_voz_a_parada_cliente_ms": 289.9,
+          "inicio_voz_a_cancel_enviado_ms": 290,
+          "inicio_voz_a_persistido_ms": 323.69,
+          "escuchando_a_parada_cliente_ms": -1.8,
+          "escuchando_a_cancel_enviado_ms": -1.7,
+          "escuchando_a_persistido_ms": 31.99,
+          "cancel_enviado_a_persistido_ms": 33.69
+        },
+        "cancel_enviado": true,
+        "done_interrumpido": true,
+        "done_siguiente_completado": true
+      },
+      "metricas": {
+        "deteccion_inicio_ms": [
+          630.6,
+          291.7
+        ],
+        "envio_fin_voz_ms": [
+          1020.98,
+          966.5
+        ]
+      }
+    },
+    {
+      "id": "int-009-interrupcion-pensando",
+      "categoria": "interrupcion_pensando",
+      "enunciado": "Interrupción durante 'pensando': el segundo tramo de voz cancela el Turno antes de que llegue texto o audio, lo persiste como interrumpido y el Turno siguiente conserva el contexto del Usuario.",
+      "fixture": "interrupcion",
+      "silencio_cierre_ms": 900,
+      "passed": true,
+      "errores": [],
+      "observado": {
+        "activaciones_vad": 2,
+        "envios": 2,
+        "turnos_completados": 1,
+        "turnos_interrumpidos": 1,
+        "anclaje": {
+          "offset_ms": 20,
+          "f1": 0.9451,
+          "frames": 378
+        },
+        "fases": [
+          {
+            "t_wav_ms": 20,
+            "texto": "En espera"
+          },
+          {
+            "t_wav_ms": 1218.94,
+            "texto": "Escuchando"
+          },
+          {
+            "t_wav_ms": 2097.03,
+            "texto": "Pensando"
+          },
+          {
+            "t_wav_ms": 7960.66,
+            "texto": "Escuchando"
+          },
+          {
+            "t_wav_ms": 9371.68,
+            "texto": "Pensando"
+          },
+          {
+            "t_wav_ms": 11740.37,
+            "texto": "Hablando"
+          }
+        ],
+        "deteccion_inicio_ms": [
+          709.94,
+          457.66
+        ],
+        "envios_detalle": [
+          {
+            "t_wav_ms": 2094.06,
+            "fin_voz_ms": 1048,
+            "error_ms": 1046.06
+          },
+          {
+            "t_wav_ms": 9368.49,
+            "fin_voz_ms": 8431,
+            "error_ms": 937.49
+          }
+        ],
+        "turnos_persistidos": [
+          {
+            "id": "7a20acfe-d051-4b7f-9ffd-d23cf6eac874",
+            "orden": 1,
+            "estado": "interrumpido",
+            "texto_usuario": "hola vox",
+            "texto_asistente": ""
+          },
+          {
+            "id": "c46186e6-4505-4e56-b91f-c2711793dbe1",
+            "orden": 2,
+            "estado": "completado",
+            "texto_usuario": "espera un momento",
+            "texto_asistente": "Te escucho, dime."
+          }
+        ],
+        "conversacion_idioma": "es",
+        "fase_interrupcion_observada": "Pensando",
+        "texto_alcanzado": "",
+        "audio_iniciado": false,
+        "audio_detenido": null,
+        "persistido_interrumpido": true,
+        "prompt_turno2": {
+          "contiene_turno_interrumpido": true,
+          "fragmentos_previos_ok": true,
+          "mensajes_previos": [
+            {
+              "role": "user",
+              "content": "hola vox"
+            }
+          ]
+        },
+        "contexto_conservado": true,
+        "tiempos_interrupcion_ms": {
+          "inicio_voz_a_parada_cliente_ms": null,
+          "inicio_voz_a_cancel_enviado_ms": 455.46,
+          "inicio_voz_a_persistido_ms": 508.74,
+          "escuchando_a_parada_cliente_ms": null,
+          "escuchando_a_cancel_enviado_ms": -2.2,
+          "escuchando_a_persistido_ms": 51.08,
+          "cancel_enviado_a_persistido_ms": 53.28
+        },
+        "cancel_enviado": true,
+        "done_interrumpido": true,
+        "done_siguiente_completado": true
+      },
+      "metricas": {
+        "deteccion_inicio_ms": [
+          709.94,
+          457.66
+        ],
+        "envio_fin_voz_ms": [
+          1046.06,
+          937.49
+        ]
+      }
+    }
+  ]
+}

@@ -37,17 +37,25 @@ jobs:
           cache: pip
           cache-dependency-path: backend/pyproject.toml
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev,otel]"
       - name: Lint (Ruff)
         run: |
           ruff check .
           ruff format --check .
       - name: Type check (mypy)
-        run: mypy app tests alembic
+        run: mypy app evals tests alembic
       - name: Migrations (Alembic)
         run: alembic upgrade head
       - name: Tests (pytest)
         run: pytest -q
+      - name: Evals deterministas (validar, tool calling, memoria y latencia)
+        run: |
+          python -m evals validar
+          python -m evals run --banco tool_calling --modo fake --no-guardar
+          python -m evals run --banco memoria --modo fake --no-guardar
+          python -m evals run --banco latencia --modo fake --no-guardar --repeticiones 1
+          python -m evals reporte --verificar
+          python -m evals tabla-resultados --verificar
 
   frontend:
     name: Frontend (lint, tipos, tests, build)
@@ -133,6 +141,8 @@ jobs:
           exit 1
       - name: Run Playwright
         working-directory: frontend
+        env:
+          VOX_EVAL_SALIDA: ${{ runner.temp }}/eval-interrupcion.json
         run: npx playwright test
       - name: Upload Playwright report on failure
         if: failure()

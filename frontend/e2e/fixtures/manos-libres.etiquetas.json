@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "id": "manos-libres",
+  "archivo": "manos-libres.wav",
+  "tipo": "voz_es",
+  "descripcion": "Dos ráfagas de voz sintetizada en español ('hola' y 'manos libres') separadas por una pausa y seguidas de silencio; fixture existente reutilizado.",
+  "texto": "hola, manos libres",
+  "origen": "voz sintetizada es-ES (Microsoft Helena), fixture previo del repositorio",
+  "pii": "sin PII: voz sintética con texto fijo",
+  "formato": {
+    "tasa_hz": 22050,
+    "canales": 1,
+    "bits": 16,
+    "duracion_ms": 8929
+  },
+  "wav_sha256": "8f655bb136ec93f213b2f33f3c033dd081c81e39f46401cb40db96fa041263ba",
+  "etiquetado": {
+    "metodo": "envolvente_rms",
+    "ventana_ms": 20,
+    "hop_ms": 10,
+    "umbral_rms": 0.01,
+    "umbral_dbfs": -40.0,
+    "hueco_min_ms": 120,
+    "duracion_min_ms": 40,
+    "script": "scripts/eval/etiquetar_wavs.py",
+    "nota": "Intervalos derivados del audio real mediante el script reproducible; no se usan tiempos de comentarios."
+  },
+  "intervalos": [
+    {
+      "tipo": "silencio",
+      "inicio_ms": 0,
+      "fin_ms": 708
+    },
+    {
+      "tipo": "voz",
+      "inicio_ms": 708,
+      "fin_ms": 1207
+    },
+    {
+      "tipo": "silencio",
+      "inicio_ms": 1207,
+      "fin_ms": 1806
+    },
+    {
+      "tipo": "voz",
+      "inicio_ms": 1806,
+      "fin_ms": 3163
+    },
+    {
+      "tipo": "silencio",
+      "inicio_ms": 3163,
+      "fin_ms": 8929
+    }
+  ],
+  "tramos_voz": [
+    {
+      "inicio_ms": 708,
+      "fin_ms": 1207
+    },
+    {
+      "inicio_ms": 1806,
+      "fin_ms": 3163
+    }
+  ]
+}

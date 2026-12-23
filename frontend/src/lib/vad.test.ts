@@ -95,6 +95,18 @@ describe("evaluarVad con frames de probabilidad sintéticos", () => {
     ).toEqual(["inicio_habla@288:32", "fin_habla@832:32-320"]);
   });
 
+  it("respects a custom 2000 ms closing silence measured from the last voiced frame", () => {
+    const datos = probabilidades([
+      { valor: 0.9, frames: 10 },
+      { valor: 0.1, frames: 63 },
+    ]);
+
+    // última voz en 320 ms; el cierre de 2000 ms se cumple recién en 2336 ms (73.º frame).
+    expect(
+      simular(datos, { ...CONFIG_VAD_POR_DEFECTO, silencioCierreMs: 2000 }),
+    ).toEqual(["inicio_habla@288:32", "fin_habla@2336:32-320"]);
+  });
+
   it("keeps the utterance open while speech resumes before the closing silence", () => {
     const datos = probabilidades([
       { valor: 0.9, frames: 20 },
@@ -104,6 +116,22 @@ describe("evaluarVad con frames de probabilidad sintéticos", () => {
     ]);
 
     expect(simular(datos)).toEqual(["inicio_habla@288:32"]);
+  });
+
+  it("does not close 32 ms before the closing silence and restarts the count from the resumed speech", () => {
+    const datos = probabilidades([
+      { valor: 0.9, frames: 10 }, // última voz 320 ms
+      { valor: 0.1, frames: 28 }, // 896 ms de pausa: a 32 ms de cerrar
+      { valor: 0.9, frames: 1 }, // reanuda en 1248 ms
+      { valor: 0.1, frames: 28 }, // 896 ms de pausa otra vez
+      { valor: 0.9, frames: 1 }, // reanuda en 2176 ms
+      { valor: 0.1, frames: 29 }, // 928 ms: recién ahora cierra
+    ]);
+
+    expect(simular(datos)).toEqual([
+      "inicio_habla@288:32",
+      "fin_habla@3104:32-2176",
+    ]);
   });
 });
 

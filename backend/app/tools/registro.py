@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 if TYPE_CHECKING:
+    from app.observability.metricas import MetricasTurno
     from app.providers.runtime import ProveedorResuelto
     from app.services.avisos import ServicioAvisos
     from app.services.memoria import ServicioRecuerdos
@@ -80,6 +81,7 @@ class ContextoHerramientas:
     servicio_recuerdos: ServicioRecuerdos | None = None
     servicio_notas_listas: ServicioNotasListas | None = None
     servicio_avisos: ServicioAvisos | None = None
+    metricas: MetricasTurno | None = None
 
     def ahora(self) -> datetime:
         momento = self.reloj() if self.reloj is not None else datetime.now(UTC)

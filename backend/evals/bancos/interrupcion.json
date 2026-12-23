@@ -1,0 +1,459 @@
+{
+  "schema_version": 1,
+  "banco": "interrupcion",
+  "version": 1,
+  "n": 9,
+  "descripcion": "Banco v1 de Interrupción y Manos libres de Vox: 9 escenarios con WAV etiquetados (voz sintetizada y ruido reproducible, sin PII) reproducidos en Chromium headless contra la app compilada, backend real y Proveedor falso. Licencia MIT del repositorio; reutilizable por P4 con atribución y hash; los WAV no son reutilizables directamente por P4 (ver README).",
+  "fixtures": {
+    "manos-libres": {
+      "wav": "frontend/e2e/fixtures/manos-libres.wav",
+      "etiquetas": "frontend/e2e/fixtures/manos-libres.etiquetas.json",
+      "wav_sha256": "8f655bb136ec93f213b2f33f3c033dd081c81e39f46401cb40db96fa041263ba",
+      "etiquetas_sha256": "aac38b9590366c9b276df25ac55930b82603108ce6eab211f46c864075aeaec0"
+    },
+    "interrupcion": {
+      "wav": "frontend/e2e/fixtures/interrupcion.wav",
+      "etiquetas": "frontend/e2e/fixtures/interrupcion.etiquetas.json",
+      "wav_sha256": "cbd5555b64ffe6d2e8571df13e0171b9f2a1027e76c2c553e336f1761a6a2fcc",
+      "etiquetas_sha256": "9ec30926fe83e32afa4b4266a0c362262e08fe5058e780a609c9fe94a76f374b"
+    },
+    "silencio": {
+      "wav": "frontend/e2e/fixtures/eval/silencio.wav",
+      "etiquetas": "frontend/e2e/fixtures/eval/silencio.etiquetas.json",
+      "wav_sha256": "f638dd437d6716f92426930858bef90586b9e048bdc885db6c0cfbd3ee7fdfdb",
+      "etiquetas_sha256": "5068471761998966559ac4e37d422fafda5abba04133313b2fc746bfca783d03"
+    },
+    "ruido": {
+      "wav": "frontend/e2e/fixtures/eval/ruido.wav",
+      "etiquetas": "frontend/e2e/fixtures/eval/ruido.etiquetas.json",
+      "wav_sha256": "8e3523b626dd2b0efdd6e508e28084f5ddf67a70e4641a7b14d9272771111f2b",
+      "etiquetas_sha256": "ca62fde191b0a9ec23aede401dd44882b5cf62f5fd505dd3a77f9293da63ec1d"
+    },
+    "voz-corta": {
+      "wav": "frontend/e2e/fixtures/eval/voz-corta.wav",
+      "etiquetas": "frontend/e2e/fixtures/eval/voz-corta.etiquetas.json",
+      "wav_sha256": "9e860a5032bf6720eab58ee1c65f2c62979639a992b67c55f394152c40e2eb3e",
+      "etiquetas_sha256": "754612409d10f08315fd517d0633ec0348878a0bb4e0d6b75ea07a002a0bb16c"
+    },
+    "voz-ingles": {
+      "wav": "frontend/e2e/fixtures/eval/voz-ingles.wav",
+      "etiquetas": "frontend/e2e/fixtures/eval/voz-ingles.etiquetas.json",
+      "wav_sha256": "c2280a651eefc7ac6a802759f0abb23eeba895ac620282ad44e03d8a7089e6ac",
+      "etiquetas_sha256": "90f2daf3c731ef205be96d141b00977d76d07672dd0f8be95404d3a0001bf154"
+    }
+  },
+  "casos": [
+    {
+      "id": "int-001-manos-libres-cierre-900",
+      "categoria": "manos_libres",
+      "idioma": "es",
+      "enunciado": "Manos libres con Silencio de cierre de 900 ms: detecta la voz, espera el cierre y envía un Turno.",
+      "fixture": "manos-libres",
+      "modo": "manos_libres",
+      "silencio_cierre_ms": 900,
+      "guion_fake": {
+        "transcriptions": [
+          "hola manos libres"
+        ],
+        "chat_replies": [
+          {
+            "texto": "Hola desde manos libres."
+          }
+        ],
+        "extraction_replies": [
+          {
+            "operaciones": []
+          },
+          {
+            "operaciones": []
+          }
+        ]
+      },
+      "esperado": {
+        "tipo": "manos_libres",
+        "activaciones_vad": 1,
+        "envios": 1,
+        "envio_respeta_cierre": true,
+        "turnos_completados_min": 1,
+        "turnos_completados_max": 1,
+        "ultimo_turno": {
+          "texto_usuario": "hola manos libres",
+          "texto_asistente": "Hola desde manos libres."
+        }
+      },
+      "notas": "Escenario básico. La pausa etiquetada entre las dos ráfagas de voz (~599 ms) es menor que el cierre de 900 ms, así que el audio forma un solo Turno."
+    },
+    {
+      "id": "int-002-manos-libres-cierre-500",
+      "categoria": "manos_libres",
+      "idioma": "es",
+      "enunciado": "Manos libres con Silencio de cierre de 500 ms: la pausa interna (~599 ms) parte el audio en dos envíos.",
+      "fixture": "manos-libres",
+      "modo": "manos_libres",
+      "silencio_cierre_ms": 500,
+      "guion_fake": {
+        "transcriptions": [
+          "hola manos libres",
+          "hola manos libres"
+        ],
+        "chat_replies": [
+          {
+            "texto": "Hola desde manos libres."
+          },
+          {
+            "texto": "Hola desde manos libres."
+          }
+        ],
+        "extraction_replies": [
+          {
+            "operaciones": []
+          },
+          {
+            "operaciones": []
+          },
+          {
+            "operaciones": []
+          },
+          {
+            "operaciones": []
+          }
+        ]
+      },
+      "esperado": {
+        "tipo": "manos_libres",
+        "activaciones_vad": 2,
+        "envios": 2,
+        "envio_respeta_cierre": true,
+        "turnos_completados_min": 1,
+        "turnos_completados_max": 2,
+        "ultimo_turno": {
+          "texto_usuario": "hola manos libres",
+          "texto_asistente": "Hola desde manos libres."
+        }
+      },
+      "notas": "La pausa etiquetada entre las dos ráfagas (~599 ms) supera el cierre de 500 ms: el VAD cierra la primera ráfaga y envía un Turno (que puede quedar interrumpido durante 'pensando' al llegar la segunda ráfaga) y después envía el segundo. Ambos Turnos usan el mismo texto guionizado para que el resultado sea estable aunque el primero se cancele antes de consumir su respuesta."
+    },
+    {
+      "id": "int-003-manos-libres-cierre-2000",
+      "categoria": "manos_libres",
+      "idioma": "es",
+      "enunciado": "Manos libres con Silencio de cierre de 2000 ms: detecta la voz, espera el cierre largo y envía un Turno.",
+      "fixture": "manos-libres",
+      "modo": "manos_libres",
+      "silencio_cierre_ms": 2000,
+      "guion_fake": {
+        "transcriptions": [
+          "hola manos libres"
+        ],
+        "chat_replies": [
+          {
+            "texto": "Hola desde manos libres."
+          }
+        ],
+        "extraction_replies": [
+          {
+            "operaciones": []
+          },
+          {
+            "operaciones": []
+          }
+        ]
+      },
+      "esperado": {
+        "tipo": "manos_libres",
+        "activaciones_vad": 1,
+        "envios": 1,
+        "envio_respeta_cierre": true,
+        "turnos_completados_min": 1,
+        "turnos_completados_max": 1,
+        "ultimo_turno": {
+          "texto_usuario": "hola manos libres",
+          "texto_asistente": "Hola desde manos libres."
+        }
+      },
+      "notas": "Variante de cierre largo: la misma voz sigue formando un solo Turno y el envío se desplaza ~2000 ms después del fin de voz etiquetado."
+    },
+    {
+      "id": "int-004-sin-voz-silencio-puro",
+      "categoria": "sin_voz",
+      "idioma": "es",
+      "enunciado": "Silencio digital puro de 3,0 s: el VAD no debe activarse ni enviar Turnos (posible falso positivo).",
+      "fixture": "silencio",
+      "modo": "manos_libres",
+      "silencio_cierre_ms": 900,
+      "guion_fake": {
+        "transcriptions": [
+          "no deberia enviarse"
+        ],
+        "chat_replies": [
+          {
+            "texto": "No deberia responder."
+          }
+        ],
+        "extraction_replies": [
+          {
+            "operaciones": []
+          }
+        ]
+      },
+      "esperado": {
+        "tipo": "sin_voz",
+        "activaciones_vad": 0,
+        "envios": 0,
+        "turnos_completados_min": 0
+      },
+      "notas": "Sin tramos de voz etiquetados; cualquier activación o envío se cuenta como falso positivo."
+    },
+    {
+      "id": "int-005-sin-voz-ruido",
+      "categoria": "sin_voz",
+      "idioma": "es",
+      "enunciado": "Ruido blanco pseudoaleatorio de 3,5 s sin voz: el VAD no debe activarse ni enviar Turnos (posible falso positivo).",
+      "fixture": "ruido",
+      "modo": "manos_libres",
+      "silencio_cierre_ms": 900,
+      "guion_fake": {
+        "transcriptions": [
+          "no deberia enviarse"
+        ],
+        "chat_replies": [
+          {
+            "texto": "No deberia responder."
+          }
+        ],
+        "extraction_replies": [
+          {
+            "operaciones": []
+          }
+        ]
+      },
+      "esperado": {
+        "tipo": "sin_voz",
+        "activaciones_vad": 0,
+        "envios": 0,
+        "turnos_completados_min": 0
+      },
+      "notas": "Ruido con semilla fija 20261221; sin tramos de voz etiquetados. Cualquier activación o envío se cuenta como falso positivo."
+    },
+    {
+      "id": "int-006-voz-corta-fn-documentado",
+      "categoria": "voz_corta",
+      "idioma": "es",
+      "enunciado": "Voz corta ('sí', ~170 ms) por debajo del habla mínima de 250 ms: se espera un falso negativo documentado.",
+      "fixture": "voz-corta",
+      "modo": "manos_libres",
+      "silencio_cierre_ms": 900,
+      "guion_fake": {
+        "transcriptions": [
+          "sí"
+        ],
+        "chat_replies": [
+          {
+            "texto": "No deberia responder."
+          }
+        ],
+        "extraction_replies": [
+          {
+            "operaciones": []
+          }
+        ]
+      },
+      "esperado": {
+        "tipo": "voz_corta",
+        "activaciones_vad": 0,
+        "envios": 0,
+        "fn_documentado": true,
+        "turnos_completados_min": 0
+      },
+      "notas": "El tramo de voz etiquetado mide ~170 ms (< habla_minima_ms=250): el VAD puro no puede emitir inicio_habla; se reporta como falso negativo documentado (FN=1) y no como fallo del arnés."
+    },
+    {
+      "id": "int-007-voz-en-ingles",
+      "categoria": "voz_en_ingles",
+      "idioma": "en",
+      "enunciado": "Manos libres con voz sintetizada en inglés: detecta, transcribe y responde en inglés tras el Silencio de cierre de 900 ms.",
+      "fixture": "voz-ingles",
+      "modo": "manos_libres",
+      "silencio_cierre_ms": 900,
+      "guion_fake": {
+        "transcriptions": [
+          "hello vox what time is it"
+        ],
+        "chat_replies": [
+          {
+            "texto": "It is ten in the morning."
+          }
+        ],
+        "extraction_replies": [
+          {
+            "operaciones": []
+          },
+          {
+            "operaciones": []
+          }
+        ]
+      },
+      "esperado": {
+        "tipo": "voz_en_ingles",
+        "activaciones_vad": 1,
+        "envios": 1,
+        "envio_respeta_cierre": true,
+        "turnos_completados_min": 1,
+        "turnos_completados_max": 1,
+        "ultimo_turno": {
+          "texto_usuario": "hello vox what time is it",
+          "texto_asistente": "It is ten in the morning."
+        }
+      },
+      "notas": "Voz sintetizada con Microsoft Zira Desktop ('Hello Vox, what time is it?'); la conversación se configura en inglés y la interfaz permanece en español para el arnés."
+    },
+    {
+      "id": "int-008-interrupcion-hablando",
+      "categoria": "interrupcion_hablando",
+      "idioma": "es",
+      "enunciado": "Interrupción durante 'hablando': el segundo tramo de voz corta el TTS largo, persiste el Turno como interrumpido y el Turno siguiente conserva el contexto.",
+      "fixture": "interrupcion",
+      "modo": "manos_libres",
+      "silencio_cierre_ms": 900,
+      "guion_fake": {
+        "transcriptions": [
+          "hola vox",
+          "espera un momento"
+        ],
+        "chat_replies": [
+          {
+            "texto": "Hola, soy Vox. Estoy aqui para ayudarte con lo que necesites hoy y siempre.",
+            "piezas": [
+              "Hola, soy Vox. ",
+              "Estoy aqui ",
+              "para ayudarte ",
+              "con lo que necesites ",
+              "hoy ",
+              "y siempre."
+            ],
+            "retraso": 1.2
+          },
+          {
+            "texto": "Te escucho, dime."
+          }
+        ],
+        "extraction_replies": [
+          {
+            "operaciones": []
+          },
+          {
+            "operaciones": []
+          },
+          {
+            "operaciones": []
+          },
+          {
+            "operaciones": []
+          }
+        ],
+        "speech_seconds": 6
+      },
+      "esperado": {
+        "tipo": "interrupcion",
+        "fase_interrupcion": "hablando",
+        "activaciones_vad": 2,
+        "envios": 2,
+        "envio_respeta_cierre": true,
+        "audio_iniciado": true,
+        "audio_detenido": true,
+        "persistido_interrumpido": true,
+        "turno_interrumpido": {
+          "texto_usuario": "hola vox",
+          "texto_asistente_contiene": "Hola, soy Vox.",
+          "texto_alcanzado_no_vacio": true
+        },
+        "contexto_siguiente": {
+          "texto_usuario": "espera un momento",
+          "texto_asistente": "Te escucho, dime.",
+          "mensajes_previos_contienen": [
+            "hola vox",
+            "Hola, soy Vox."
+          ]
+        }
+      },
+      "notas": "El TTS del Proveedor falso dura 6 s por pieza y la primera respuesta se emite en 6 piezas con 1,2 s de retraso; el segundo tramo de interrupcion.wav llega mientras la reproducción sigue activa. El texto alcanzado exacto depende del instante de corte, pero debe empezar por 'Hola, soy Vox.' y coincidir con el persistido y con el prompt del Turno siguiente."
+    },
+    {
+      "id": "int-009-interrupcion-pensando",
+      "categoria": "interrupcion_pensando",
+      "idioma": "es",
+      "enunciado": "Interrupción durante 'pensando': el segundo tramo de voz cancela el Turno antes de que llegue texto o audio, lo persiste como interrumpido y el Turno siguiente conserva el contexto del Usuario.",
+      "fixture": "interrupcion",
+      "modo": "manos_libres",
+      "silencio_cierre_ms": 900,
+      "guion_fake": {
+        "transcriptions": [
+          "hola vox",
+          "espera un momento"
+        ],
+        "chat_replies": [
+          {
+            "texto": "Esta respuesta tarda demasiado y sera interrumpida antes de empezar.",
+            "piezas": [
+              "Esta respuesta tarda demasiado y sera interrumpida antes de empezar."
+            ],
+            "retraso": 12
+          },
+          {
+            "texto": "Te escucho, dime."
+          }
+        ],
+        "extraction_replies": [
+          {
+            "operaciones": []
+          },
+          {
+            "operaciones": []
+          },
+          {
+            "operaciones": []
+          },
+          {
+            "operaciones": []
+          }
+        ],
+        "speech_seconds": 2
+      },
+      "esperado": {
+        "tipo": "interrupcion",
+        "fase_interrupcion": "pensando",
+        "activaciones_vad": 2,
+        "envios": 2,
+        "envio_respeta_cierre": true,
+        "audio_iniciado": false,
+        "audio_detenido": null,
+        "persistido_interrumpido": true,
+        "turno_interrumpido": {
+          "texto_usuario": "hola vox",
+          "texto_alcanzado_no_vacio": false
+        },
+        "contexto_siguiente": {
+          "texto_usuario": "espera un momento",
+          "texto_asistente": "Te escucho, dime.",
+          "mensajes_previos_contienen": [
+            "hola vox"
+          ]
+        }
+      },
+      "notas": "La primera respuesta del Proveedor falso tarda 12 s en emitir su única pieza; el segundo tramo de interrupcion.wav activa el VAD a los ~7,5 s, cuando el Turno ya tiene transcripción ('hola vox') pero todavía no recibió texto ni audio. El Turno interrumpido queda persistido con texto_asistente vacío."
+    }
+  ],
+  "manifiesto": {
+    "algoritmo": "sha256",
+    "sha256": "896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c",
+    "n_casos": 9,
+    "categorias": [
+      "interrupcion_hablando",
+      "interrupcion_pensando",
+      "manos_libres",
+      "sin_voz",
+      "voz_corta",
+      "voz_en_ingles"
+    ]
+  }
+}
