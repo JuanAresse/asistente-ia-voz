@@ -1,0 +1,2 @@
+# Los scripts bash (wizard de activación) se versionan con LF y bit ejecutable.
+*.sh text eol=lf
