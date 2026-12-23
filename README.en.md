@@ -197,7 +197,9 @@ The public instance is prepared for a **DonWeb Cloud Server / Docker Hosting Clo
 
 **Current status:** activation is **pending activation by the owner** (contracting the DonWeb Cloud Server and domain, OpenCode Console balance and service key, DNS and secrets). There is no configured or verified public URL; the deploy workflow stays disabled until `DEPLOY_ENABLED=true`, `PUBLIC_URL` and the `DONWEB_*` secrets are set. Step-by-step guide and checklist in [`docs/deploy.md`](docs/deploy.md) (Spanish), with [`deploy/donweb/Caddyfile`](deploy/donweb/Caddyfile), [`.env.production.example`](.env.production.example) and [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
 
-Before activation, the production stack can be verified locally without real credentials with [`scripts/smoke_produccion.py`](scripts/smoke_produccion.py) and the [`deploy/smoke/docker-compose.smoke.yml`](deploy/smoke/docker-compose.smoke.yml) override: it validates the compose file, starts Caddy + Nginx + backend + PostgreSQL with the **Fake Provider** and checks the SPA, headers, health, server mode and a full **Turn** over WebSocket (result in [`docs/deploy.md`](docs/deploy.md#8-smoke-local-de-producción), Spanish).
+The owner can walk through the human stages with the interactive wizard [`scripts/wizard_activacion_vox.sh`](scripts/wizard_activacion_vox.sh) (`bash scripts/wizard_activacion_vox.sh`), statically validated with `bash -n` and not executed in this phase.
+
+Before activation, the production stack can be verified locally without real credentials with [`scripts/smoke_produccion.py`](scripts/smoke_produccion.py) and the [`deploy/smoke/docker-compose.smoke.yml`](deploy/smoke/docker-compose.smoke.yml) override: it validates the compose file, starts Caddy + Nginx + backend + PostgreSQL with the **Fake Provider** and checks the SPA, headers, health, server mode and a full **Turn** over WebSocket (result in [`docs/deploy.md`](docs/deploy.md#11-smoke-local-de-producción), Spanish).
 
 ## Limitations and next steps
 

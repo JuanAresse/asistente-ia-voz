@@ -197,7 +197,9 @@ La instancia pública está preparada para un **Cloud Server / Docker Hosting Cl
 
 **Estado actual:** la activación sigue **pendiente de activación por el propietario** (contratar Cloud Server y dominio en DonWeb, saldo y clave de servicio de OpenCode Console, DNS y secretos). No hay URL pública configurada ni verificada; el workflow de deploy permanece desactivado hasta definir `DEPLOY_ENABLED=true`, `PUBLIC_URL` y los secretos `DONWEB_*`. Guía paso a paso y checklist en [`docs/deploy.md`](docs/deploy.md) (con [`deploy/donweb/Caddyfile`](deploy/donweb/Caddyfile), [`.env.production.example`](.env.production.example) y [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
 
-Antes de activar, el stack de producción se verifica en local sin credenciales reales con [`scripts/smoke_produccion.py`](scripts/smoke_produccion.py) y el override [`deploy/smoke/docker-compose.smoke.yml`](deploy/smoke/docker-compose.smoke.yml): valida el compose, levanta Caddy + Nginx + backend + PostgreSQL con el **Proveedor falso** y comprueba SPA, cabeceras, salud, modo servidor y un **Turno** por WebSocket (resultado en [`docs/deploy.md`](docs/deploy.md#8-smoke-local-de-producción)).
+El propietario puede recorrer las etapas humanas con el wizard interactivo [`scripts/wizard_activacion_vox.sh`](scripts/wizard_activacion_vox.sh) (`bash scripts/wizard_activacion_vox.sh`), validado estáticamente con `bash -n` y sin ejecutar en esta fase.
+
+Antes de activar, el stack de producción se verifica en local sin credenciales reales con [`scripts/smoke_produccion.py`](scripts/smoke_produccion.py) y el override [`deploy/smoke/docker-compose.smoke.yml`](deploy/smoke/docker-compose.smoke.yml): valida el compose, levanta Caddy + Nginx + backend + PostgreSQL con el **Proveedor falso** y comprueba SPA, cabeceras, salud, modo servidor y un **Turno** por WebSocket (resultado en [`docs/deploy.md`](docs/deploy.md#11-smoke-local-de-producción)).
 
 ## Limitaciones y próximos pasos
 
