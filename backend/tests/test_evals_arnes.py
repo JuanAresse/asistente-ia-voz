@@ -469,6 +469,44 @@ def test_arnes_verifica_herramientas_ofrecidas_en_buscar_web_desactivada(
     assert datos["resumen"]["aciertos"] == 1
 
 
+def test_commit_actual_falla_con_mensaje_claro_si_git_no_responde(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from evals import arnes
+
+    def fallar(*args: Any, **kwargs: Any) -> Any:
+        raise FileNotFoundError("git no está en PATH")
+
+    monkeypatch.setattr(arnes.subprocess, "run", fallar)
+    with pytest.raises(arnes.CommitDesconocidoError) as excinfo:
+        arnes.commit_actual()
+    assert "git rev-parse HEAD" in str(excinfo.value)
+    assert "VOX_EVAL_COMMIT" in str(excinfo.value)
+
+
+def test_cli_run_falla_claro_si_no_se_resuelve_el_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from evals import arnes
+
+    ruta_banco = _banco_tracer(tmp_path)
+    salida = tmp_path / "sin-commit.json"
+
+    def fallar() -> str:
+        raise arnes.CommitDesconocidoError(
+            "No se pudo ejecutar `git rev-parse HEAD`: git no está disponible"
+        )
+
+    monkeypatch.setattr(arnes, "commit_actual", fallar)
+    codigo = main(["run", "--banco", str(ruta_banco), "--salida", str(salida)])
+    assert codigo == 1
+    capturado = capsys.readouterr()
+    assert "commit" in capturado.err.lower()
+    assert "git rev-parse HEAD" in capturado.err
+    assert "Traceback" not in capturado.err
+    assert not salida.exists()
+
+
 def test_config_proveedor_aplica_capacidades_declaradas_del_guion() -> None:
     from types import SimpleNamespace
 

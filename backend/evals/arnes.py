@@ -62,9 +62,17 @@ def wav_minimo(*, duracion_segundos: float = 0.04, tasa: int = 16000) -> bytes:
     return buffer.getvalue()
 
 
+class CommitDesconocidoError(RuntimeError):
+    """No se pudo resolver el commit de git para registrar la corrida."""
+
+
 def commit_actual() -> str:
-    """SHA del HEAD de git del worktree, o ``desconocido`` si no se puede leer."""
+    """SHA del HEAD de git del worktree; falla con error claro si no se puede leer."""
     raiz = Path(__file__).resolve().parents[2]
+    ayuda = (
+        "pasá un commit explícito a ejecutar_banco (o VOX_EVAL_COMMIT en el spec de "
+        "Playwright) o ejecutá desde un checkout git con HEAD válido"
+    )
     try:
         resultado = subprocess.run(
             ["git", "rev-parse", "HEAD"],
@@ -74,12 +82,23 @@ def commit_actual() -> str:
             timeout=10,
             check=False,
         )
-    except (OSError, subprocess.SubprocessError):
-        return "desconocido"
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise CommitDesconocidoError(
+            f"No se pudo ejecutar `git rev-parse HEAD` en {raiz} "
+            f"({type(exc).__name__}: {exc}); {ayuda}"
+        ) from exc
     if resultado.returncode != 0:
-        return "desconocido"
+        detalle = (resultado.stderr or resultado.stdout or "").strip().splitlines()
+        sufijo = f": {detalle[0]}" if detalle else ""
+        raise CommitDesconocidoError(
+            f"`git rev-parse HEAD` falló en {raiz} (código {resultado.returncode}){sufijo}; {ayuda}"
+        )
     commit = resultado.stdout.strip()
-    return commit or "desconocido"
+    if not commit:
+        raise CommitDesconocidoError(
+            f"`git rev-parse HEAD` devolvió un commit vacío en {raiz}; {ayuda}"
+        )
+    return commit
 
 
 @contextmanager
