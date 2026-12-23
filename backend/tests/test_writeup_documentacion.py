@@ -14,17 +14,16 @@ README_ES = RAIZ / "README.md"
 README_EN = RAIZ / "README.en.md"
 RESULTADOS = RAIZ / "backend" / "evals" / "resultados"
 TRAZA = RAIZ / "docs" / "observabilidad" / "traza-ejemplo.json"
-EVALUACION = RAIZ / "docs" / "evaluacion-voz.md"
 SECCION_EN = "## Resumen en inglés (English summary)"
 
 JSON_CITADOS = (
     "20261221-232706-tool_calling-fake.json",
     "20261222-001136-memoria-fake.json",
-    "20261222-002011-tool_calling-fake.json",
     "20261222-011407-interrupcion-fake.json",
     "20261222-020346-latencia-fake.json",
     "20261223-154537-tool_calling-opencode-go.json",
     "20261223-160435-memoria-opencode-go.json",
+    "20261223-162527-latencia-opencode-go.json",
 )
 PATRON_PALABRA = r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+(?:['\-][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+)*"
 
@@ -178,22 +177,10 @@ def test_writeup_cifras_de_memoria_real_y_contadores_salen_del_json() -> None:
 
 def test_writeup_cifras_fake_salen_de_los_json() -> None:
     texto = _texto()
-    tool_calling = _json("20261222-002011-tool_calling-fake.json")
-    resumen_tc = tool_calling["resumen"]
-    assert tool_calling["modo"] == "fake"
-    assert f"{resumen_tc['aciertos']}/{resumen_tc['n']}" in texto
-    assert _pct_texto(resumen_tc["exactitud"]) in texto
-    _assert_ic(texto, resumen_tc["ic95_wilson"])
-    assert tool_calling["fecha"] in texto
-    assert tool_calling["commit"][:7] in texto
-    assert f"N={resumen_tc['n']}" in texto
-
     memoria = _json("20261222-001136-memoria-fake.json")
     resumen_mem = memoria["resumen"]
     assert memoria["modo"] == "fake"
     assert f"{resumen_mem['aciertos']}/{resumen_mem['n']}" in texto
-    assert _pct_texto(resumen_mem["exactitud"]) in texto
-    _assert_ic(texto, resumen_mem["ic95_wilson"])
     assert memoria["contaminacion_perfiles"] == 0
     assert memoria["duplicados_residuales"] == 0
     assert memoria["fecha"] in texto
@@ -202,7 +189,7 @@ def test_writeup_cifras_fake_salen_de_los_json() -> None:
 
     tracer = _json("20261221-232706-tool_calling-fake.json")
     assert tracer["banco"]["n"] == 3
-    assert "tracer bullet inicial de 3 casos" in texto
+    assert "tracer bullet inicial" in texto
 
 
 def test_writeup_cifras_de_interrupcion_salen_del_json() -> None:
@@ -235,8 +222,6 @@ def test_writeup_cifras_de_interrupcion_salen_del_json() -> None:
     ):
         metric = tiempos[clave]
         assert f"{metric['p50']:.1f} ms" in texto
-    assert f"{tiempos['deteccion_inicio_ms']['p95']:.1f} ms" in texto
-    assert f"{tiempos['envio_fin_voz_ms']['p95']:.1f} ms" in texto
     voz_corta = next(e for e in datos["escenarios"] if e["categoria"] == "voz_corta")
     assert "170 ms" in voz_corta["enunciado"] and "250 ms" in voz_corta["enunciado"]
     assert "170 ms" in texto and "250 ms" in texto
@@ -257,23 +242,68 @@ def test_writeup_cifras_de_latencia_costo_y_trazas_salen_de_los_json() -> None:
     assert resumen["primer_audio_ms"]["n"] == 100
     assert f"{resumen['primer_audio_ms']['p50']:.1f} ms" in texto
     assert f"{resumen['primer_audio_ms']['p95']:.1f} ms" in texto
-    assert "100 Turnos medidos" in texto
-    assert _pct_texto(resumen["tasa_error"]) in texto
-    _assert_ic(texto, resumen["tasa_error_ic95_wilson"])
+    assert "N=100 de 120" in texto
     assert resumen["costo_usd"] is None
     assert "«no disponible»" in texto
     assert latencia["fecha"] in texto
     assert latencia["commit"][:7] in texto
-    # La corrida real de latencia se anuncia como pendiente, sin cifras simuladas.
-    assert "latencia" in texto and EVALUACION.exists()
-    assert "pendiente" in texto
-    assert "backend/evals/resultados/" in texto
+
+    real = _json("20261223-162527-latencia-opencode-go.json")
+    resumen_real = real["resumen"]
+    assert real["modo"] == "opencode-go"
+    assert real["fecha"] in texto
+    assert real["commit"][:7] in texto
+    assert real["configuracion"]["repeticiones"] == 5
+    assert real["banco"]["n"] == 6
+    assert resumen_real["n"] == 30
+    assert "N=30 (6 escenarios \u00d7 5 repeticiones)" in texto
+    assert f"{resumen_real['aciertos']}/{resumen_real['n']}" in texto
+    assert f"{resumen_real['aciertos_literal']}/{resumen_real['n']}" in texto
+    assert _pct_texto(resumen_real["tasa_error"]) in texto
+    _assert_ic(texto, resumen_real["tasa_error_ic95_wilson"])
+    primer_audio = resumen_real["primer_audio_ms"]
+    assert primer_audio["n"] == 25
+    assert f"{primer_audio['p50']:.1f} ms" in texto
+    assert f"{primer_audio['p95']:.1f} ms" in texto
+    assert "N=25 de 30" in texto
+    etapas = resumen_real["etapas_ms"]
+    for clave in ("stt_ms", "contexto_ms", "primer_delta_ms", "tts_ms", "total_ms"):
+        bloque = etapas[clave]
+        assert f"{bloque['p50']:.1f} / {bloque['p95']:.1f}" in texto
+    assert str(resumen_real["costo_usd"]) in texto
+    totales_real = real["uso_proveedor"]["totales"]
+    assert str(totales_real["list_cost_usd"]) in texto
+    assert totales_real["billing_source"] == "go-plus"
+    assert "usage.opencode.list_cost" in texto
+    assert "go-plus" in texto
+    upstream = [c for c in real["uso_proveedor"]["por_llamada"] if c["upstream"]]
+    assert len(upstream) == totales_real["llamadas_upstream"]
+    assert all((c.get("usage_opencode") or {}).get("billing_source") == "go-plus" for c in upstream)
+    varias = real["por_escenario"]["varias_frases_tts"]
+    lento = f"{varias['primer_audio_ms']['p95'] / 1000:.1f} s"
+    assert lento == "39.1 s"
+    assert lento in texto and "varias_frases_tts" in texto
+    assert "N=5 por escenario" in texto and "p95 ≈ máximo" in texto
+    interrumpidos = [c for c in real["casos"] if c["categoria"] == "interrumpido"]
+    assert interrumpidos and all(c["cancel_enviado"] for c in interrumpidos)
+    assert "interrumpido" in texto and "cancel" in texto
+    fallidos = [c for c in real["casos"] if c["categoria"] == "fallido"]
+    assert fallidos and all(c["estado"] == "fallido" for c in fallidos)
+    assert "`fallido` inyectado por el puente" in texto
 
     tool_calling = _json("20261223-154537-tool_calling-opencode-go.json")
     memoria = _json("20261223-160435-memoria-opencode-go.json")
-    total = round(tool_calling["resumen"]["costo_usd"] + memoria["resumen"]["costo_usd"], 6)
-    assert total == 0.110571
+    total = (
+        Decimal(str(tool_calling["resumen"]["costo_usd"]))
+        + Decimal(str(memoria["resumen"]["costo_usd"]))
+        + Decimal(str(totales_real["list_cost_usd"]))
+    )
+    assert total == Decimal("0.13103231")
     assert str(total) in texto
+    for parcial in ("0.0603893", "0.05018211", "0.0204609"):
+        assert parcial in texto
+    assert "La corrida real de latencia con OpenCode Go está pendiente" not in texto
+    assert "se publicará en [docs/evaluacion-voz.md]" not in texto
 
     traza: Any = json.loads(TRAZA.read_text(encoding="utf-8"))
     spans = [
