@@ -90,8 +90,8 @@ def test_tabla_consolidada_con_varios_resultados_y_modos() -> None:
     assert lineas[0].startswith("| Modo | Banco | N |")
     assert lineas[2].startswith("| fake (determinista) | tool_calling v1 | 1 | 1/1 |")
     assert lineas[3] == (
-        "| opencode-go | memoria v2 | 2 | 0/2 | 0.0 % [0.0, 56.2] | 30.0 | — | 1.50 "
-        "| no disponible | 0.0123 | 50.0 % |"
+        "| opencode-go (real: chat+embeddings; audio falso) | memoria v2 | 2 | 0/2 "
+        "| 0.0 % [0.0, 56.2] | 30.0 | — | 1.50 | no disponible | 0.0123 | 50.0 % |"
     )
 
 

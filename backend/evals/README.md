@@ -530,3 +530,66 @@ python -m evals reporte --verificar
 `run` valida primero el banco y ejecuta los 50 casos de `tool_calling`, los 30 escenarios de `memoria` o los 6 escenarios de `latencia` en modo `fake` contra el backend real y PostgreSQL (sin guardar resultado); es una corrida que verifica el arnés y el contrato, no la calidad de un modelo. En CI `latencia` corre acotada con `--repeticiones 1` (6 Turnos, incluido el calentamiento) para no disparar el tiempo total; la cifra publicada en `docs/evaluacion-voz.md` es la de N=20 por escenario del resultado crudo versionado. `reporte --verificar` comprueba que `docs/evaluacion-voz.md` siga derivándose exactamente de los JSON crudos. `validar` incluye también el banco `interrupcion` (esquema, fixtures, etiquetas y hashes) sin levantarse el stack.
 
 El job `e2e` de `.github/workflows/ci.yml` levanta el Proveedor falso, el backend y `vite preview` como se describe arriba y corre `npx playwright test` con `VOX_EVAL_SALIDA=${{ runner.temp }}/eval-interrupcion.json`: los 15 E2E existentes más el escenario de eval `interrupcion` v1 (1 test que recorre sus 9 escenarios y escribe el resultado crudo en el archivo temporal del runner, sin ensuciar el árbol).
+
+`run` valida primero el banco y ejecuta los 50 casos de `tool_calling` o los 30 escenarios de `memoria` en modo `fake` contra el backend real y PostgreSQL (sin guardar resultado); es una corrida de varios minutos que verifica el arnés y el contrato, no la calidad de un modelo.
+
+## Modo `opencode-go` (corrida real con Proveedor puente)
+
+El modo `opencode-go` mide chat y embeddings reales de OpenCode Go manteniendo STT y TTS con audio falso determinista (Go no cubre audio). La clave real nunca entra en la app Vox ni en los resultados: Vox corre en modo servidor contra un **Proveedor puente** local con la clave ficticia `OPENAI_API_KEY=sk-puente-fake`, y solo el proceso del puente lee `OPENCODE_API_KEY`.
+
+### Requisitos y clave
+
+- `OPENCODE_API_KEY` en el entorno o en `.env.local` del hub (`portafolio-ai/.env.local`, ruta configurable con `OPENCODE_ENV_LOCAL`). El puente también acepta `OPENCODE_API_KEY` dentro de un `.env.local` encontrado subiendo desde `backend/` hasta el hub.
+- Si falta la clave, `python -m evals run --modo opencode-go ...` devuelve código `1` con el mensaje `pendiente de clave OpenCode Go: define OPENCODE_API_KEY en el entorno o en .env.local del hub`, sin escribir resultado y sin imprimir secretos.
+- Upstream por defecto: `https://opencode.ai/inference/go/openai/v1` (configurable con `OPENCODE_GO_BASE_URL`; se rechaza `/inference/openai/v1`, que es Console y da 402 con la clave Go).
+- Pruebas de contrato sin red con un upstream simulado local: `tests/test_evals_go_real.py`. Ningún test ni job de CI llama a OpenCode Go.
+
+### Comando
+
+```bash
+cd backend
+export PYTHONPATH="$PWD"
+export DATABASE_URL="postgresql+asyncpg://vox:vox@localhost:5433/vox"
+python -m evals run --banco tool_calling --modo opencode-go \
+  --repeticiones 2 --presupuesto-max-usd 2.0
+python -m evals run --banco memoria --modo opencode-go \
+  --repeticiones 1 --presupuesto-max-usd 2.0
+```
+
+Opciones del modo real: `--presupuesto-max-usd` (por defecto `2.0`), `--modelo-chat` (`deepseek-v4.1-flash`), `--modelo-embeddings` (`text-embedding-3-small`), `--repeticiones`, `--max-casos`, `--salida`, `--no-guardar`. El resultado por defecto se guarda en `evals/resultados/<YYYYMMDD-HHMMSS>-<banco>-opencode-go.json`.
+
+### Qué es real y qué es falso
+
+- **Real (reenviado al upstream)**: `POST /v1/chat/completions` (streaming con `stream_options.include_usage`, resumen no streaming y extracción estructurada con `response_format` json_schema), `POST /v1/embeddings` y `POST /v1/responses` (búsqueda web nativa de la Herramienta `buscar_web`). El puente reenvía el cuerpo (añade `max_tokens`/`max_output_tokens=4096` si la petición no trae tope, para acotar el peor costo) con `Authorization: Bearer <clave real>`, `User-Agent: vox-evals-opencode-go/1.0` y `x-opencode-session`; devuelve la respuesta tal cual (SSE incluido).
+- **Falso determinista local (no sale a red)**: `POST /v1/audio/transcriptions` devuelve `{"text": <enunciado del caso o paso>}` y `POST /v1/audio/speech` devuelve un WAV de prueba; los modelos de audio registrados son `fake-determinista`. La Herramienta `clima` usa el stub local `FakeOpenMeteo`; `buscar_web` usa el `/v1/responses` real del puente. Los Perfiles/Conversaciones son UUID nuevos por caso/repetición contra PostgreSQL real.
+- **`guion_fake` en modo real**: solo aporta la transcripción (el enunciado), la duración del WAV, los fallos inyectados y las overrides de proveedor. **No** se usan `chat_replies`, `extraction_replies`, `embedding_map` ni `responses_replies`: el modelo real elige Herramientas, textos, argumentos y extracción, y los embeddings son reales.
+- **Inyección de fallos documentada** (se responde localmente sin llamar al upstream, marcada `fallo_inyectado` en `uso_proveedor.por_llamada`): `fail_embeddings: true` devuelve 500 en `/v1/embeddings` durante ese paso (cubre `memoria` fallback sin embeddings); `extraction_mode: "500"` devuelve 500 en la extracción estructurada (`mem-007`); `responses_mode: "500"` devuelve 500 en `/v1/responses` (`tc-046`).
+- **Overrides de proveedor del guion**: los casos que declaran `proveedor` en `guion_fake` (búsqueda web desactivada en `tc-047`/`tc-048`, capacidades declaradas sin embeddings en `mem-028`) corren en modo cliente compatible contra el puente con clave ficticia `sk-puente-fake` para conservar la capacidad declarada; el resto corre en modo servidor real. En ambos casos la clave real vive solo en el puente.
+- **Sesión OpenCode**: en modo servidor Vox envía `x-opencode-session: vox-<perfil_id>-<conversacion_id|conexion_id>` en chat/estructurado (también en embeddings); el puente la reenvía y, si faltara, genera un id estable `vox-evals-go-<hex>` por puente. La sesión es estable por conexión/caso dentro de la corrida.
+
+### Precios, captura de uso y presupuesto
+
+- Tabla versionada `evals/precios.json` (fecha `2026-12-21`, fuente `docs/opencode-go.md`): `deepseek-v4.1-flash` entrada USD 0.15/M y salida USD 0.60/M; `text-embedding-3-small` sin precio por token verificado (`null`, "no disponible"): su costo real se toma de `usage.opencode.list_cost` que OpenCode Go reporta también en embeddings.
+- Por cada llamada upstream el puente registra (sin clave ni `Authorization`): caso/repetición/turno, operación (`chat`, `resumen`, `extraccion`, `embeddings`, `busqueda_web`, y `stt`/`tts` locales), modelo pedido y de respuesta, estado, `stream`, latencia, tokens normalizados (`prompt`/`completion`/`total` o `input`/`output`/`total`), `usage.opencode` completo (`billing_source`, `list_cost`, `allowance`, `tokens`) y costo efectivo (`list_cost` o estimación con la tabla; `0.0` en llamadas locales/fallos inyectados).
+- El resultado crudo agrega `proveedor: "opencode-go"`, `modelos` reales (`chat`, `embeddings`, `stt`/`tts` = `fake-determinista`), `configuracion` con `presupuesto_max_usd`, `tope_salida_tokens=4096`, `audio` y `upstream_base_url`, y `uso_proveedor: {por_llamada, por_modelo, por_operacion, totales}`. Cada caso guarda `tokens` y `costo_usd`; `resumen` y `por_categoria` agregan `tokens` y `costo_usd` (suma de `list_cost`; estimación si faltara; `null` "no disponible" si no hay precio ni `list_cost`).
+- **Presupuesto**: antes de cada llamada real se estima el peor costo con la tabla (`tokens de entrada ≈ bytes/2 + 32` y tope de salida `4096`, o el `max_tokens` recibido) y se suma al costo ya reportado/acumulado. Si excedería `--presupuesto-max-usd`, el puente responde `402 presupuesto_excedido` localmente sin llamar al upstream y el arnés aborta la corrida con error claro sin guardar resultado; también se corta si el costo acumulado reportado alcanza el tope. Limitación: `text-embedding-3-small` no tiene precio en la tabla, así que su costo no se puede estimar antes de la llamada; se controla con el acumulado de `list_cost` reportado (micro-USD por llamada).
+
+### Grader de Memoria en modo real
+
+El grader literal del banco `memoria` compara contenidos exactos del guion; el modelo real parafrasea y añade puntuación. Para no debilitar el grader en silencio, en modo real se evalúa con un criterio de equivalencia uniforme (`criterio_grader: "equivalencia-claves-normalizadas-v1"`) y se conserva el resultado literal:
+
+- Claves normalizadas: texto en minúsculas, sin acentos ni signos, raíz de 5 letras por palabra, descartando stopwords y verbos/roles genéricos (`usuario`, `vox`, `vive`, `tiene`, `llama`, `gusta`, `encanta`, `prefiere`, `habla`, `trabaja`, `ahora`, `alergia`/`alérgico`, etc.). Un contenido esperado (`exactos`, `contiene`, pistas `contenido`/`contenido_anterior` de `recuerdo`, o líneas del prompt) coincide con un Recuerdo observado si cubre al menos 2/3 (redondeado hacia arriba) de sus claves; `no_contiene` prohíbe si se cubre ese mismo umbral. El emparejamiento de `exactos` es uno a uno.
+- Siguen **estrictos**: cantidad de Recuerdos por Perfil, estados y `assistant.done`, nombres/orden/resultados de Herramientas, `accion` y demás argumentos no textuales, expectativas de `metricas` (`modo_recuperacion`, `recuerdos_inyectados`), contaminación entre Perfiles = 0 y duplicados/contradicciones residuales = 0.
+- El JSON crudo guarda por caso `errores` (equivalencia), `passed`, `grader_literal: {passed, errores}`, `criterio_grader`; en `resumen`/`por_categoria` añade `aciertos_literal`, `exactitud_literal` e `ic95_wilson_literal`, y en `grader_real` resume ambos. Las tablas usan la exactitud por equivalencia y el README publica ambos resultados.
+
+### Resultados reales
+
+PENDIENTE_RESULTADOS_REALES
+
+### Límites del modo real
+
+- El audio (STT/TTS) es falso determinista: no mide calidad de transcripción ni de voz; `clima` usa el stub local; `buscar_web` depende de la búsqueda web nativa que acepte el upstream Go (puede no devolver resultados con fuentes para `deepseek-v4.1-flash`).
+- El banco `tool_calling` tiene expectativas de texto y argumentos tomadas del guion del **Proveedor falso**; el grader en modo real es el mismo y **no se retocan expectativas**: fallos de fraseo literal se reportan como fallos reales del caso (junto con selección de Herramienta, argumentos, efectos y pasos).
+- El banco `memoria` tiene escenarios diseñados para el **Proveedor falso** (p. ej. extracción inválida forzada con una cadena cruda o presupuesto de tokens dependiente de contenidos largos del guion): en modo real esas condiciones no se reproducen y los escenarios pueden fallar por diseño; se documentan como tales.
+- Las latencias reales incluyen red, cola del servicio OpenCode Go y jitter del proveedor; no son comparables con las latencias locales del modo `fake`. El costo es el reportado por `usage.opencode.list_cost` en USD.
+- La clave real solo se usa en el puente en memoria; los resultados se escanean para verificar que no aparece ni la clave real ni la ficticia, ni cabeceras `Authorization`.
