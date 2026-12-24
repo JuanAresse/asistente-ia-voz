@@ -4,7 +4,7 @@
 
 **Blocked by:** 10 — README EN/ES con resultados y límites arriba
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] `docs/writeup-evals-voz.md` con 800–1.200 palabras en español: qué se midió y por qué, cómo se armó la suite (bancos, **Proveedor falso**, corridas reales), 2–3 hallazgos concretos y trazables a los resultados crudos (por ejemplo comportamiento del corte en la **Interrupción**, aciertos de tool calling y límites del VAD o de la **Memoria**), decisiones de diseño con sus trade-offs y límites honestos.
 - [x] Resumen en inglés de 150–250 palabras al final o al inicio del mismo documento.

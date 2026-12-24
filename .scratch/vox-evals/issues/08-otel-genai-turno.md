@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Medición por etapa del Turno y uso del Proveedor
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Extra `[otel]` opcional con SDK y exportador OTLP HTTP/protobuf de versiones fijadas; sin endpoint o con OTel deshabilitado la instrumentación es no-op y el backend funciona aunque el extra no esté instalado (import perezoso).
 - [x] Span raíz por **Turno** (`invoke_agent Vox`) con `gen_ai.operation.name=invoke_agent`, nombre del agente, `gen_ai.provider.name`, `gen_ai.conversation.id` (UUID real de la **Conversación**), atributos propios `vox.turno_id` y estado final (`completado`, `interrumpido`, `fallido`), y `error.type` en fallos.

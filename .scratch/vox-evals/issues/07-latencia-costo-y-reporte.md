@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 — Banco y eval de tool calling; 04 — Banco y eval de memoria; 05 — Eval de Interrupción y Manos libres; (la parte real depende de 06)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Conjunto fijo de **Turnos** de medición en banco `latencia`: sin **Herramienta**, con una **Herramienta**, con varias frases TTS, interrumpido y fallido; N repeticiones por escenario (≥ 20) con **Proveedor falso** y margen de calentamiento declarado.
 - [x] Métricas por escenario y globales: tiempo a primer audio (desde la recepción del audio hasta el primer `assistant.audio`), tiempo de STT, tiempo de contexto e inyección de **Memoria**, tiempo al primer delta del LLM, tiempo de primera síntesis TTS lista, duración total, costo por **Turno** (tabla de precios versionada o "no disponible"), tasa de error y N; medianas y p95.

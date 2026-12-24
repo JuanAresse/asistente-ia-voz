@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 — Eval de latencia y costo + reporte; 09 — OTel GenAI de Memoria, traza de ejemplo y ADR 0009
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] `README.md` (ES) y `README.en.md` (EN) completos y equivalentes, con enlace cruzado visible; primera pantalla: una frase de qué es, vídeo con subtítulos, tabla de resultados (4–8 filas con N, resultado y condiciones/modo: tool calling, **Memoria**, **Interrupción**/VAD, tiempo a primer audio p50/p95, costo por **Turno** o "no disponible", tasa de error y traza OTel) y tres límites honestos.
 - [x] Secciones en ambos idiomas: qué es, demo, cómo se evalúa (y qué NO prueba), arquitectura, quick start verificable, tests/CI/observabilidad, despliegue (pendiente de activación), límites y próximos pasos, documentación; el detalle extenso puede vivir en `docs/` para que la primera pantalla sea legible.

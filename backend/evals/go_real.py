@@ -2646,7 +2646,9 @@ def _escribir_checkpoint(ruta: Path | None, resultado: Mapping[str, Any]) -> Non
     ruta.parent.mkdir(parents=True, exist_ok=True)
     temporal = ruta.with_name(ruta.name + ".tmp")
     temporal.write_text(
-        json.dumps(resultado, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps(resultado, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
     temporal.replace(ruta)
 

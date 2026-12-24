@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 — Arnés de evals de voz (tracer bullet), esquema de bancos y ADR 0008
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] WAV etiquetados en el repositorio (sin PII; voz sintetizada y ruido generados por script reproducible) con JSON de etiquetas por intervalos de voz y silencio: se reutilizan los dos WAV existentes (manos libres e interrupción) y se agregan silencio puro, ruido sin voz, voz corta o susurro y voz en inglés.
 - [x] Banco `interrupcion` v1 con manifiesto y SHA-256: manos libres básico con **Silencio de cierre** de 500, 900 y 2000 ms, escenarios sin voz (posibles falsos positivos), **Interrupción** durante `hablando` y durante `pensando`, y conservación de contexto en el **Turno** siguiente.

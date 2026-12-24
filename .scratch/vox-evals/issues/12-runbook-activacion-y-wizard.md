@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 — OTel GenAI de Memoria, traza de ejemplo y ADR 0009; 10 — README EN/ES con resultados; 11 — Smoke test local reproducible del stack de producción
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] `docs/deploy.md` con runbook de activación final ordenado (etapas, valores que se capturan, dónde se guardan, verificación, rollback), coherente con los scripts y la configuración real del repositorio; incluye el resultado del smoke local, la referencia al wizard y la configuración OTel opcional.
 - [x] Wizard bash interactivo (según la skill wizard) que guía al propietario por: contratación del Cloud Server y dominio en DonWeb, SSH propio, DNS, firewall 80/443 y SSH restringido, preparación del servidor, creación de `.env.production` con permisos 600, cuenta de OpenCode Console con saldo y límite de gasto, clave de servicio `oc_sk_...`, secretos y variables de GitHub, activación de `DEPLOY_ENABLED` y verificación pública; captura secretos sin imprimirlos ni dejarlos en el historial, es idempotente en `.env` y no se ejecuta al validarlo.

@@ -289,7 +289,9 @@ def generar_traza_ejemplo(
         documento = otlp_json_de_spans(spans)
         ruta_json.parent.mkdir(parents=True, exist_ok=True)
         ruta_json.write_text(
-            json.dumps(documento, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            json.dumps(documento, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+            newline="\n",
         )
         if renderizar:
             ruta_png.parent.mkdir(parents=True, exist_ok=True)

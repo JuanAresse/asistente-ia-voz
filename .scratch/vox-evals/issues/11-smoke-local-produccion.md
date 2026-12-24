@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Script reproducible (documentado en README y `docs/deploy.md`) que valida `docker compose --env-file .env.production.example -f docker-compose.prod.yml config` y comprueba que `.env.production.example` cubre todas las variables que exige el compose de producción.
 - [x] Levanta el stack real de producción en un proyecto aislado con un override de smoke: dominio local servido por Caddy por HTTP (sin ACME) usando el Caddyfile real parametrizado por `DOMAIN`, backend en modo servidor con una **Clave** ficticia y `OPENAI_BASE_URL` apuntando al **Proveedor falso** con servicios simulados de clima/búsqueda, base de datos migrada por el arranque del backend y frontend Nginx.

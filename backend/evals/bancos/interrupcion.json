@@ -9,37 +9,37 @@
       "wav": "frontend/e2e/fixtures/manos-libres.wav",
       "etiquetas": "frontend/e2e/fixtures/manos-libres.etiquetas.json",
       "wav_sha256": "8f655bb136ec93f213b2f33f3c033dd081c81e39f46401cb40db96fa041263ba",
-      "etiquetas_sha256": "aac38b9590366c9b276df25ac55930b82603108ce6eab211f46c864075aeaec0"
+      "etiquetas_sha256": "656a22b02457bb9d05b12f90289e1dc5958bbcd3c9cf1c6abddb2e7fc550a45f"
     },
     "interrupcion": {
       "wav": "frontend/e2e/fixtures/interrupcion.wav",
       "etiquetas": "frontend/e2e/fixtures/interrupcion.etiquetas.json",
       "wav_sha256": "cbd5555b64ffe6d2e8571df13e0171b9f2a1027e76c2c553e336f1761a6a2fcc",
-      "etiquetas_sha256": "9ec30926fe83e32afa4b4266a0c362262e08fe5058e780a609c9fe94a76f374b"
+      "etiquetas_sha256": "02b5732be382564d584551bfc0b55cb07fcfbfc31d75d9273eedde44e11a7234"
     },
     "silencio": {
       "wav": "frontend/e2e/fixtures/eval/silencio.wav",
       "etiquetas": "frontend/e2e/fixtures/eval/silencio.etiquetas.json",
       "wav_sha256": "f638dd437d6716f92426930858bef90586b9e048bdc885db6c0cfbd3ee7fdfdb",
-      "etiquetas_sha256": "5068471761998966559ac4e37d422fafda5abba04133313b2fc746bfca783d03"
+      "etiquetas_sha256": "02e0808b0ab804a51853bd31975189fa02ca9db5c48d0817c9895a7e79894c1d"
     },
     "ruido": {
       "wav": "frontend/e2e/fixtures/eval/ruido.wav",
       "etiquetas": "frontend/e2e/fixtures/eval/ruido.etiquetas.json",
       "wav_sha256": "8e3523b626dd2b0efdd6e508e28084f5ddf67a70e4641a7b14d9272771111f2b",
-      "etiquetas_sha256": "ca62fde191b0a9ec23aede401dd44882b5cf62f5fd505dd3a77f9293da63ec1d"
+      "etiquetas_sha256": "ab7dc7a90ee87b8f49bef5a731374751b5bdd4df1c74cb1e7c01f998d86f3b2d"
     },
     "voz-corta": {
       "wav": "frontend/e2e/fixtures/eval/voz-corta.wav",
       "etiquetas": "frontend/e2e/fixtures/eval/voz-corta.etiquetas.json",
       "wav_sha256": "9e860a5032bf6720eab58ee1c65f2c62979639a992b67c55f394152c40e2eb3e",
-      "etiquetas_sha256": "754612409d10f08315fd517d0633ec0348878a0bb4e0d6b75ea07a002a0bb16c"
+      "etiquetas_sha256": "147e67edff428f807d3de9c95965b5c26ac888c26206c99db8119dd4dcd7b6a7"
     },
     "voz-ingles": {
       "wav": "frontend/e2e/fixtures/eval/voz-ingles.wav",
       "etiquetas": "frontend/e2e/fixtures/eval/voz-ingles.etiquetas.json",
       "wav_sha256": "c2280a651eefc7ac6a802759f0abb23eeba895ac620282ad44e03d8a7089e6ac",
-      "etiquetas_sha256": "90f2daf3c731ef205be96d141b00977d76d07672dd0f8be95404d3a0001bf154"
+      "etiquetas_sha256": "74411cf0a76fdfa3cc18206c2ef622073995c7cb50c8f3f9dd11e7bf8f53cb66"
     }
   },
   "casos": [
@@ -445,7 +445,7 @@
   ],
   "manifiesto": {
     "algoritmo": "sha256",
-    "sha256": "896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c",
+    "sha256": "21d0051ba31229e67f31922480d0d4e9e20fc9a26af83e96b5b4f233b7b6cb38",
     "n_casos": 9,
     "categorias": [
       "interrupcion_hablando",

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 — Arnés de evals de voz (tracer bullet), esquema de bancos y ADR 0008
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Banco `tool_calling` v1 con 50 casos, manifiesto y SHA-256; sin PII ni secretos; al menos un 20 % (10 casos) en inglés.
 - [x] Cobertura de las diez **Herramientas** y sus acciones principales (`hora_fecha`, `clima`, `abrir_web`, `temporizador`, `recordatorio`, `notas`, `listas`, `recuerdo`, `buscar_web`) y categorías: una **Herramienta** (≥ 15), multi-paso o varias **Herramientas** (≥ 6), sin **Herramienta** (≥ 4), argumentos inválidos (≥ 5), errores estructurados esperados como fecha pasada, URL inválida o lista duplicada (≥ 5), `buscar_web` desactivada (≥ 2) y límite de iteraciones con texto de respaldo (≥ 2).

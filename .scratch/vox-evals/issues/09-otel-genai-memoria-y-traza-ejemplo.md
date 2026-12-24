@@ -4,7 +4,7 @@
 
 **Blocked by:** 08 — Trazas OTel GenAI del Turno
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Span de recuperación e inyección de **Memoria** (duración, top-k, número de **Recuerdos** inyectados, fallback sí/no, resultado) como hijo del **Turno**.
 - [x] Span de extracción en segundo plano enlazado al **Turno** que la originó (mismo trace_id) con la llamada estructurada como `gen_ai.client.inference` hija, y spans de embeddings cuando aplique; prueba de que la extracción conserva la relación aunque el **Turno** ya haya terminado.

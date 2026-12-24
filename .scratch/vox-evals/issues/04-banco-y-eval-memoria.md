@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 — Arnés de evals de voz (tracer bullet), esquema de bancos y ADR 0008
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Banco `memoria` v1 con 30 escenarios, manifiesto y SHA-256: guardar explícito vía **Herramienta** `recuerdo` (4), guardar automático vía extracción estructurada (5), actualizar preferencia (5), contradecir (4), olvidar (4), aislar **Perfiles** (4) y fallback sin embeddings (4).
 - [x] Los escenarios de contradecir y actualizar verifican que se actualiza el **Recuerdo** existente sin duplicarlo; los de olvidar cubren «olvida que…» y baja por extracción; los de aislamiento usan dos **Perfiles** con **Recuerdos** parecidos y exigen cero fugas en la API y en el prompt; los de fallback cubren capacidad ausente, fallo del **Proveedor** y vector vacío, exigen **Recuerdos** recientes dentro del presupuesto de tokens y **Turno** completado.

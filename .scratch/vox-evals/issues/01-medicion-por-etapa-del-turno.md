@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Cada **Turno** emite una línea JSON de métricas (p. ej. `turn_metrics`) con marcas de tiempo de: recepción del audio, fin de STT, fin de contexto (recuperación de **Memoria** + prompt), primer delta del LLM, inicio y fin de cada **Herramienta**, primera síntesis TTS lista, primer audio emitido y fin; duraciones derivadas y tolerancia a etapas ausentes según el caso.
 - [x] Incluye estado del **Turno**, código de error, número de pasos del bucle de **Herramientas**, número de **Recuerdos** inyectados y modo de recuperación (vectorial o fallback), sin texto de conversación.

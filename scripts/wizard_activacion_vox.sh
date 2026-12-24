@@ -113,7 +113,7 @@ ask() {
   current=$(_existing "$key") || existing_rc=$?
   # Readline needs the colour codes wrapped in \001..\002 to place the cursor.
   p="  $s$BOLD$e$prompt$s$RESET$e "
-  [[ -n "$current" ]] && p+="$s$DIM$e[Enter keeps current]$s$RESET$e "
+  [[ -n "$current" ]] && p+="$s$DIM${e}[Enter keeps current]$s$RESET$e "
   while :; do
     input=""
     read -e -r -p "$p" input || rc=1
@@ -283,7 +283,7 @@ ask DONWEB_SSH_KEY_PATH "Ruta local de la clave privada SSH [$HOME/.ssh/id_ed255
 if [[ -z "$DONWEB_SSH_KEY_PATH" ]]; then
   DONWEB_SSH_KEY_PATH="$HOME/.ssh/id_ed25519"
 fi
-if [[ "$DONWEB_SSH_KEY_PATH" == "~/"* ]]; then
+if [[ "$DONWEB_SSH_KEY_PATH" == \~/* ]]; then
   DONWEB_SSH_KEY_PATH="$HOME/${DONWEB_SSH_KEY_PATH#\~/}"
 fi
 if [[ ! -f "$DONWEB_SSH_KEY_PATH" ]]; then
@@ -456,7 +456,7 @@ if [[ ! -f "$SSH_KEY_PATH" ]]; then
   else
     SSH_KEY_PATH="$HOME/.ssh/id_ed25519"
   fi
-  if [[ "$SSH_KEY_PATH" == "~/"* ]]; then
+  if [[ "$SSH_KEY_PATH" == \~/* ]]; then
     SSH_KEY_PATH="$HOME/${SSH_KEY_PATH#\~/}"
   fi
 fi

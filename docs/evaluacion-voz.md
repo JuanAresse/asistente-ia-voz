@@ -16,13 +16,13 @@ Un asistente de voz no se evalúa con afirmaciones cualitativas: importa cuánto
 
 ## Bancos
 
-Bancos versionados y manifiesto SHA-256 canónico tal como quedaron registrados en las corridas crudas. Cualquier cambio en un banco invalida su hash hasta correr `python -m evals manifest`; el validador offline (`python -m evals validar`) comprueba esquema, expectativas y hash.
+Bancos versionados y manifiesto SHA-256 canónico actual; si una corrida histórica registró otro hash, se indica en su bloque. Cualquier cambio en un banco invalida su hash hasta correr `python -m evals manifest`; el validador offline (`python -m evals validar`) comprueba esquema, expectativas y hash.
 
 | Banco | Versión | SHA-256 | N casos | Categorías |
 |---|---|---|---:|---|
 | [`tool_calling`](../backend/evals/bancos/tool_calling.json) | 1 | `7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5` | 50 | argumentos_invalidos, buscar_web_desactivada, error_estructurado, limite_iteraciones, multi_herramienta, sin_herramienta, una_herramienta |
 | [`memoria`](../backend/evals/bancos/memoria.json) | 1 | `c6b4da10ca931d96f113c4ae3ac369d7f03e51a3f8893b90c2fd014caa31a8ce` | 30 | actualizar_preferencia, aislar_perfiles, contradecir, fallback_sin_embeddings, guardar_automatico, guardar_explicito, olvidar |
-| [`interrupcion`](../backend/evals/bancos/interrupcion.json) | 1 | `896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c` | 9 | interrupcion_hablando, interrupcion_pensando, manos_libres, sin_voz, voz_corta, voz_en_ingles |
+| [`interrupcion`](../backend/evals/bancos/interrupcion.json) | 1 | `21d0051ba31229e67f31922480d0d4e9e20fc9a26af83e96b5b4f233b7b6cb38` | 9 | interrupcion_hablando, interrupcion_pensando, manos_libres, sin_voz, voz_corta, voz_en_ingles |
 | [`latencia`](../backend/evals/bancos/latencia.json) | 1 | `7f7cde9971dad78f49df5ffcda7d3407e0ad41a416cea63f1f1e4aea12fad14d` | 6 | fallido, interrumpido, memoria_con_inyeccion, sin_herramienta, una_herramienta, varias_frases_tts |
 
 ## Condiciones por corrida
@@ -146,7 +146,9 @@ Condiciones conocidas de la sesión de ejecución local de las corridas antiguas
 ### Interrupción y Manos libres — fake (determinista)
 
 - Corrida: [`20261222-011407-interrupcion-fake.json`](../backend/evals/resultados/20261222-011407-interrupcion-fake.json) · fecha `2026-12-22T01:16:22.131Z` · commit `efa39946fe2bb511755cd42895b87c96ef881f55` · banco `interrupcion` v1 · N=9 · modelos: chat=fake-model, stt=fake-stt, tts=fake-tts, embeddings=fake-embeddings · configuración: —.
-- **Comando reproducible:** `(cd frontend && npm run eval:interrupcion)` (resultado crudo `20261222-011407-interrupcion-fake.json`)
+- **SHA-256 histórico del banco en esta corrida:** `896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c` (el banco actual `interrupcion.json` tiene manifiesto `21d0051ba31229e67f31922480d0d4e9e20fc9a26af83e96b5b4f233b7b6cb38`; el resultado crudo conserva el hash con el que se ejecutó).
+- **Comando reproducible (rerun con el banco actual, no con la revisión histórica):** `(cd frontend && npm run eval:interrupcion)` (resultado crudo `20261222-011407-interrupcion-fake.json`)
+- **Para reproducir la corrida histórica de `interrupcion` (bytes CRLF de las etiquetas):** En un worktree/checkout aislado en el commit de la corrida `efa39946fe2bb511755cd42895b87c96ef881f55` (por ejemplo `git worktree add --detach ../vox-interrupcion-historico efa39946fe2bb511755cd42895b87c96ef881f55`), comprobá que `backend/evals/bancos/interrupcion.json` tenga manifiesto `896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c`; si el commit no está en tu clon o el archivo no coincide, restaurá en ese checkout aislado la revisión del banco con ese manifiesto (el banco actual tiene `21d0051ba31229e67f31922480d0d4e9e20fc9a26af83e96b5b4f233b7b6cb38`). Dentro de ese worktree, el banco histórico espera los 6 `.etiquetas.json` en CRLF; convertilos con `python -c "from pathlib import Path; [p.write_bytes(p.read_bytes().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')) for p in sorted(Path('frontend/e2e/fixtures').rglob('*.etiquetas.json'))]"` y luego, desde `backend/` de ese worktree, corré `python -m evals validar --banco interrupcion`: debe terminar OK e imprimir `sha256=896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c` (verifica los SHA-256 CRLF de las 6 etiquetas declarados por el banco histórico) antes de ejecutar el comando de la corrida histórica. No modifiques las etiquetas del checkout LF principal.
 - **Qué prueba:** VAD real en Chromium headless, cierre por silencio, interrupción con parada de audio y `cancel` por WebSocket, persistencia del Turno interrumpido y contexto del Turno siguiente con audio WAV fijo. No prueba micrófonos reales, acentos ni modelos de audio reales.
 
 | Modo | Banco | N | OK | FP VAD | FN VAD | Audio detenido | Persistido interrumpido | Contexto conservado | Detección p50/p95 (ms) | Envío p50/p95 (ms) |

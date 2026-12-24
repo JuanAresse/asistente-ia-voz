@@ -1,2 +1,6 @@
 # Los scripts bash (wizard de activación) se versionan con LF y bit ejecutable.
 *.sh text eol=lf
+# Los fixtures y bancos de eval se comparan por SHA-256 de sus bytes: siempre LF.
+frontend/e2e/fixtures/*.json text eol=lf
+frontend/e2e/fixtures/**/*.json text eol=lf
+backend/evals/bancos/*.json text eol=lf

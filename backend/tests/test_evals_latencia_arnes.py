@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import pytest
 
+from evals.arnes import DATABASE_URL_POR_DEFECTO
 from evals.cli import main
 from evals.esquema import BANCOS_DIR, cargar_banco, resumen_banco
 from evals.estadistica import ic_wilson_redondeado
@@ -155,6 +158,8 @@ def test_resumen_latencia_casos_sin_datos_no_falla() -> None:
 
 def test_ejecutar_banco_latencia_completo_una_repeticion() -> None:
     banco = cargar_banco(RUTA_BANCO)
+    url_base_datos = os.environ.get("DATABASE_URL") or DATABASE_URL_POR_DEFECTO
+    partes_url = urlsplit(url_base_datos)
     resultado = ejecutar_banco_latencia(
         banco,
         modo="fake",
@@ -180,10 +185,9 @@ def test_ejecutar_banco_latencia_completo_una_repeticion() -> None:
     condiciones = resultado["condiciones"]
     assert condiciones["entorno"] == "local"
     assert condiciones["base_datos"]["motor"] == "PostgreSQL con pgvector"
-    assert condiciones["base_datos"]["host"] == "localhost"
-    assert condiciones["base_datos"]["puerto"] == 5433
-    assert isinstance(condiciones["base_datos"]["base"], str)
-    assert condiciones["base_datos"]["base"]
+    assert condiciones["base_datos"]["host"] == partes_url.hostname
+    assert condiciones["base_datos"]["puerto"] == partes_url.port
+    assert condiciones["base_datos"]["base"] == partes_url.path.lstrip("/")
     assert "credenciales" not in condiciones["base_datos"]
     assert condiciones["sistema_operativo"]
     assert resultado["tabla_precios"] is None

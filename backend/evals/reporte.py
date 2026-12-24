@@ -262,10 +262,10 @@ def _seccion_bancos(
     lineas = [
         "## Bancos",
         "",
-        "Bancos versionados y manifiesto SHA-256 canónico tal como quedaron registrados en "
-        "las corridas crudas. Cualquier cambio en un banco invalida su hash hasta correr "
-        "`python -m evals manifest`; el validador offline (`python -m evals validar`) "
-        "comprueba esquema, expectativas y hash.",
+        "Bancos versionados y manifiesto SHA-256 canónico actual; si una corrida "
+        "histórica registró otro hash, se indica en su bloque. Cualquier cambio en un "
+        "banco invalida su hash hasta correr `python -m evals manifest`; el validador "
+        "offline (`python -m evals validar`) comprueba esquema, expectativas y hash.",
         "",
         "| Banco | Versión | SHA-256 | N casos | Categorías |",
         "|---|---|---|---:|---|",
@@ -278,27 +278,294 @@ def _seccion_bancos(
     for banco_id in sorted(por_banco, key=lambda item: _clave_orden(item, "fake")):
         info = por_banco[banco_id]
         archivo = bancos_dir / f"{banco_id}.json"
-        categorias = "—"
-        if archivo.exists():
-            try:
-                banco_json: Any = json.loads(archivo.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                banco_json = None
-            if isinstance(banco_json, Mapping):
-                manifiesto = banco_json.get("manifiesto")
-                if isinstance(manifiesto, Mapping) and isinstance(
-                    manifiesto.get("categorias"), list
-                ):
-                    categorias = ", ".join(str(item) for item in manifiesto["categorias"])
+        actual = _fila_actual_banco(banco_id, bancos_dir)
+        version: object
+        sha_mostrado: object
+        n_mostrado: object
+        categorias: str
+        if actual is not None:
+            version, sha_mostrado, n_mostrado, categorias = actual
+        else:
+            version = info.get("version")
+            sha_mostrado = info.get("sha256")
+            n_mostrado = info.get("n")
+            categorias = "—"
         nombre = (
             f"[`{banco_id}`](../backend/evals/bancos/{banco_id}.json)"
             if archivo.exists()
             else f"`{banco_id}`"
         )
         lineas.append(
-            f"| {nombre} | {_v(info.get('version'))} | `{_v(info.get('sha256'))}` | "
-            f"{_v(info.get('n'))} | {categorias} |"
+            f"| {nombre} | {_v(version)} | `{_v(sha_mostrado)}` | {_v(n_mostrado)} | {categorias} |"
         )
+    return lineas
+
+
+def _fila_actual_banco(banco_id: str, bancos_dir: Path) -> tuple[int, str, int, str] | None:
+    """Metadatos consistentes del banco actual, o ``None`` para usar todo el histórico."""
+    archivo = bancos_dir / f"{banco_id}.json"
+    if not archivo.exists():
+        return None
+    try:
+        banco_json: Any = json.loads(archivo.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(banco_json, Mapping):
+        return None
+    manifiesto = banco_json.get("manifiesto")
+    if not isinstance(manifiesto, Mapping):
+        return None
+    version = banco_json.get("version")
+    sha = manifiesto.get("sha256")
+    categorias = manifiesto.get("categorias")
+    n_casos = manifiesto.get("n_casos", banco_json.get("n"))
+    if not isinstance(version, int) or isinstance(version, bool):
+        return None
+    if not isinstance(sha, str):
+        return None
+    if not isinstance(categorias, list):
+        return None
+    if not isinstance(n_casos, int) or isinstance(n_casos, bool):
+        return None
+    return version, sha, n_casos, ", ".join(str(item) for item in categorias)
+
+
+def _sha_actual_banco(banco_id: str, bancos_dir: Path) -> str | None:
+    archivo = bancos_dir / f"{banco_id}.json"
+    if not archivo.exists():
+        return None
+    try:
+        banco_json: Any = json.loads(archivo.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(banco_json, Mapping):
+        return None
+    manifiesto = banco_json.get("manifiesto")
+    if not isinstance(manifiesto, Mapping):
+        return None
+    sha = manifiesto.get("sha256")
+    return sha if isinstance(sha, str) else None
+
+
+def _hash_historico_banco(
+    banco_id: str, resultado: Mapping[str, Any], bancos_dir: Path
+) -> tuple[str, str] | None:
+    banco = resultado.get("banco")
+    sha_corrida = banco.get("sha256") if isinstance(banco, Mapping) else None
+    sha_actual = _sha_actual_banco(banco_id, bancos_dir)
+    if not isinstance(sha_corrida, str) or not isinstance(sha_actual, str):
+        return None
+    if sha_corrida == sha_actual:
+        return None
+    return sha_corrida, sha_actual
+
+
+_MANIFIESTO_INTERRUPCION_CRLF_HISTORICO = (
+    "896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c"
+)
+
+
+def _linea_sha_historico(
+    banco_id: str, resultado: Mapping[str, Any], bancos_dir: Path
+) -> list[str]:
+    hashes = _hash_historico_banco(banco_id, resultado, bancos_dir)
+    if hashes is None:
+        return []
+    sha_corrida, sha_actual = hashes
+    return [
+        f"- **SHA-256 histórico del banco en esta corrida:** `{sha_corrida}` "
+        f"(el banco actual `{banco_id}.json` tiene manifiesto `{sha_actual}`; "
+        "el resultado crudo conserva el hash con el que se ejecutó)."
+    ]
+
+
+def _linea_reproducir_interrupcion_historica(
+    resultado: Mapping[str, Any], sha_corrida: str, sha_actual: str
+) -> str:
+    commit = resultado.get("commit")
+    if isinstance(commit, str) and commit.strip():
+        worktree = (
+            f"En un worktree/checkout aislado en el commit de la corrida `{commit}` "
+            "(por ejemplo `git worktree add --detach ../vox-interrupcion-historico "
+            f"{commit}`), comprobá que `backend/evals/bancos/interrupcion.json` tenga "
+            f"manifiesto `{sha_corrida}`; si el commit no está en tu clon o el archivo no "
+            "coincide, restaurá en ese checkout aislado la revisión del banco con ese "
+            f"manifiesto (el banco actual tiene `{sha_actual}`). "
+        )
+    else:
+        worktree = (
+            "En un worktree/checkout aislado, restaurá `backend/evals/bancos/"
+            f"interrupcion.json` a la revisión cuyo manifiesto sea `{sha_corrida}` "
+            f"(el banco actual tiene `{sha_actual}`). "
+        )
+    conversion = (
+        'python -c "from pathlib import Path; '
+        "[p.write_bytes(p.read_bytes().replace(b'\\r\\n', b'\\n')"
+        ".replace(b'\\n', b'\\r\\n')) "
+        "for p in sorted(Path('frontend/e2e/fixtures').rglob('*.etiquetas.json'))]\""
+    )
+    return (
+        "- **Para reproducir la corrida histórica de `interrupcion` (bytes CRLF de las "
+        "etiquetas):** "
+        + worktree
+        + "Dentro de ese worktree, el banco histórico espera los 6 `.etiquetas.json` en "
+        "CRLF; convertilos con `"
+        + conversion
+        + "` y luego, desde `backend/` de ese worktree, corré "
+        "`python -m evals validar --banco interrupcion`: debe terminar OK e imprimir "
+        f"`sha256={sha_corrida}` (verifica los SHA-256 CRLF de las 6 etiquetas declarados "
+        "por el banco histórico) antes de ejecutar el comando de la corrida histórica. "
+        "No modifiques las etiquetas del checkout LF principal."
+    )
+
+
+def _mismo_directorio(a: Path, b: Path) -> bool:
+    try:
+        return a.resolve() == b.resolve()
+    except OSError:
+        return a == b
+
+
+def _banco_para_comando(banco_id: str, bancos_dir: Path) -> str:
+    if _mismo_directorio(bancos_dir, BANCOS_DIR):
+        return banco_id
+    ruta = bancos_dir / f"{banco_id}.json"
+    if not ruta.exists():
+        return banco_id
+    texto = str(ruta)
+    if any(character.isspace() for character in texto):
+        return f'"{texto}"'
+    return texto
+
+
+def _nota_banco_custom_ausente(banco_id: str, bancos_dir: Path) -> str | None:
+    if banco_id == "interrupcion":
+        return None
+    if _mismo_directorio(bancos_dir, BANCOS_DIR):
+        return None
+    if (bancos_dir / f"{banco_id}.json").exists():
+        return None
+    return (
+        f"el directorio `--bancos` seleccionado ({bancos_dir}) no contiene "
+        f"`{banco_id}.json`; el comando usa el banco estándar resuelto por el CLI en "
+        f"`BANCOS_DIR` (`backend/evals/bancos/{banco_id}.json`), que puede no coincidir "
+        "con la revisión histórica mostrada"
+    )
+
+
+def _linea_reproducir_corrida_historica(
+    banco_id: str,
+    resultado: Mapping[str, Any],
+    sha_corrida: str,
+    sha_actual: str,
+    *,
+    comando_historico: bool = True,
+) -> str:
+    commit = resultado.get("commit")
+    if isinstance(commit, str) and commit.strip():
+        worktree = (
+            f"creá un worktree/checkout aislado en el commit de la corrida `{commit}` "
+            f"(por ejemplo `git worktree add --detach ../vox-{banco_id}-historico "
+            f"{commit}`); ahí el banco y el runner coinciden con la corrida. "
+            f"Comprobá que `backend/evals/bancos/{banco_id}.json` tenga manifiesto "
+            f"`{sha_corrida}` (el banco actual tiene `{sha_actual}`). "
+        )
+    else:
+        worktree = (
+            "creá un worktree/checkout aislado de la revisión registrada; "
+            f"comprobá que `backend/evals/bancos/{banco_id}.json` tenga manifiesto "
+            f"`{sha_corrida}` (el banco actual tiene `{sha_actual}`). "
+        )
+    return (
+        "- **Para reproducir la corrida histórica:** "
+        + worktree
+        + "Si el commit no está en tu clon o la revisión no coincide, restaurá en ese "
+        "checkout aislado el banco y sus fixtures de la revisión registrada, verificá el "
+        "SHA-256 de cada archivo y usá el runner de esa revisión (no corras el arnés "
+        "actual sobre un banco viejo). Desde `backend/` de ese worktree, verificá que "
+        f"`python -m evals validar --banco {banco_id}` termine OK e imprima "
+        f"`sha256={sha_corrida}` antes de ejecutar el comando de la corrida histórica"
+        + (" en ese mismo checkout." if comando_historico else ".")
+    )
+
+
+def _linea_reproducir_interrupcion_historica_otro(
+    resultado: Mapping[str, Any], sha_corrida: str, sha_actual: str
+) -> str:
+    commit = resultado.get("commit")
+    if isinstance(commit, str) and commit.strip():
+        return (
+            "- **Para reproducir la corrida histórica de `interrupcion`:** creá un "
+            f"worktree/checkout aislado en el commit de la corrida `{commit}` (por ejemplo "
+            f"`git worktree add --detach ../vox-interrupcion-historico {commit}`); ahí el "
+            "banco y los fixtures (WAV y `.etiquetas.json`) coinciden con la corrida. "
+            "Comprobá que `backend/evals/bancos/interrupcion.json` tenga manifiesto "
+            f"`{sha_corrida}` (el banco actual tiene `{sha_actual}`) y que los fixtures "
+            "coincidan con los hashes declarados por ese banco; luego, desde `backend/` de "
+            "ese worktree, corré `python -m evals validar --banco interrupcion`: debe "
+            f"terminar OK e imprimir `sha256={sha_corrida}` antes de ejecutar el comando "
+            "de la corrida histórica. Si el commit no está en tu clon, restaurá en un "
+            "checkout aislado el banco y los fixtures (WAV y etiquetas) de la revisión "
+            f"registrada cuyo manifiesto sea `{sha_corrida}` y verificá el SHA-256 de cada "
+            "archivo antes de validar. No modifiques el checkout actual."
+        )
+    return (
+        "- **Para reproducir la corrida histórica de `interrupcion`:** en un "
+        "worktree/checkout aislado, restaurá el banco `backend/evals/bancos/"
+        "interrupcion.json` y sus fixtures (WAV y `.etiquetas.json`) de la revisión "
+        f"registrada cuyo manifiesto sea `{sha_corrida}` (el banco actual tiene "
+        f"`{sha_actual}`) y verificá el SHA-256 de cada archivo; luego, desde `backend/` "
+        "de ese checkout, corré `python -m evals validar --banco interrupcion`: debe "
+        f"terminar OK e imprimir `sha256={sha_corrida}` antes de ejecutar el comando de "
+        "la corrida histórica."
+    )
+
+
+def _lineas_comando_reproducible(
+    banco_id: str,
+    resultado: Mapping[str, Any],
+    bancos_dir: Path,
+    comando: str,
+    sufijo: str = "",
+    *,
+    etiqueta_banco: str | None = None,
+) -> list[str]:
+    hashes = _hash_historico_banco(banco_id, resultado, bancos_dir)
+    nota_ausente = _nota_banco_custom_ausente(banco_id, bancos_dir)
+    if hashes is None:
+        lineas = [f"- **Comando reproducible:** `{comando}`{sufijo}"]
+        if nota_ausente is not None:
+            lineas.append(f"- **Banco seleccionado no disponible:** {nota_ausente}.")
+        return lineas
+    sha_corrida, sha_actual = hashes
+    if etiqueta_banco is not None:
+        descripcion = etiqueta_banco
+    elif nota_ausente is not None:
+        descripcion = (
+            "rerun con el banco estándar del CLI (`BANCOS_DIR`), no con el banco "
+            "seleccionado en `--bancos`"
+        )
+    else:
+        descripcion = "rerun con el banco actual, no con la revisión histórica"
+    linea_comando = f"- **Comando reproducible ({descripcion}):** `{comando}`{sufijo}"
+    if banco_id == "interrupcion":
+        if sha_corrida == _MANIFIESTO_INTERRUPCION_CRLF_HISTORICO:
+            lineas = [
+                linea_comando,
+                _linea_reproducir_interrupcion_historica(resultado, sha_corrida, sha_actual),
+            ]
+        else:
+            lineas = [
+                linea_comando,
+                _linea_reproducir_interrupcion_historica_otro(resultado, sha_corrida, sha_actual),
+            ]
+    else:
+        lineas = [
+            linea_comando,
+            _linea_reproducir_corrida_historica(banco_id, resultado, sha_corrida, sha_actual),
+        ]
+    if nota_ausente is not None:
+        lineas.append(f"- **Banco seleccionado no disponible:** {nota_ausente}.")
     return lineas
 
 
@@ -354,12 +621,20 @@ def _texto_corrida(ruta: Path, resultado: Mapping[str, Any], banco_id: str) -> s
     )
 
 
-def _comando_reproduccion(banco_id: str, resultado: Mapping[str, Any]) -> str:
+def _comando_reproduccion(
+    banco_id: str,
+    resultado: Mapping[str, Any],
+    bancos_dir: Path = BANCOS_DIR,
+) -> str:
     """Comando reproducible con la configuración real registrada en el JSON."""
     modo = str(resultado.get("modo", "fake"))
     configuracion = resultado.get("configuracion")
     config: Mapping[str, Any] = configuracion if isinstance(configuracion, Mapping) else {}
-    partes = ["python -m evals run", f"--banco {banco_id}", f"--modo {modo}"]
+    partes = [
+        "python -m evals run",
+        f"--banco {_banco_para_comando(banco_id, bancos_dir)}",
+        f"--modo {modo}",
+    ]
     repeticiones = config.get("repeticiones")
     if isinstance(repeticiones, int) and not isinstance(repeticiones, bool):
         partes.append(f"--repeticiones {repeticiones}")
@@ -460,6 +735,7 @@ def _bloque_suite(
     banco_id: str,
     ruta: Path,
     resultado: Mapping[str, Any],
+    bancos_dir: Path = BANCOS_DIR,
 ) -> list[str]:
     modo = str(resultado.get("modo", ""))
     titulo = _TITULOS_SUITE[banco_id]
@@ -467,7 +743,13 @@ def _bloque_suite(
         f"### {titulo} — {_etiqueta_modo(modo)}",
         "",
         f"- {_texto_corrida(ruta, resultado, banco_id)}",
-        f"- **Comando reproducible:** `{_comando_reproduccion(banco_id, resultado)}`",
+        *_linea_sha_historico(banco_id, resultado, bancos_dir),
+        *_lineas_comando_reproducible(
+            banco_id,
+            resultado,
+            bancos_dir,
+            _comando_reproduccion(banco_id, resultado, bancos_dir),
+        ),
         f"- **Qué prueba:** {_que_prueba_suite(banco_id, modo, resultado)}",
         *_bloque_grader_real(resultado),
         "",
@@ -484,6 +766,7 @@ def _seccion_suite(
     intro: str,
     pendiente_real: str,
     comando_real: str,
+    bancos_dir: Path = BANCOS_DIR,
 ) -> list[str]:
     titulo = _TITULOS_SUITE[banco_id]
     lineas = [f"## {titulo}", "", intro, ""]
@@ -500,7 +783,9 @@ def _seccion_suite(
             ]
         )
     for ruta, resultado in resultados:
-        lineas.extend(_bloque_suite(banco_id=banco_id, ruta=ruta, resultado=resultado))
+        lineas.extend(
+            _bloque_suite(banco_id=banco_id, ruta=ruta, resultado=resultado, bancos_dir=bancos_dir)
+        )
     hay_real = any(
         isinstance(resultado.get("modo"), str) and resultado.get("modo") != "fake"
         for _, resultado in resultados
@@ -744,6 +1029,8 @@ def _lectura_latencia(resultado: Mapping[str, Any]) -> list[str]:
 
 def _seccion_interrupcion(
     seleccionados: Mapping[tuple[str, str], tuple[Path, dict[str, Any]]],
+    *,
+    bancos_dir: Path = BANCOS_DIR,
 ) -> list[str]:
     lineas = [
         "## Interrupción y Manos libres",
@@ -774,13 +1061,42 @@ def _seccion_interrupcion(
         )
     for ruta, resultado in resultados:
         modo = str(resultado.get("modo", ""))
+        sufijo_comando = f" (resultado crudo `{ruta.name}`)"
+        etiqueta_banco: str | None = None
+        if not _mismo_directorio(bancos_dir, BANCOS_DIR):
+            ruta_banco_obj = bancos_dir / "interrupcion.json"
+            if ruta_banco_obj.exists():
+                nota_arnes = (
+                    "el arnés de navegador usa la ruta fija "
+                    "`backend/evals/bancos/interrupcion.json`, no el banco seleccionado por "
+                    f"`--bancos` (`{ruta_banco_obj}`); copiá o restaurá el banco deseado en "
+                    "esa ruta fija antes de correr"
+                )
+            else:
+                nota_arnes = (
+                    "el directorio `--bancos` seleccionado no contiene `interrupcion.json`; "
+                    "el arnés de navegador usa la ruta fija "
+                    "`backend/evals/bancos/interrupcion.json` (copiá o restaurá ahí el banco "
+                    "deseado si querés evaluarlo)"
+                )
+            sufijo_comando += f" — {nota_arnes}"
+            etiqueta_banco = (
+                "el arnés de navegador usa la ruta fija, no el banco seleccionado por `--bancos`"
+            )
         lineas.extend(
             [
                 f"### Interrupción y Manos libres — {_etiqueta_modo(modo)}",
                 "",
                 f"- {_texto_corrida(ruta, resultado, 'interrupcion')}",
-                f"- **Comando reproducible:** `(cd frontend && npm run eval:interrupcion)` "
-                f"(resultado crudo `{ruta.name}`)",
+                *_linea_sha_historico("interrupcion", resultado, bancos_dir),
+                *_lineas_comando_reproducible(
+                    "interrupcion",
+                    resultado,
+                    bancos_dir,
+                    "(cd frontend && npm run eval:interrupcion)",
+                    sufijo_comando,
+                    etiqueta_banco=etiqueta_banco,
+                ),
                 "- **Qué prueba:** VAD real en Chromium headless, cierre por silencio, "
                 "interrupción con parada de audio y `cancel` por WebSocket, persistencia del "
                 "Turno interrumpido y contexto del Turno siguiente con audio WAV fijo. No "
@@ -799,6 +1115,7 @@ def _seccion_latencia(
     seleccionados: Mapping[tuple[str, str], tuple[Path, dict[str, Any]]],
     *,
     latencia_fake_n: int,
+    bancos_dir: Path = BANCOS_DIR,
 ) -> list[str]:
     intro = (
         "**Qué mide.** Tiempo a primer audio y p50/p95 por etapa (`stt_ms`, `contexto_ms` "
@@ -833,7 +1150,13 @@ def _seccion_latencia(
                 f"### Latencia y costo — {_etiqueta_modo(modo)}",
                 "",
                 f"- {_texto_corrida(ruta, resultado, 'latencia')}",
-                f"- **Comando reproducible:** `{_comando_reproduccion('latencia', resultado)}`",
+                *_linea_sha_historico("latencia", resultado, bancos_dir),
+                *_lineas_comando_reproducible(
+                    "latencia",
+                    resultado,
+                    bancos_dir,
+                    _comando_reproduccion("latencia", resultado, bancos_dir),
+                ),
                 f"- **Qué prueba:** {_que_prueba_suite('latencia', modo, resultado)}",
                 "",
                 tablas_markdown(resultado),
@@ -1282,6 +1605,7 @@ def generar_reporte(
                 "python -m evals run --banco tool_calling --modo opencode-go "
                 "--presupuesto-max-usd 0.5"
             ),
+            bancos_dir=bancos_dir,
         ),
         "",
         *_seccion_suite(
@@ -1303,11 +1627,12 @@ def generar_reporte(
             comando_real=(
                 "python -m evals run --banco memoria --modo opencode-go --presupuesto-max-usd 0.5"
             ),
+            bancos_dir=bancos_dir,
         ),
         "",
-        *_seccion_interrupcion(con_rutas),
+        *_seccion_interrupcion(con_rutas, bancos_dir=bancos_dir),
         "",
-        *_seccion_latencia(con_rutas, latencia_fake_n=latencia_n),
+        *_seccion_latencia(con_rutas, latencia_fake_n=latencia_n, bancos_dir=bancos_dir),
         "",
         *_seccion_modos(seleccionados),
         "",

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Medición por etapa del Turno y uso del Proveedor
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Comando documentado del arnés (con el entorno del backend) que corre en modo `fake` por defecto, sin red, con semilla fija y contra el backend real y PostgreSQL real; dos corridas producen los mismos aciertos y conteos.
 - [x] Banco JSON v1 con esquema documentado (id estable, categoría, enunciado, expectativas, guion del **Proveedor falso** para modo determinista) y validador offline que falla ante ids duplicados, **Herramientas** inexistentes, guion faltante en modo fake o expectativas vacías.

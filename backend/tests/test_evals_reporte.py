@@ -19,6 +19,13 @@ RAIZ = Path(__file__).resolve().parents[2]
 DOCUMENTO = RAIZ / "docs" / "evaluacion-voz.md"
 
 
+def _ruta_comando(ruta: Path) -> str:
+    texto = str(ruta)
+    if any(character.isspace() for character in texto):
+        return f'"{texto}"'
+    return texto
+
+
 def _tool_calling_fake() -> dict[str, Any]:
     stats = {
         "n": 4,
@@ -320,6 +327,270 @@ def test_reporte_deriva_bancos_condiciones_y_tablas_de_los_json() -> None:
         archivo_banco = BANCOS_DIR / f"{banco_id}.json"
         if archivo_banco.exists():
             assert f"../backend/evals/bancos/{banco_id}.json" in reporte
+
+
+def test_reporte_fila_bancos_usa_metadatos_actuales_o_historicos_completos(
+    tmp_path: Path,
+) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    bancos_dir = tmp_path / "bancos"
+    bancos_dir.mkdir()
+    banco_actual = {
+        "schema_version": 1,
+        "banco": "tool_calling",
+        "version": 2,
+        "n": 7,
+        "manifiesto": {
+            "algoritmo": "sha256",
+            "sha256": "f" * 64,
+            "n_casos": 7,
+            "categorias": ["categoria_nueva_a", "categoria_nueva_b"],
+        },
+    }
+    (bancos_dir / "tool_calling.json").write_text(
+        json.dumps(banco_actual, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    reporte = generar_reporte(directorio, bancos_dir)
+
+    fila_actual = (
+        "| [`tool_calling`](../backend/evals/bancos/tool_calling.json) | 2 | "
+        f"`{'f' * 64}` | 7 | categoria_nueva_a, categoria_nueva_b |"
+    )
+    assert fila_actual in reporte
+    bloque_tool = reporte.split("## Tool calling", 1)[1].split("## Memoria", 1)[0]
+    assert "banco `tool_calling` v1" in bloque_tool
+    assert f"`{'a' * 64}`" in bloque_tool
+    assert "N=4" in bloque_tool
+    # Sin archivo de banco actual, la fila usa los metadatos históricos como unidad.
+    assert f"| `memoria` | 1 | `{'b' * 64}` | 2 | — |" in reporte
+
+
+def test_reporte_latencia_incluye_sha_historico_si_el_banco_actual_difiere(
+    tmp_path: Path,
+) -> None:
+    directorio = tmp_path / "resultados"
+    directorio.mkdir()
+    resultado = _latencia_fake()
+    resultado["banco"] = {"id": "latencia", "version": 1, "sha256": "1" * 64, "n": 6}
+    (directorio / "20270101-020000-latencia-fake.json").write_text(
+        json.dumps(resultado, ensure_ascii=False), encoding="utf-8"
+    )
+    bancos_dir = tmp_path / "bancos latencia"
+    bancos_dir.mkdir()
+    banco_actual = {
+        "schema_version": 1,
+        "banco": "latencia",
+        "version": 2,
+        "n": 7,
+        "manifiesto": {
+            "algoritmo": "sha256",
+            "sha256": "2" * 64,
+            "n_casos": 7,
+            "categorias": ["actual_a", "actual_b"],
+        },
+    }
+    (bancos_dir / "latencia.json").write_text(
+        json.dumps(banco_actual, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    reporte = generar_reporte(directorio, bancos_dir)
+
+    fila_actual = (
+        "| [`latencia`](../backend/evals/bancos/latencia.json) | 2 | "
+        f"`{'2' * 64}` | 7 | actual_a, actual_b |"
+    )
+    assert fila_actual in reporte
+    seccion = reporte.split("## Latencia y costo", 1)[1].split("\n## ", 1)[0]
+    assert f"**SHA-256 histórico del banco en esta corrida:** `{'1' * 64}`" in seccion
+    assert f"(el banco actual `latencia.json` tiene manifiesto `{'2' * 64}`" in seccion
+    assert "banco `latencia` v1" in seccion
+    ruta_latencia_cmd = _ruta_comando(bancos_dir / "latencia.json")
+    assert (
+        "- **Comando reproducible (rerun con el banco actual, no con la revisión "
+        "histórica):** "
+        f"`python -m evals run --banco {ruta_latencia_cmd} "
+        "--modo fake --repeticiones 1`"
+    ) in seccion
+    assert "**Para reproducir la corrida histórica:**" in seccion
+    assert ("creá un worktree/checkout aislado en el commit de la corrida `dddd4444`") in seccion
+    assert "`git worktree add --detach ../vox-latencia-historico dddd4444`" in seccion
+    assert "banco y el runner coinciden con la corrida" in seccion
+    assert "no corras el arnés actual sobre un banco viejo" in seccion
+    assert "`python -m evals validar --banco latencia`" in seccion
+    assert f"`sha256={'1' * 64}`" in seccion
+
+
+def test_reporte_comandos_usan_banco_seleccionado_con_bancos_dir_custom(
+    tmp_path: Path,
+) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    for nombre_dir in ("bancos_custom", "bancos custom"):
+        bancos_dir = tmp_path / nombre_dir
+        bancos_dir.mkdir()
+        for nombre in (
+            "tool_calling.json",
+            "memoria.json",
+            "latencia.json",
+            "interrupcion.json",
+        ):
+            shutil.copy(BANCOS_DIR / nombre, bancos_dir / nombre)
+
+        reporte = generar_reporte(directorio, bancos_dir)
+
+        ruta_tool = bancos_dir / "tool_calling.json"
+        ruta_memoria = bancos_dir / "memoria.json"
+        ruta_latencia = bancos_dir / "latencia.json"
+        ruta_tool_cmd = _ruta_comando(ruta_tool)
+        ruta_memoria_cmd = _ruta_comando(ruta_memoria)
+        ruta_latencia_cmd = _ruta_comando(ruta_latencia)
+        assert (
+            f"`python -m evals run --banco {ruta_tool_cmd} --modo fake --repeticiones 1`" in reporte
+        )
+        assert (
+            f"`python -m evals run --banco {ruta_memoria_cmd} --modo fake --repeticiones 1`"
+            in reporte
+        )
+        assert (
+            f"`python -m evals run --banco {ruta_latencia_cmd} --modo fake --repeticiones 1`"
+            in reporte
+        )
+        if " " in str(bancos_dir):
+            assert f'"{ruta_tool}"' in reporte
+        else:
+            assert f'"{ruta_tool}"' not in reporte
+        bloque_tool = reporte.split("## Tool calling", 1)[1].split("## Memoria", 1)[0]
+        bloque_tool_fake = bloque_tool.split("### Tool calling — corrida real", 1)[0]
+        assert f"--banco {ruta_tool_cmd} " in bloque_tool_fake
+        assert "--banco tool_calling " not in bloque_tool_fake
+        seccion_int = reporte.split("## Interrupción y Manos libres", 1)[1].split("\n## ", 1)[0]
+        assert "el arnés de navegador usa la ruta fija" in seccion_int
+        assert "no el banco seleccionado por `--bancos`" in seccion_int
+        assert str(bancos_dir / "interrupcion.json") in seccion_int
+        assert "backend/evals/bancos/interrupcion.json" in seccion_int
+
+
+def test_reporte_bancos_custom_parcial_no_emite_rutas_inexistentes(
+    tmp_path: Path,
+) -> None:
+    directorio = _directorio_sintetico(tmp_path)
+    bancos_dir = tmp_path / "solo_tool_calling"
+    bancos_dir.mkdir()
+    shutil.copy(BANCOS_DIR / "tool_calling.json", bancos_dir / "tool_calling.json")
+
+    reporte = generar_reporte(directorio, bancos_dir)
+
+    ruta_tool_cmd = _ruta_comando(bancos_dir / "tool_calling.json")
+    assert f"`python -m evals run --banco {ruta_tool_cmd} --modo fake --repeticiones 1`" in reporte
+    for ausente in ("memoria", "latencia", "interrupcion"):
+        assert str(bancos_dir / f"{ausente}.json") not in reporte
+        assert f"`{ausente}.json`" in reporte
+    assert "el directorio `--bancos` seleccionado" in reporte
+    assert "no contiene" in reporte
+    assert "`python -m evals run --banco memoria --modo fake --repeticiones 1`" in reporte
+    assert "`python -m evals run --banco latencia --modo fake --repeticiones 1`" in reporte
+    seccion_int = reporte.split("## Interrupción y Manos libres", 1)[1].split("\n## ", 1)[0]
+    assert "`(cd frontend && npm run eval:interrupcion)`" in seccion_int
+    assert "no contiene `interrupcion.json`" in seccion_int
+
+
+def test_reporte_interrupcion_historica_marca_rerun_actual_y_como_restaurar(
+    tmp_path: Path,
+) -> None:
+    directorio = tmp_path / "resultados"
+    directorio.mkdir()
+    shutil.copy(
+        RESULTADOS_DIR / "20261222-011407-interrupcion-fake.json",
+        directorio / "20261222-011407-interrupcion-fake.json",
+    )
+
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+
+    seccion = reporte.split("## Interrupción y Manos libres", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "- **Comando reproducible (rerun con el banco actual, no con la revisión "
+        "histórica):** `(cd frontend && npm run eval:interrupcion)` "
+        "(resultado crudo `20261222-011407-interrupcion-fake.json`)"
+    ) in seccion
+    assert "**Para reproducir la corrida histórica" in seccion
+    assert (
+        "manifiesto `896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c`"
+    ) in seccion
+    assert "`python -m evals validar --banco interrupcion`" in seccion
+    assert ("`sha256=896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c`") in seccion
+    assert "worktree/checkout aislado" in seccion
+    assert (
+        "git worktree add --detach ../vox-interrupcion-historico "
+        "efa39946fe2bb511755cd42895b87c96ef881f55"
+    ) in seccion
+    assert "6 `.etiquetas.json` en CRLF" in seccion
+    assert (
+        'python -c "from pathlib import Path; '
+        "[p.write_bytes(p.read_bytes().replace(b'\\r\\n', b'\\n')"
+        ".replace(b'\\n', b'\\r\\n')) "
+        "for p in sorted(Path('frontend/e2e/fixtures').rglob('*.etiquetas.json'))]\""
+    ) in seccion
+
+
+def test_reporte_interrupcion_otro_hash_historico_no_convierte_etiquetas(
+    tmp_path: Path,
+) -> None:
+    directorio = tmp_path / "resultados"
+    directorio.mkdir()
+    datos = json.loads(
+        (RESULTADOS_DIR / "20261222-011407-interrupcion-fake.json").read_text(encoding="utf-8")
+    )
+    datos["banco"]["sha256"] = "f" * 64
+    (directorio / "20261222-011407-interrupcion-fake.json").write_text(
+        json.dumps(datos, ensure_ascii=False), encoding="utf-8"
+    )
+
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+
+    seccion = reporte.split("## Interrupción y Manos libres", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "- **Comando reproducible (rerun con el banco actual, no con la revisión "
+        "histórica):** `(cd frontend && npm run eval:interrupcion)` "
+        "(resultado crudo `20261222-011407-interrupcion-fake.json`)"
+    ) in seccion
+    assert "**Para reproducir la corrida histórica de `interrupcion`:**" in seccion
+    assert (
+        "`git worktree add --detach ../vox-interrupcion-historico "
+        "efa39946fe2bb511755cd42895b87c96ef881f55`"
+    ) in seccion
+    assert f"`{'f' * 64}`" in seccion
+    assert "fixtures (WAV y `.etiquetas.json`)" in seccion
+    assert "`python -m evals validar --banco interrupcion`" in seccion
+    assert f"`sha256={'f' * 64}`" in seccion
+    assert "CRLF" not in seccion
+    assert "python -c" not in seccion
+    assert "worktree/checkout aislado" in seccion
+
+
+def test_reporte_comando_normal_cuando_el_hash_del_banco_coincide(tmp_path: Path) -> None:
+    directorio = tmp_path / "resultados"
+    directorio.mkdir()
+    resultado = _latencia_fake()
+    (directorio / "20270101-020000-latencia-fake.json").write_text(
+        json.dumps(resultado, ensure_ascii=False), encoding="utf-8"
+    )
+
+    reporte = generar_reporte(directorio, BANCOS_DIR)
+
+    seccion = reporte.split("## Latencia y costo", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "- **Comando reproducible:** `python -m evals run --banco latencia --modo fake "
+        "--repeticiones 1`"
+    ) in seccion
+    assert "rerun con el banco actual" not in seccion
+    assert "Para reproducir la corrida histórica" not in seccion
+    assert "SHA-256 histórico" not in seccion
+    assert "worktree" not in seccion
+    assert "git show" not in seccion
 
 
 def test_reporte_muestra_pendientes_reales_cuando_no_hay_corridas_reales(

@@ -229,8 +229,29 @@ Archivo por banco en `evals/bancos/<banco>.json`:
 ## Banco `interrupcion` v1 y arnés de navegador
 
 - **Archivo**: `evals/bancos/interrupcion.json` (`schema_version: 1`, `banco: "interrupcion"`, `version: 1`, `n: 9`).
-- **Manifiesto SHA-256**: `896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c` (mismo mecanismo canónico que `tool_calling` y `memoria`: JSON sin `manifiesto`, claves ordenadas, sin espacios y UTF-8; cualquier cambio en el banco o en los hashes de fixtures invalida el hash hasta correr `python -m evals manifest --banco interrupcion`).
+- **Manifiesto SHA-256**: `21d0051ba31229e67f31922480d0d4e9e20fc9a26af83e96b5b4f233b7b6cb38` (mismo mecanismo canónico que `tool_calling` y `memoria`: JSON sin `manifiesto`, claves ordenadas, sin espacios y UTF-8; cualquier cambio en el banco o en los hashes de fixtures invalida el hash hasta correr `python -m evals manifest --banco interrupcion`).
 - **Validador offline** (`evals/interrupcion.py`, despachado desde `evals/esquema.py`): valida esquema, composición, coherencia entre `guion_fake` y `esperado`, que los WAV y sus etiquetas existan, que los SHA-256 declarados de banco, WAV y etiquetas coincidan con los archivos, que los intervalos de las etiquetas sean contiguos y cubran `[0, duracion_ms]`, y que los fixtures de `sin_voz` no tengan voz etiquetada y el de `voz_corta` mida menos de 250 ms. `python -m evals validar` lo incluye sin cambiar la validación de `tool_calling` ni `memoria`.
+- **Checkouts Windows existentes (`core.autocrlf=true`)**: los `.etiquetas.json` de `frontend/e2e/fixtures/` y los bancos de `evals/bancos/` se versionan y comparan por SHA-256 de sus bytes en LF. Si el checkout se creó antes de las reglas `text eol=lf` de `.gitattributes`, los fixtures pueden seguir en CRLF aunque los blobs no cambien. Un `git checkout --` común puede no reescribir archivos que Git considera limpios (índice/stat sin cambios), así que **forzá la reescritura solo de los JSON versionados que necesitan LF**: obtené la lista con `git ls-files`, borralos y restaurálos desde Git. **Advertencia:** esto descarta cambios locales sin commitear en esos JSON trackeados; si tenés ediciones locales en ellos, guardalas o commitealas antes (no se tocan WAVs ni JSON no trackeados).
+  En bash (Git Bash/WSL/Linux), desde la raíz del repo:
+  ```bash
+  git ls-files -z -- \
+    'frontend/e2e/fixtures/*.etiquetas.json' \
+    'frontend/e2e/fixtures/eval/*.etiquetas.json' \
+    'backend/evals/bancos/*.json' \
+    | xargs -0 rm -f --
+  git ls-files -z -- \
+    'frontend/e2e/fixtures/*.etiquetas.json' \
+    'frontend/e2e/fixtures/eval/*.etiquetas.json' \
+    'backend/evals/bancos/*.json' \
+    | xargs -0 git checkout --
+  ```
+  En PowerShell (Windows), desde la raíz del repo:
+  ```powershell
+  $archivos = git ls-files -- 'frontend/e2e/fixtures/*.etiquetas.json' 'frontend/e2e/fixtures/eval/*.etiquetas.json' 'backend/evals/bancos/*.json'
+  $archivos | ForEach-Object { Remove-Item -Force -LiteralPath $_ }
+  git checkout -- $archivos
+  ```
+  Luego, desde `backend/`, corré `python -m evals validar`. El working tree debe quedar en LF (`git ls-files --eol frontend/e2e/fixtures backend/evals/bancos` muestra `w/lf`). `scripts/eval/etiquetar_wavs.py` escribe las etiquetas con `newline="\n"` para que regenerarlas en Windows no reintroduzca CRLF.
 - **Arnés**: `frontend/e2e/eval-interrupcion.spec.ts` (script `npm run eval:interrupcion`). Corre en Chromium headless con `--use-file-for-fake-audio-capture=<wav>%noloop` contra la app compilada (`vite preview`), el backend real con PostgreSQL y el **Proveedor falso** guionizado por `POST /__script`. Cada escenario parte de un **Perfil** y una **Conversación** nuevos, sin red externa y con la clave ficticia `sk-e2e`.
 - **Stack para la corrida** (igual que el job `e2e` de CI; PowerShell o bash, desde la raíz del repo):
 
@@ -315,7 +336,7 @@ Definiciones de métricas (todas en ms sobre la línea de tiempo del WAV; percen
 ### Resultado crudo versionado de `interrupcion`
 
 - **Archivo**: [evals/resultados/20261222-011407-interrupcion-fake.json](resultados/20261222-011407-interrupcion-fake.json) (SHA-256 del archivo `d9e4e4649a50b480017e7658ac309a0f8ffd67fc61f85ed04f64466190b1379f`).
-- **Corrida**: fecha `2026-12-22T01:16:22.131Z` (UTC), commit `efa39946fe2bb511755cd42895b87c96ef881f55`, modo `fake`, proveedor `fake`, banco `interrupcion` v1, SHA-256 `896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c`, N=9.
+- **Corrida**: fecha `2026-12-22T01:16:22.131Z` (UTC), commit `efa39946fe2bb511755cd42895b87c96ef881f55`, modo `fake`, proveedor `fake`, banco `interrupcion` v1, SHA-256 histórico del manifiesto al momento de la corrida `896483b4708852d390ceaa479e02404cd1ead21a62df220236adf872f7bff18c` (el JSON crudo conserva ese hash; el banco actual normalizado a LF tiene manifiesto `21d0051ba31229e67f31922480d0d4e9e20fc9a26af83e96b5b4f233b7b6cb38`), N=9.
 - **Condiciones**: Chromium headless `161.0.8219.4` (Playwright), Windows 10.0.26300 x64, AMD Ryzen 7 5700U (16 hilos), 37,8 GB RAM, Node `v22.12.0`, app en `http://127.0.0.1:4173`, Proveedor falso en `http://127.0.0.1:8787`, micrófono falso con `--use-file-for-fake-audio-capture=<wav>%noloop`.
 - **Resumen**: 9/9 escenarios OK; FP VAD 0/2 escenarios sin voz (0 activaciones, 0 envíos); FN VAD total 1 (1 documentado en `voz_corta`, 0 en voz válida: 9/9 activaciones esperadas detectadas); 2 interrupciones, audio detenido 1/1 con audio sonando (100 %), persistidas como `interrumpido` 2/2 (100 %), contexto conservado 2/2 (100 %).
 - **Tiempos (ms, nearest-rank)**:

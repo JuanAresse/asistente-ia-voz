@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 — Banco y eval de tool calling (50 casos); 04 — Banco y eval de memoria (30 escenarios)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Modo `opencode-go` en el arnés: un **Proveedor puente** con el mismo contrato compatible con OpenAI enruta chat (streaming y estructurado) y embeddings al upstream real de OpenCode Go y sirve STT/TTS desde el **Proveedor falso** (transcripción = enunciado del caso, audio determinista).
 - [x] La clave se lee de `OPENCODE_API_KEY` en el entorno o en `.env.local` del hub; nunca se imprime, no aparece en logs, resultados crudos ni mensajes de error, y su ausencia produce un mensaje claro con estado "pendiente de clave OpenCode Go".

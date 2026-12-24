@@ -239,7 +239,9 @@ def etiquetar_fixture(nombre: str) -> dict[str, Any]:
     }
     ruta_etiquetas.parent.mkdir(parents=True, exist_ok=True)
     ruta_etiquetas.write_text(
-        json.dumps(etiquetas, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps(etiquetas, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
     return etiquetas
 
