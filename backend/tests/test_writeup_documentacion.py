@@ -1,4 +1,4 @@
-"""Pruebas de trazabilidad del borrador de write-up (ES) y su resumen en inglés."""
+"""Pruebas de trazabilidad del write-up (ES) y su resumen en inglés."""
 
 from __future__ import annotations
 
@@ -84,10 +84,11 @@ def _assert_ic(texto: str, ic: list[float]) -> None:
     assert any(valor in texto for valor in validos), f"IC {ic} no aparece como {validos}"
 
 
-def test_writeup_titulo_borrador_y_extension_en_dos_idiomas() -> None:
+def test_writeup_titulo_publicado_y_extension_en_dos_idiomas() -> None:
     texto = _texto()
     assert texto.startswith("# Cómo medí barge-in y latencia en mi asistente de voz\n")
-    assert "Borrador sin publicar" in texto
+    assert "Publicado en LinkedIn el 26/12/2026" in texto
+    assert "Borrador sin publicar" not in texto
     espanol = _parte_espanola(texto)
     ingles = _resumen_ingles(texto)
     for contar in (_palabras_espacios, _palabras_regex):
@@ -336,13 +337,16 @@ def test_writeup_cifras_de_latencia_costo_y_trazas_salen_de_los_json() -> None:
         assert token in texto
 
 
-def test_readmes_enlazan_el_writeup_como_borrador_sin_publicar() -> None:
+def test_readmes_enlazan_el_writeup_como_publicado() -> None:
     espanol = README_ES.read_text(encoding="utf-8")
     ingles = README_EN.read_text(encoding="utf-8")
     assert "docs/writeup-evals-voz.md" in espanol
-    assert "Write-up (borrador, sin publicar)" in espanol
+    assert "Write-up (publicado en LinkedIn el 26/12/2026)" in espanol
     assert "docs/writeup-evals-voz.md" in ingles
-    assert "Write-up draft (unpublished)" in ingles
+    assert "Write-up (published on LinkedIn on 2026-12-26)" in ingles
+    assert "decidió no hacerlo por ahora" in espanol
+    assert "decided not to run them for now on 2026-12-26" in ingles
     texto = _texto().lower()
-    assert "borrador sin publicar" in texto
-    assert "nada se anuncia aún" in texto
+    assert "publicado en linkedin el 26/12/2026" in texto
+    assert "borrador sin publicar" not in texto
+    assert "nada se anuncia aún" not in texto

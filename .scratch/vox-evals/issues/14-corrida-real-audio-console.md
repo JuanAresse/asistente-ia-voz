@@ -14,3 +14,5 @@
 ## Comments
 
 **2026-12-23 - Abierto (ready-for-human).** No implementado en Fase B: requiere que el propietario cargue creditos en OpenCode Console y cree la clave de servicio `oc_sk_...` (permisos Models only). El modo `opencode-console` no esta implementado; la corrida real de audio (STT/TTS reales) queda pendiente y no bloquea deploy-ready. Las corridas reales disponibles hoy son `opencode-go` (chat y embeddings reales; audio falso determinista): tool calling, Memoria y latencia/costo.
+
+**2026-12-26 - Decisión del owner (opción A): no hacer la corrida real con audio real por ahora.** El ticket permanece abierto como "pendiente de créditos OpenCode Console" (opcional, no bloquea deploy-ready). No se cargaron créditos, no se creó clave de servicio y el modo `opencode-console` sigue sin implementar.
