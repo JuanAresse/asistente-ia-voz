@@ -1,4 +1,4 @@
-"""Pruebas de trazabilidad del borrador de write-up (ES) y su resumen en inglés."""
+"""Pruebas de trazabilidad del write-up (ES) y su resumen en inglés."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ README_EN = RAIZ / "README.en.md"
 RESULTADOS = RAIZ / "backend" / "evals" / "resultados"
 TRAZA = RAIZ / "docs" / "observabilidad" / "traza-ejemplo.json"
 SECCION_EN = "## Resumen en inglés (English summary)"
+MARCA_PUBLICADO_ES = "Publicado en LinkedIn el 26/12/2026"
+MARCA_PUBLICADO_EN = "Published on LinkedIn on 2026-12-26"
 
 JSON_CITADOS = (
     "20261221-232706-tool_calling-fake.json",
@@ -84,12 +86,15 @@ def _assert_ic(texto: str, ic: list[float]) -> None:
     assert any(valor in texto for valor in validos), f"IC {ic} no aparece como {validos}"
 
 
-def test_writeup_titulo_borrador_y_extension_en_dos_idiomas() -> None:
+def test_writeup_titulo_publicado_y_extension_en_dos_idiomas() -> None:
     texto = _texto()
     assert texto.startswith("# Cómo medí barge-in y latencia en mi asistente de voz\n")
-    assert "Borrador sin publicar" in texto
+    assert MARCA_PUBLICADO_ES in texto
+    assert "Borrador sin publicar" not in texto
     espanol = _parte_espanola(texto)
     ingles = _resumen_ingles(texto)
+    assert MARCA_PUBLICADO_EN in ingles
+    assert "unpublished draft" not in ingles.lower()
     for contar in (_palabras_espacios, _palabras_regex):
         assert 800 <= contar(espanol) <= 1200, f"ES fuera de rango ({contar(espanol)} palabras)"
         assert 150 <= contar(ingles) <= 250, f"EN fuera de rango ({contar(ingles)} palabras)"
@@ -336,13 +341,22 @@ def test_writeup_cifras_de_latencia_costo_y_trazas_salen_de_los_json() -> None:
         assert token in texto
 
 
-def test_readmes_enlazan_el_writeup_como_borrador_sin_publicar() -> None:
+def test_readmes_enlazan_el_writeup_como_publicado() -> None:
     espanol = README_ES.read_text(encoding="utf-8")
     ingles = README_EN.read_text(encoding="utf-8")
     assert "docs/writeup-evals-voz.md" in espanol
-    assert "Write-up (borrador, sin publicar)" in espanol
+    assert "Write-up (publicado en LinkedIn el 26/12/2026)" in espanol
     assert "docs/writeup-evals-voz.md" in ingles
-    assert "Write-up draft (unpublished)" in ingles
-    texto = _texto().lower()
-    assert "borrador sin publicar" in texto
-    assert "nada se anuncia aún" in texto
+    assert "Write-up (published on LinkedIn on 2026-12-26)" in ingles
+    texto = _texto()
+    assert MARCA_PUBLICADO_ES in texto
+    assert MARCA_PUBLICADO_EN in _resumen_ingles(texto)
+    assert "borrador sin publicar" not in texto.lower()
+    assert "nada se anuncia aún" not in texto.lower()
+
+
+def test_readmes_registran_decision_de_audio_real() -> None:
+    espanol = README_ES.read_text(encoding="utf-8")
+    ingles = README_EN.read_text(encoding="utf-8")
+    assert "el propietario decidió no hacer la corrida por ahora" in espanol
+    assert "the owner decided not to run them for now on 2026-12-26" in ingles

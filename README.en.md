@@ -206,13 +206,13 @@ Before activation, the production stack can be verified locally without real cre
 - The public deployment is not active (it requires paid services and the owner's credentials); there is no public URL and no public smoke run yet.
 - Real `opencode-go` tool calling, Memory and Latency runs are versioned (tool calling 64/100 equivalence / 22/100 literal; Memory 8/30 / 2/30; Latency 30/30 real / 14/30 literal, real cost USD 0.0169 over measured Turns / USD 0.0205 including warm-up and preload; total real cost USD 0.1310); only the planned real-audio `opencode-console` mode is still pending credits (not implemented in Phase B, ticket 14), and `fake` figures do not measure model quality or real latency (see [Three honest limits](#three-honest-limits) and [`docs/evaluacion-voz.md`](docs/evaluacion-voz.md)).
 - The demo video is a reproducible recording with the **Fake Provider** and the BYOK flow; it was not re-recorded against a real provider.
-- Next steps: activate DonWeb and the service key, implement and run the planned real-audio `opencode-console` evals once credits are available (ticket 14), regenerate `docs/evaluacion-voz.md` and the table with `python -m evals reporte` and `python -m evals tabla-resultados`, and review the write-up draft once the owner approves it.
+- Next steps: activate DonWeb and the service key; the planned real-audio `opencode-console` evals (ticket 14) remain pending OpenCode Console credits (the owner decided not to run them for now on 2026-12-26); if resumed, regenerate `docs/evaluacion-voz.md` and the table with `python -m evals reporte` and `python -m evals tabla-resultados`.
 
 ## Documentation
 
 - [Features (detail, Spanish)](docs/funcionalidades.md) · [Configuration, environment and structure (Spanish)](docs/configuracion.md)
 - [Voice evaluation: method, tables, hashes and limits (Spanish)](docs/evaluacion-voz.md) · [Evals harness (Spanish)](backend/evals/README.md)
-- [Write-up draft (unpublished): How I measured barge-in and latency in my voice assistant (Spanish)](docs/writeup-evals-voz.md)
+- [Write-up (published on LinkedIn on 2026-12-26): How I measured barge-in and latency in my voice assistant (Spanish)](docs/writeup-evals-voz.md)
 - [Observability: OTel GenAI traces and example trace (Spanish)](docs/observabilidad.md)
 - [Deployment guide and activation checklist (Spanish)](docs/deploy.md)
 - [CV/LinkedIn description (Spanish)](docs/portafolio.md) · [Video script and subtitles (Spanish)](docs/demo/guion.md)

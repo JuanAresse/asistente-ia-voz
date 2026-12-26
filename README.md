@@ -206,13 +206,13 @@ Antes de activar, el stack de producción se verifica en local sin credenciales 
 - El despliegue público no está activo (requiere servicios pagos y credenciales del propietario); no hay URL pública ni smoke público ejecutado.
 - Las corridas reales `opencode-go` de tool calling, Memoria y Latencia están versionadas (tool calling 64/100 equivalencia / 22/100 literal; Memoria 8/30 / 2/30; Latencia 30/30 real / 14/30 literal, costo real USD 0.0169 de Turnos medidos / USD 0.0205 con calentamiento y precarga; costo real total USD 0.1310); solo el modo previsto de audio real `opencode-console` sigue pendiente de créditos (no implementado en Fase B, ticket 14), y las cifras `fake` no miden calidad de modelo ni latencia real (ver [Tres límites honestos](#tres-límites-honestos) y [`docs/evaluacion-voz.md`](docs/evaluacion-voz.md)).
 - El vídeo de muestra es una grabación reproducible con **Proveedor falso** y flujo BYOK; no se re-grabó con proveedor real.
-- Próximos pasos: activar DonWeb y la clave de servicio, implementar y correr el modo previsto de evals de audio real `opencode-console` cuando haya créditos (ticket 14), regenerar `docs/evaluacion-voz.md` y la tabla con `python -m evals reporte` y `python -m evals tabla-resultados`, y revisar el borrador de write-up cuando el propietario lo apruebe.
+- Próximos pasos: activar DonWeb y la clave de servicio; el modo previsto de evals de audio real `opencode-console` (ticket 14) queda pendiente de créditos de OpenCode Console (el 26/12/2026 el propietario decidió no hacer la corrida por ahora); si se retoma, regenerar `docs/evaluacion-voz.md` y la tabla con `python -m evals reporte` y `python -m evals tabla-resultados`.
 
 ## Documentación
 
 - [Funcionalidades (detalle)](docs/funcionalidades.md) · [Configuración, entorno y estructura](docs/configuracion.md)
 - [Evaluación de voz: método, tablas, hashes y límites](docs/evaluacion-voz.md) · [Arnés de evals](backend/evals/README.md)
-- [Write-up (borrador, sin publicar): Cómo medí barge-in y latencia en mi asistente de voz](docs/writeup-evals-voz.md)
+- [Write-up (publicado en LinkedIn el 26/12/2026): Cómo medí barge-in y latencia en mi asistente de voz](docs/writeup-evals-voz.md)
 - [Observabilidad: trazas OTel GenAI y traza de ejemplo](docs/observabilidad.md)
 - [Guía de despliegue y checklist de activación](docs/deploy.md)
 - [Descripción para CV/LinkedIn](docs/portafolio.md) · [Guion y subtítulos del vídeo](docs/demo/guion.md)
